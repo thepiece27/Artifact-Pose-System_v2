@@ -44,3 +44,40 @@
 
 ## ⛔ Điểm dừng
 - Chưa sửa code. Chờ người dùng trả lời "duyệt" hoặc yêu cầu chỉnh.
+
+## Đợt 6b – Người dùng duyệt v2 và rà soát lần 2 (14/12/2026, chiều)
+
+**Người dùng trả lời "Được rồi" và yêu cầu thêm:**
+- rà soát lại kế hoạch, không over-engineering, vừa với tài nguyên nhóm;
+- cập nhật tài liệu và memory;
+- các checklist cơ bản;
+- trình tự setup lại phần cứng, nguồn, thẻ nhớ, Pi;
+- prompt, cách dựng môi trường và tài liệu để agent sửa code;
+- tái cấu trúc và refactor trước khi sửa, có chia giai đoạn.
+
+**Đọc lại:**
+- code `embed/` (`hardware_controller`, `capture_session`, `camera_manager`, `main_app`);
+- `DEPLOY_INSTRUCTION.md`, `SYSTEM_INSTRUCTION.md`, PBL5 Bảng 2.1–2.2;
+- trang CITA 2027, trang tải Raspberry Pi OS, PyPI.
+
+**Đã kiểm:**
+- Nhánh remote `feature/update_device` là nhánh cũ (09/2026), đã nằm trong `main` → không có code mới so với `cita-exp-v1.2`.
+- `paho-mqtt` 2.2.0 chạy được `Client(client_id=…)` theo kiểu gọi của code Pi.
+
+**Kết quả:** `research/R5_rereview_v2.1.md`.
+- Phát hiện Nặng:
+  - slider không có công tắc hành trình;
+  - `grid` mặc định `--pan -4,0,4`, không có `--return-home`;
+  - Diamond in trên carton;
+  - Imager mặc định cài Trixie (Python 3.13);
+  - lịch cần tách luồng chụp và luồng phân tích.
+- Cắt: ES, relief, quay vật lý quanh chốt, xoay giá tranh ở E1, K7b, K9, K10.
+
+**Tài liệu mới hoặc cập nhật:**
+- `PLAN_v2.1.md`; `CODE_PLAN_v1.4.md` (giai đoạn C0–C5, cổng G0–G4);
+- `setup/SETUP_TU_DAU.md`; `checklists/CL0`–`CL7`;
+- `agent/PROMPT_SUA_CODE_v1.4.md`, `agent/HUONG_DAN_AGENT.md`;
+- `README.md` (mục lục).
+- `PLAN_v2.md` và `CODE_PLAN_v1.3.md` chuyển vào `archive/`.
+
+**Điểm dừng:** vẫn **chưa sửa code**. Việc sửa code do agent làm theo `agent/PROMPT_SUA_CODE_v1.4.md`, dừng ở từng cổng để P duyệt.

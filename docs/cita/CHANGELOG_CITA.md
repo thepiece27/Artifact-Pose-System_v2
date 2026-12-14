@@ -11,6 +11,7 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | `cita-exp-v1.0` | 18/11/2026 | Phase 5–6: lock file, `CITA_PROFILE` trong compose, smoke server, `grid --with-stereo` (thiếu ảnh stereo trong phiên E1), cảnh báo cỡ mẫu khi chọn ngưỡng, tài liệu, REPORT_AGENT |
 | `cita-exp-v1.1` | 18/11/2026 | Sửa lỗi khi rà soát lại đặc tả: (1) server lưu J ở `DATA_DIR/control`, trước đây ghi vào cây mã nguồn `server/data/control`; (2) `eval_pose`/`eval_reloc`/`eval_change`/`make_tables`/`define_roi` ghi bản ghi JSONL `cita.trial.v1`; (3) `eval_change` thêm đường độ nhạy theo `offset_deg`; (4) test chế độ `render` của rig ảo. Không ảnh hưởng kết quả pose/kiểm tra đã có; chỉ cần chạy lại `eval_change` nếu muốn có đường theo độ |
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
+| (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
 ## `cita-exp-v1.2` (18/11/2026)
 
