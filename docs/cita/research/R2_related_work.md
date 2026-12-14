@@ -40,7 +40,7 @@
 
 | Công trình | Làm gì | Liên quan | Mục | KC |
 |---|---|---|---|---|
-| Muñoz-Salinas R., Medina-Carnicer R. *UcoSLAM: Simultaneous localization and mapping by fusion of keypoints and squared planar markers*. Pattern Recognition 101:107193, 2020. doi:10.1016/j.patcog.2019.107193 | SLAM dùng marker + keypoint; kết hợp chính xác hơn từng loại riêng; marker cho tỉ lệ thật | Gần nhất về ý "lai"; nhóm khác ở chỗ pose-only một ảnh so với golden, trọng số theo VCE | 2, 4 | C (catalog + arXiv 1902.03729) |
+| Muñoz-Salinas R., Medina-Carnicer R. *UcoSLAM: Simultaneous localization and mapping by fusion of keypoints and squared planar markers*. Pattern Recognition (tập 101 – cần tra), bài 107193, 2020. doi:10.1016/j.patcog.2019.107193 | SLAM dùng marker + keypoint; kết hợp chính xác hơn từng loại riêng; marker cho tỉ lệ thật | Gần nhất về ý "lai"; nhóm khác ở chỗ pose-only một ảnh so với golden, trọng số theo VCE | 2, 4 | C (catalog + arXiv 1902.03729) |
 | Muñoz-Salinas R., Marín-Jiménez M.J., Medina-Carnicer R. *SPM-SLAM: Simultaneous localization and mapping with squared planar markers*. Pattern Recognition 86, 2019. doi:10.1016/j.patcog.2018.09.003 | SLAM chỉ bằng marker vuông | Phụ | 2 | C |
 
 ### Chủ đề 5 – Ước lượng vị trí khi biết trước hướng (cơ sở cho M4-T)
@@ -88,7 +88,7 @@
 | Rose W., Barazzetti L., Corda K., Wong L. *Research and Development of a Photogrammetric Condition Monitoring Workflow to Improve Change Detection in Wall Paintings*. Studies in Conservation, 2022. doi:10.1080/00393630.2022.2067969 | Quy trình photogrammetry giá phải chăng (Getty) phát hiện thay đổi dưới mm trên tranh tường | Cần chụp nhiều ảnh + dựng 3D; không camera cố định/điểm nhìn lặp | 1, 2 | D (trang nhà xuất bản + bản lưu trường) |
 | Rose W., Bedford J., Howe E., Tringham S. *Trialling an accessible non-contact photogrammetric monitoring technique to detect 3D change on wall paintings*. Studies in Conservation, 2021. doi:10.1080/00393630.2021.1937457 | SfM giá rẻ, thay đổi nhỏ nhất xác nhận được ~0,5 mm; nêu so sánh ảnh 2D ("photographic monitoring") là cách phổ biến | Như trên | 1 | D |
 | Manfredi M. và cs. *A New Quantitative Method for the Non-Invasive Documentation of Morphological Damage in Paintings Using RTI Surface Normals*. Sensors 14(7):12271–12284, 2014. doi:10.3390/s140712271 | RTI định lượng phát hiện hư hại hình thái trên tranh, cỡ < 0,3 mm | Thiết bị chiếu sáng nhiều hướng; khác cơ chế | 1, 2 | D (PMC) |
-| Corbellini S. và cs. *Exposure-Tolerant Imaging Solution for Cultural Heritage Monitoring*. IEEE TIM, 2011. doi:10.1109/TIM.2010.2090191 | Hệ chụp rẻ chịu được thay đổi phơi sáng để giám sát di sản | Không xử lý lệch điểm nhìn | 2 | C (bản lưu trường có DOI) |
+| Corbellini S. và cs. *Exposure-Tolerant Imaging Solution for Cultural Heritage Monitoring*. IEEE Trans. Instrum. Meas. (năm, tập, trang cần tra). doi:10.1109/TIM.2010.2090191 | Hệ chụp rẻ chịu được thay đổi phơi sáng để giám sát di sản | Không xử lý lệch điểm nhìn | 2 | C (bản lưu trường có DOI) |
 
 ### Phần AI (chỉ ghi nhận, thuộc thành viên AI)
 - Ivanova D. và cs., ARTeFACT (WACV 2025, arXiv:2412.04580) và bộ `damaged-media` trên Hugging Face: **không** đánh giá ở phần của người dùng.

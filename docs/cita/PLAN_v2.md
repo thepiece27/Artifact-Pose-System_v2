@@ -15,14 +15,14 @@
 - **Ba câu hỏi:** RQ1 pose chính xác tới đâu (Hung vs các biến thể kết hợp marker, VCE, khóa hướng); RQ2 phát hiện thay đổi chịu được bao nhiêu lệch, **tách tịnh tiến/quay, theo bề mặt**; RQ3 rig 2 trục + hướng dẫn có đưa lần đặt lại vào trong ngưỡng chịu lệch không.
 - **Thí nghiệm:** E0 (đặc trưng hệ thống, 1 ngày), E1 (so sánh pose offline, lõi RQ1), E3 (đường chịu lệch, lõi RQ2), E2 (đặt lại thiết bị, nhỏ, RQ3), ES (tổng hợp, GT tuyệt đối). Không dùng benchmark công khai (R3 §1).
 - **Thay đổi quan trọng so với đặc tả gốc (có lý do ở §3):**
-  1. GT hai tầng: **GT-A = số bước slider** (cho vị trí chỉ tịnh tiến) + **GT-B = bảng ChArUco** (cho mọi vị trí). Mô hình [MH] cho thấy bảng 5×7 không đủ phân giải để chấm M4-T.
+  1. GT hai tầng: **GT-A = số bước slider** (cho vị trí chỉ tịnh tiến) + **GT-B = bảng ChArUco** (cho mọi vị trí). Mô hình [MH] cho thấy bảng ChArUco (kể cả A4 7×10) không đủ phân giải để chấm M4-T.
   2. Lệch "chỉ quay" trong E3 **không** tạo bằng xoay giá tranh (xoay giá tranh vừa quay vừa dịch camera ~11 mm/độ so với tranh, và đổi hướng đèn). Dùng **trục xoay đặt dưới tâm chiếu của camera** + ảnh bán tổng hợp H = K R K⁻¹ để kiểm chéo.
   3. M4-T có **kiểm định χ²** tự bỏ khóa khi giả định "hướng cố định" bị vi phạm.
   4. E2 dùng thiết kế **tuần tự ghép cặp** (a → b → c trên cùng một lần đặt), rẻ hơn và mạnh hơn ba nhánh độc lập.
 
 ---
 
-## 1. Định vị nghiên cứu (§6.1)
+## 1. Định vị nghiên cứu (đặc tả §6.1)
 
 ### 1.1 Bối cảnh và động cơ
 - Bảo tồn dự phòng cần chụp tranh định kỳ từ cùng điểm nhìn rồi so sánh (photographic monitoring) [R2 chủ đề 10].
@@ -103,7 +103,7 @@
 | Q3 | M4-T cứng hay mềm | **Mặc định mềm** (prior hướng σ_R = max(độ lắc đo ở E0.6, 0,005°)) + **kiểm định χ²** bỏ khóa khi vi phạm. Cứng chỉ là ablation. Quy tắc: nếu 650 mm × p95(độ lắc) < ⅓ σ_C của M4 (E0.3) thì báo thêm bản cứng như cận dưới | Nhóm bài "known vertical direction" (Kukelova 2010, Sweeney 2015) giảm bậc tự do khi biết một phần hướng; gDLS* (CVPR 2020) đưa prior hướng thành số hạng có trọng số. [MH] lệch ≈ 11 mm/độ sai hướng |
 | Q4 | Có giữ căn chỉnh vật lý không | **Giữ E2 quy mô nhỏ**, thiết kế tuần tự ghép cặp: 2 tranh × 12 lần đặt; mỗi lần đo (a) → (b) → (c) | Cần cho RQ3 và C1. Tuần tự: mỗi lần đặt cho cả 3 nhánh, so sánh ghép cặp, ~2–3 giờ rig [GĐ] |
 | Q5 | Baseline | Pose: **M2** (Hung, cài lại, 848×480 + full-res) = ngoài; **M3** (PBL) = nội bộ; M1 = đối chứng marker. Phát hiện thay đổi: **PN** (Nishidate, cài lại) = ngoài; **P0** (PBL) = nội bộ; P1 = ablation. Không cài thêm baseline khác (CYWS là học sâu cấp vật thể, ngoài phạm vi) | R1, R2 chủ đề 8, R3 §1.b |
-| Q6 | RQ đủ hẹp cho 15 ngày | Có, nếu: E1/E3 phân tích offline; quay "chỉ quay" chủ yếu bán tổng hợp + 2 mức vật lý; E2 tuần tự; ES dùng lại `synth.py` | Lịch §6.6; danh sách cắt giảm |
+| Q6 | RQ đủ hẹp cho 15 ngày | Có, nếu: E1/E3 phân tích offline; quay "chỉ quay" chủ yếu bán tổng hợp + 2 mức vật lý; E2 tuần tự; ES dùng lại `synth.py` | Lịch §8; danh sách cắt giảm |
 
 ---
 
@@ -121,7 +121,7 @@
 
 ---
 
-## 4. Thực nghiệm (§6.2)
+## 4. Thực nghiệm (đặc tả §6.2)
 
 Quy ước chung:
 - Mọi lệnh chạy theo `RUNBOOK_v2` (Đợt 8). Mọi log `cita.trial.v1`; mọi phiên có `manifest.json` + sha256.
@@ -206,9 +206,9 @@ Quy ước chung:
   - **đầu vào AI:** recall vùng ứng viên (tỉ lệ hư hại thật có ≥ 1 vùng ứng viên phủ) và số ứng viên/ảnh.
 - **Đường chịu lệch:** cho từng (bề mặt × loại lệch): FAR_out, số vùng dương tính giả/ảnh, recall vùng ứng viên, `image_score` (trung vị + CI) theo độ lớn đo được. **Ngưỡng chịu lệch** τ*_t(bề mặt) = độ dịch lớn nhất mà FAR_out ≤ FAR_out,0 + 5 điểm % **và** recall ứng viên ≥ recall_0 − 5 điểm % (nội suy log tuyến tính giữa các mức đo; CI bằng bootstrap phân tầng: bản in → cặp) [MT]. Phân tích độ nhạy (phụ lục): biên 2 và 10 điểm %.
 - **Thống kê:**
-  - H2a: kiểm định tương đương (TOST, biên 5 điểm %) cho FAR và recall ở mỗi mức quay so với lệch 0, theo bề mặt; dữ liệu bán tổng hợp là chính, quay vật lý 1°/4° là kiểm chéo (phải nằm trong CI của bán tổng hợp).
+  - H2a: kiểm định tương đương (TOST, biên 5 điểm %) cho FAR_out và recall ứng viên ở mỗi mức quay so với lệch 0, theo bề mặt; dữ liệu bán tổng hợp là chính, quay vật lý 1°/4° là kiểm chéo (phải nằm trong CI của bán tổng hợp).
   - H2b: độ dốc của số vùng dương tính giả/ảnh (và `image_score`) theo log(1 + d), so glossy với matte (2 bản mỗi loại; bootstrap phân tầng bản in → cặp); framed và relief so với matte là thăm dò (1 bản, suy luận có điều kiện theo bản in, ghi rõ).
-  - H3: Cochran Q cho FAR (P0, P2, PN) trên cùng cặp, rồi McNemar ghép cặp có Holm; AUC so bằng bootstrap ghép cặp.
+  - H3: Cochran Q cho FAR (cặp không đổi) và FAR_out (mọi cặp) của P0, P2, PN trên cùng cặp, rồi McNemar ghép cặp có Holm; AUC so bằng bootstrap ghép cặp.
 - **Tiêu chí:** như H2a, H2b, H3.
 - **Dữ liệu ghi:** `pairs.json` (`cita.pairs.v2`: `offset_type`, `offset_t_mm`, `offset_R_deg`, `gt_source`, `surface`, `stage`, `lighting`, `print_id`), GT `cita.change_gt.v1`, nhật ký hư hại, `AIInputPackage` từng cặp.
 - **Thời gian rig [GĐ]:** test ~45–50 phút/bản × 6 + val ~25 phút/bản × 4 ≈ 6,5 giờ (gồm tạo hư hại). Nếu trễ: cắt relief rồi framed (§8).
@@ -218,7 +218,7 @@ Quy ước chung:
 ### E2 – Đặt lại thiết bị (RQ3; quy mô nhỏ; 19/12)
 
 - **Mục đích:** H4; số liệu cho C1.
-- **Thiết lập:** rig đặt trên mặt bàn có vạch (2 góc chữ L dán băng dính) cho đế. 2 tranh **bóng** dưới L1: (i) một bản không đổi (đo FAR), (ii) bản glossy test của E3 ở giai đoạn cuối (đo recall), golden của bản (ii) là golden S0 của E3.
+- **Thiết lập:** rig đặt trên mặt bàn có vạch (2 góc chữ L dán băng dính) cho đế. 2 tranh **bóng** dưới L1: (i) một bản không đổi (đo FAR), (ii) một trong hai bản glossy test của E3 ở giai đoạn cuối (đo recall), golden của bản (ii) là golden S0 của E3.
 - **Quy trình mỗi lần thử (tuần tự ghép cặp):**
   1. nhấc rig khỏi vạch, đặt sang chỗ khác theo danh sách lệch ngẫu nhiên có seed (dịch 5–30 cm, xoay 5–20°) [GĐ];
   2. **(a)** người đặt lại theo vạch → chụp 3 khung → đo lệch bằng GT-B;
@@ -252,7 +252,7 @@ Quy ước chung:
 
 ---
 
-## 5. Mối đe dọa với tính đúng đắn (§6.3)
+## 5. Mối đe dọa với tính đúng đắn (đặc tả §6.3)
 
 | Nhóm | Rủi ro | Cách giảm |
 |---|---|---|
@@ -273,7 +273,7 @@ Quy ước chung:
 
 ## 6. Trình bày kết quả
 
-### 6.1 Bảng và hình dự kiến (§6.4; tối đa ~5 + 5)
+### 6.1 Bảng và hình dự kiến (đặc tả §6.4; tối đa ~5 + 5)
 
 | Mã | Nội dung | Nguồn số liệu |
 |---|---|---|
@@ -288,7 +288,7 @@ Quy ước chung:
 | T4 | E2 + E0 rút gọn (độ lặp lại servo vs slider, độ lắc) + **BOM có giá mua thực tế** (R4-B5) | `make_tables` E2/E0; BOM từ hóa đơn nhóm |
 | T5 | Phần AI | thành viên AI |
 
-### 6.2 Dàn ý paper (§6.5; 12 trang LNCS, chỉ gạch đầu dòng)
+### 6.2 Dàn ý paper (đặc tả §6.5; 12 trang LNCS, chỉ gạch đầu dòng)
 
 | Mục | Trang | Nội dung | Người viết |
 |---|---|---|---|
@@ -303,7 +303,7 @@ Quy ước chung:
 | 8 Conclusion | 0,25 | | W |
 | References | ~1,0 | ~20–25 mục, đủ DOI (R2) | P |
 
-### 6.3 Diễn giải định trước: "nếu kết quả là X thì nói Y" (§9.4)
+### 6.3 Diễn giải định trước: "nếu kết quả là X thì nói Y" (đặc tả §9.4)
 
 | Kết quả | Paper nói gì |
 |---|---|
@@ -326,7 +326,7 @@ Quy ước chung:
 
 ---
 
-## 7. GT, đối chứng, đóng băng số liệu (§7)
+## 7. GT, đối chứng, đóng băng số liệu (đặc tả §7)
 
 ### 7.1 Ground truth
 - **GT-A (số bước slider):** c_gt = x_cmd · a_x + z_cmd · a_z (+ hằng số), a_x, a_z ước lượng bằng bình phương tối thiểu từ GT-B trên **phiên E0.6** (không dùng E1), đóng băng trong `configs/gt_odometry.yaml`. Độ bất định: sai số bước vít me + sai số hướng; báo từ phần dư E0.5.
@@ -356,7 +356,7 @@ Quy ước chung:
 
 ---
 
-## 8. Lịch, phân công, cắt giảm (§6.6)
+## 8. Lịch, phân công, cắt giảm (đặc tả §6.6)
 
 | Ngày | Việc | Ai | Mốc |
 |---|---|---|---|
