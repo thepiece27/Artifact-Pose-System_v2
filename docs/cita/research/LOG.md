@@ -1,0 +1,32 @@
+# Nhật ký nghiên cứu (PLAN v2)
+
+> Mỗi đợt: đã làm gì, nguồn nào, quyết định gì. Nguồn chưa mở được thì ghi "chưa kiểm chứng".
+
+## Đợt 0 – Đọc dự án (14/12/2026)
+
+- Clone `cita/experiment-ready` tại `61b14e3` (= `cita-exp-v1.2`). Tạo nhánh làm việc cục bộ `cita/research-v2` (không push).
+- `docs/cita/plan/` không có trong repo → đọc kế hoạch v1.0, hai prompt cũ và báo cáo PBL5 từ Project claude.ai.
+- `pytest -q` trên Linux (Python 3.11.18, lock file): 170 passed, 1 skipped. `compileall` sạch. Chưa chạy Windows.
+- Không mở các file `.env*`.
+- Quyết định/ghi nhận: xem `R0_project_state.md` §3 (danh sách phải đổi) và §4 (phát hiện).
+
+## Đợt 1 – Bài gốc (14/12/2026)
+
+- Mở trang MDPI của Hung 2025 (DOI chuyển hướng) qua công cụ đọc trang hai lần (pipeline/bảng số; mục/tham chiếu). Mở DOI IDW 2023 (chỉ có tóm tắt).
+- Phát hiện: IDW 2023 có DOI 10.36463/idw.2023.1408 = "Pose Estimation and Calibration System for Monocular Camera" (Hung, Chen), độ chính xác tóm tắt 0,1° / 2 mm. Một bài IDW 2023 khác của Hung & Chou (phát hiện vết nứt) chưa có DOI → chưa kiểm chứng.
+- Hung 2025: hiện vật là **tượng gỗ**; sai số tịnh tiến theo GT robot lên tới hàng chục mm (T7/T8); "3 px" chỉ từ template matching.
+- Đầu ra: `R1_original_paper.md`.
+
+## Đợt 2 – Công trình liên quan (14/12/2026)
+
+- ~25 truy vấn web; mỗi chủ đề có ≥ 2 nguồn mức D hoặc C (xem bảng R2).
+- Không mở được trang doi.org của Nishidate 2023 (công cụ đọc trang báo giới hạn lượt truy cập, thử 2 lần); thông tin lấy từ bản ghi catalog thư viện (tiêu đề, tác giả, trang, DOI, tóm tắt). Cần nhóm đọc toàn văn trên IEEE Xplore trước khi chốt tham số PN.
+- Mô hình Fisher (`sim/fisher_pose.py`, chỉ là dự đoán): tương quan pan–dịch X ≈ −0,999 ở mọi cấu hình 6 bậc tự do; khóa hướng giảm σ tâm camera hàng chục lần nhưng chịu sai lệch ≈ 11 mm/độ sai hướng; bảng 5×7 đơn cho GT tương đối ~0,5 mm (3 khung) → **đủ cho M1–M5, không đủ cho M4-T** → cần GT theo số bước slider.
+- Đầu ra: `R2_related_work.md`, `sim/fisher_pose.py`.
+
+## Đợt 3 – Benchmark, tính mới, CITA (14/12/2026)
+
+- Benchmark: không bộ nào đạt "phù hợp ≥ 2 + giấy phép + ≤ 1 ngày" → không dùng EB; bộ dữ liệu của nhóm là benchmark chính; ES tổng hợp.
+- Tính mới: không thấy công trình trùng (giới hạn: chỉ tìm web).
+- CITA 2027: hạn 31/12/2026 ("expected"), LNCS 10–12 trang, LNNS, similarity > 20% bị loại, văn bản LLM bị xem là đạo văn, hình thức review không nêu.
+- Đầu ra: `R3_benchmarks_novelty_cita.md`.
