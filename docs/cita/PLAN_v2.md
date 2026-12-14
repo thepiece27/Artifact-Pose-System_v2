@@ -360,7 +360,7 @@ Quy ước chung:
 
 | Ngày | Việc | Ai | Mốc |
 |---|---|---|---|
-| 14/12 (CN) | Kế hoạch + code plan gửi duyệt | agent | — |
+| 14/12 (T2) | Kế hoạch + code plan gửi duyệt | agent | — |
 | 15/12 | **Duyệt**; in bản in/bảng (A4 7×10), dán formex; **E0.7 (servo) rồi khóa servo**; E0.1, E0.4, E0.6, E0.5; **thử đèn 15 phút** (bản bóng, lệch 0 và 10 mm, xem bản đồ SSIM) để chốt vị trí đèn L1; P đọc toàn văn Nishidate; agent bắt đầu v1.3 (K1, K15, K3, K13 trước) | P, R, D, agent | E0 cơ khí xong |
 | 16/12 | E0.2–E0.3 (P000), E0.3b, E0.8; dry-run v1.3; hoàn tất v1.3 (K2, K5, K4, K11, K6, K7a); tag `cita-exp-v1.3`; **tag `cita-protocol-v2`** | P, R, agent | v1.3 + protocol |
 | 17/12 | E1 (8 phiên + vị trí có quay); E3 val (4 bản); bắt đầu tạo hư hại S1 test | R, D | E1 chụp xong |
