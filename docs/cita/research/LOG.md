@@ -30,3 +30,17 @@
 - Tính mới: không thấy công trình trùng (giới hạn: chỉ tìm web).
 - CITA 2027: hạn 31/12/2026 ("expected"), LNCS 10–12 trang, LNNS, similarity > 20% bị loại, văn bản LLM bị xem là đạo văn, hình thức review không nêu.
 - Đầu ra: `R3_benchmarks_novelty_cita.md`.
+
+## Đợt 4–5 – PLAN_v2 và CODE_PLAN_v1.3 (14/12/2026)
+
+- `PLAN_v2.md`: RQ1–RQ3, H1a–c, H2a–b, H3, H4; GT hai tầng; E0 (thêm E0.8), E1 (8 phiên), E3 (4 bề mặt, quay vật lý bằng chốt + bán tổng hợp), E2 tuần tự, ES; threats; bảng "nếu X thì Y"; lịch tới 29/12; cắt giảm/tối thiểu.
+- Quyết định lệch khỏi đặc tả mặc định (chờ duyệt): GT-A bắt buộc; không dùng xoay giá tranh cho lệch "chỉ quay" của E3; E2 tuần tự; 8 phiên E1; E0.8.
+- `CODE_PLAN_v1.3.md`: K1–K12 đối chiếu code thật + K13 (GT-A), K14 (quay bán tổng hợp), K15 (`capture_session manual`); tách K7a/K7b. B ≈ 49 giờ.
+
+## Đợt 6 – Tự phản biện (14/12/2026)
+
+- 3 reviewer, 23 điểm (`R4_self_review.md`). Sửa trực tiếp: thiết kế E3 (FAR_out trên mọi cặp, 2 bản test cho matte/glossy, S0 hai lượt, bootstrap phân tầng); vai trò quay vật lý; yêu cầu vận hành; BOM; thời điểm bàn giao gói test cho AI; phân tích độ nhạy biên τ*.
+- Rủi ro lớn nhất còn lại: giờ rig (~13–14 giờ/3 ngày); H2b yếu nếu đèn xiên không tạo vệt phản xạ đủ mạnh → thử đèn 15 phút ngày 15/12.
+
+## ⛔ Điểm dừng
+- Chưa sửa code. Chờ người dùng trả lời "duyệt" hoặc yêu cầu chỉnh.
