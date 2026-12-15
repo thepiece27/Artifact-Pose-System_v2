@@ -23,14 +23,21 @@ from __future__ import annotations
 
 import numpy as np
 import cv2
+from scipy.spatial.transform import Rotation
 
 from .geometry import camera_params, project, undistort
 from .motion import camera_center_in_golden, invert, rotvec, se3_left_perturb
 from .solver import Block, RotationPrior, huber_scale, huber_weights
 
+SMALL_THETA_RAD = 1e-4
+
 
 def _pose_vec(T: np.ndarray) -> np.ndarray:
     return np.r_[cv2.Rodrigues(T[:3, :3])[0].ravel(), T[:3, 3]]
+
+
+def _rotvec_scipy(R: np.ndarray) -> np.ndarray:
+    return Rotation.from_matrix(np.asarray(R, dtype=np.float64)).as_rotvec()
 
 
 def _numeric_jacobian(fun, n_out: int, h: float, cols=range(6)) -> np.ndarray:
@@ -119,9 +126,16 @@ def pose_covariance(T_cw: np.ndarray, blocks: list[Block], K, D, *, huber_delta:
         cov6[np.ix_(free, free)], post6[np.ix_(free, free)] = cov, cov_post
         cov, cov_post = cov6, post6
 
+    # K2: motion.rotvec (cv2.Rodrigues) returns 0 for rotations below ~1e-5 rad, so near
+    # the golden orientation (e.g. a hard orientation lock: dR = I exactly) the theta
+    # derivative vanished. There (|theta| < SMALL_THETA_RAD) scipy's log map is used;
+    # elsewhere the old path, so those results are unchanged bit for bit.
+    theta0 = Rotation.from_matrix((T_cw @ T_ref_inv)[:3, :3]).as_rotvec()
+    log_map = _rotvec_scipy if np.linalg.norm(theta0) < SMALL_THETA_RAD else rotvec
+
     def center_and_theta(xi):
         dT = se3_left_perturb(T_cw, xi) @ T_ref_inv
-        return np.r_[camera_center_in_golden(dT), rotvec(dT[:3, :3])]
+        return np.r_[camera_center_in_golden(dT), log_map(dT[:3, :3])]
 
     GH = _numeric_jacobian(center_and_theta, 6, step)
     G, H = GH[:3], GH[3:]
