@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import add_log_args, log_tool_run, output_file  # noqa: E402
 
 NA = "—"
-E1_ORDER = ["M1", "M2", "M2-full", "M3", "M4", "M4-jitter", "M5"]
+E1_ORDER = ["M1", "M2", "M2-full", "M3", "M4", "M4-jitter", "M4-T", "M4-T-hard", "M5", "M5-T"]
 E2_ORDER = ["C-A", "C-B", "C-C", "C-D"]
 E3_ORDER = ["P0", "P1", "P2", "P3", "P3v", "P4"]
 
@@ -36,6 +36,7 @@ HEADERS = {
         "E1": ["Phương pháp", "e_t trung vị (mm) [CI]", "e_t p95 (mm)", "e_R trung vị (°)", "Thất bại (%)",
                "Rơi về Diamond (%)", "Thời gian (ms)"],
         "E1c": ["Phép so sánh", "Số đơn vị", "Chênh trung vị e_t (mm)", "p", "p_Holm"],
+        "E1d": ["Phép so sánh", "Số đơn vị", "Chênh trung vị e_t (mm)", "p", "p_Holm"],
         "E2": ["Cấu hình", "Thành công (%)", "Tổng di chuyển (trung vị)", "Thăm dò/lượt", "Vòng điều khiển",
                "Thời gian (s)", "e_t cuối (mm)", "e_R cuối (°)", "ROI-AFD cuối (px)"],
         "E3": ["Pipeline", "FAR cặp không đổi (%) [CI]", "AUC mức ảnh", "P vùng", "R vùng", "F1 vùng",
@@ -45,6 +46,7 @@ HEADERS = {
         "E1": ["Method", "e_t median (mm) [CI]", "e_t p95 (mm)", "e_R median (°)", "Failure (%)",
                "Diamond fallback (%)", "Time (ms)"],
         "E1c": ["Contrast", "Units", "Median e_t difference (mm)", "p", "p_Holm"],
+        "E1d": ["Contrast", "Units", "Median e_t difference (mm)", "p", "p_Holm"],
         "E2": ["Configuration", "Success (%)", "Total moves (median)", "Probe moves/trial", "Control iterations",
                "Time (s)", "Final e_t (mm)", "Final e_R (°)", "Final ROI-AFD (px)"],
         "E3": ["Pipeline", "FAR unchanged pairs (%) [CI]", "Image AUC", "Region P", "Region R", "Region F1",
@@ -54,10 +56,12 @@ HEADERS = {
 CAPTIONS = {
     "vi": {"E1": "E1 – độ chính xác pose so với GT bảng ChArUco độc lập (đơn vị = vị trí, khung đầu tiên; CI bootstrap theo phiên)",
            "E1c": "E1 – các phép so sánh định trước (Wilcoxon ghép cặp theo vị trí, hiệu chỉnh Holm)",
+           "E1d": "E1 – họ so sánh phụ (Wilcoxon ghép cặp theo vị trí, Holm trong họ)",
            "E2": "E2 – định vị lại theo điều kiện lắp (nhánh C-A…C-D)",
            "E3": "E3 – phát hiện thay đổi. P3 = vùng SSIM; P3v = vùng SSIM được YOLO xác nhận"},
     "en": {"E1": "E1 – pose accuracy against the independent ChArUco GT (unit = position, first frame; session-cluster bootstrap CI)",
            "E1c": "E1 – pre-registered contrasts (paired Wilcoxon over positions, Holm-adjusted)",
+           "E1d": "E1 – secondary contrast family (paired Wilcoxon over positions, Holm within the family)",
            "E2": "E2 – relocalisation per mount condition (arms C-A…C-D)",
            "E3": "E3 – change detection. P3 = SSIM regions; P3v = SSIM regions confirmed by YOLO"},
 }
@@ -95,11 +99,12 @@ def e1_tables(ev: dict, lang: str) -> list[tuple]:
         rows.append([m, f"{fmt(et['median'])} {fmt(ci)}", fmt(et["p95"]), fmt(er["median"], 3),
                      pct(s["failure_rate"]), pct(s.get("fallback_rate")), fmt((s.get("time_ms") or {}).get("median"), 0)])
     out = [("E1", HEADERS[lang]["E1"], rows)]
-    contrasts = (ev.get("paired_tests") or {}).get("contrasts") or []
-    if contrasts:
-        crow = [[c["contrast"], str(c["n_units"]), fmt(c["median_diff"]), fmt(c["p"], 4), fmt(c["p_holm"], 4)]
-                for c in contrasts]
-        out.append(("E1c", HEADERS[lang]["E1c"], crow))
+    for key, table in (("contrasts", "E1c"), ("contrasts_secondary", "E1d")):
+        contrasts = (ev.get("paired_tests") or {}).get(key) or []
+        if contrasts:
+            crow = [[c["contrast"], str(c["n_units"]), fmt(c["median_diff"]), fmt(c["p"], 4), fmt(c["p_holm"], 4)]
+                    for c in contrasts]
+            out.append((table, HEADERS[lang][table], crow))
     return out
 
 

@@ -2,7 +2,7 @@
 """E1 evaluation (v1.2, R5): replay_pose JSONL + board GT -> per-POSITION errors and statistics.
 
     python tools/experiments/eval_pose.py --logs logs/experiments/E1/*.jsonl --out results/E1/eval \
-        [--contrasts M3-M1,M4-M3,M5-M4,M4-M2,M4-M4-jitter] [--cluster session|none]
+        [--contrasts M4-M3,M4-M1,M4-T-M4,M4-M2] [--contrasts-secondary ...] [--cluster session|none]
 
 Unit = rig position ``(session_id, pose_index)``:
 * single-frame methods (M1-M4, M2-full, M4-jitter): ``e_t_first`` = error of the
@@ -12,8 +12,9 @@ Unit = rig position ``(session_id, pose_index)``:
 * GT of the unit = SE(3) mean of the board GT of all frames of the position.
 
 Paired tests on ``e_t_first`` over the units EVERY method solved (M5 included):
-Friedman + Wilcoxon on the pre-registered ``--contrasts`` (Holm over that set);
-all pairs are reported as an appendix. CIs: two-stage cluster bootstrap
+Friedman + Wilcoxon on the pre-registered ``--contrasts`` (main family) and
+``--contrasts-secondary`` (secondary family), Holm within each family; all
+pairs are reported as an appendix. CIs: two-stage cluster bootstrap
 (sessions, then units) and the iid bootstrap (both reported; a warning is
 printed with < 5 sessions). Per method: failure rate, Diamond-fallback rate,
 ORB inliers (median, p10), e_t split hybrid / fallback, 2-sigma coverage of
@@ -46,7 +47,9 @@ from app.experiments.stats import (bootstrap_ci, cluster_bootstrap_ci, coverage,
 from app.experiments.trial_log import read_jsonl, sha256_file  # noqa: E402
 from app.modules.artifact_pose.motion import average_poses, pose_errors  # noqa: E402
 
-DEFAULT_CONTRASTS = "M3-M1,M4-M3,M5-M4,M4-M2,M4-M4-jitter"
+# Pre-registered families (PLAN_v2.1 §4 E1), Holm within each family.
+DEFAULT_CONTRASTS = "M4-M3,M4-M1,M4-T-M4,M4-M2"                    # main: H1a, H1b, H1c
+DEFAULT_CONTRASTS_SECONDARY = "M5-M4,M4-M4-jitter,M2-full-M2,M4-T-hard-M4-T,M5-T-M5"
 GT_ODOMETRY_SCHEMA = "cita.gt_odometry.v1"
 DEFAULT_GT_ODOMETRY = "configs/rig/gt_odometry.yaml"
 
@@ -239,9 +242,10 @@ def summarise(units: list[dict], *, seed: int, n_boot: int, cluster: str) -> dic
 
 
 def evaluate(rows: list[dict], *, seed: int = 2027, n_boot: int = 2000, contrasts: str = DEFAULT_CONTRASTS,
-             cluster: str = "session", gt_mode: str = "board", odometry: dict | None = None) -> dict:
-    """``gt_mode`` board (default, unchanged output) | odometry | both (needs ``odometry``)."""
-    kw = dict(seed=seed, n_boot=n_boot, contrasts=contrasts, cluster=cluster)
+             cluster: str = "session", gt_mode: str = "board", odometry: dict | None = None,
+             contrasts_secondary: str = DEFAULT_CONTRASTS_SECONDARY) -> dict:
+    """``gt_mode`` board (default) | odometry | both (needs ``odometry``)."""
+    kw = dict(seed=seed, n_boot=n_boot, contrasts=contrasts, cluster=cluster, contrasts_secondary=contrasts_secondary)
     if gt_mode == "board":
         return _evaluate(rows, None, **kw)
     if odometry is None:
@@ -256,7 +260,7 @@ def evaluate(rows: list[dict], *, seed: int = 2027, n_boot: int = 2000, contrast
 
 
 def _evaluate(rows: list[dict], gt_override: dict | None, *, seed: int, n_boot: int, contrasts: str,
-              cluster: str) -> dict:
+              cluster: str, contrasts_secondary: str = "") -> dict:
     gt, units = build_units(rows, gt_override)
     methods = sorted({u["arm"] for u in units})
     summary = summarise(units, seed=seed, n_boot=n_boot, cluster=cluster)
@@ -273,6 +277,7 @@ def _evaluate(rows: list[dict], gt_override: dict | None, *, seed: int, n_boot: 
         table = {m: [keyed[m][k] for k in common] for m in methods}
         paired["all_pairs"] = friedman_wilcoxon(table)
         paired["contrasts"] = wilcoxon_contrasts(table, parse_contrasts(contrasts, set(methods)))
+        paired["contrasts_secondary"] = wilcoxon_contrasts(table, parse_contrasts(contrasts_secondary, set(methods)))
     odo = []
     for u in units:
         t = u.get("target") or {}
@@ -303,7 +308,9 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--logs", nargs="+", required=True, help="replay_pose JSONL files / globs")
     parser.add_argument("--out", required=True, help="output prefix (writes <out>.json, <out>_units.csv)")
-    parser.add_argument("--contrasts", default=DEFAULT_CONTRASTS, help="pre-registered contrasts A-B (Holm)")
+    parser.add_argument("--contrasts", default=DEFAULT_CONTRASTS, help="pre-registered main family A-B (Holm)")
+    parser.add_argument("--contrasts-secondary", default=DEFAULT_CONTRASTS_SECONDARY,
+                        help="pre-registered secondary family A-B (Holm within the family)")
     parser.add_argument("--cluster", choices=("session", "none"), default="session",
                         help="CI reported as median_ci95 (both are always written)")
     parser.add_argument("--seed", type=int, default=2027)
@@ -323,13 +330,14 @@ def main(argv=None) -> int:
                   "from E0 sessions only, PLAN_v2.1 §7.3)", file=sys.stderr)
             return 2
     result = evaluate(rows, seed=args.seed, n_boot=args.n_boot, contrasts=args.contrasts, cluster=args.cluster,
-                      gt_mode=args.gt, odometry=odometry)
+                      gt_mode=args.gt, odometry=odometry, contrasts_secondary=args.contrasts_secondary)
     out = Path(args.out)
     write_csv(out.with_name(out.name + "_units.csv"), result["units"])
     if "units_odometry" in result:
         write_csv(out.with_name(out.name + "_units_odometry.csv"), result["units_odometry"])
     write_json(output_file(out, ".json"), {"experiment": "E1", "seed": args.seed, "logs": args.logs,
                                           "contrasts_requested": args.contrasts,
+                                          "contrasts_secondary_requested": args.contrasts_secondary,
                                           **{k: v for k, v in result.items() if k not in ("units", "units_odometry")}})
     outputs = {"result": str(output_file(out, ".json")), "units_csv": str(out.with_name(out.name + "_units.csv")),
                "e_t_first_median_mm": {m: result["summary"][m]["e_t_first"]["median"] for m in result["methods"]},

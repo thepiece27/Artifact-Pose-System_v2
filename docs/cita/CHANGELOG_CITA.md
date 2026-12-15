@@ -20,6 +20,8 @@ Chỉ ghi các thay đổi hành vi **không** nằm sau cờ hoặc profile. Co
 | Mục | Nội dung | Ảnh hưởng tới dữ liệu | File |
 |---|---|---|---|
 | K1 | `HardwareController.move_slider_x/z` (và bản `_with_delay`) báo `ValueError` khi số bước < 0, trước mọi xung GPIO. Trước v1.4: không phát xung nhưng vẫn cộng số âm vào odometry | Không đường gọi nào hiện có truyền số bước âm (phân tích trong báo cáo G1). Dữ liệu chụp bằng v1.2 không bị ảnh hưởng | `embed/device_agent/adapters/hardware_controller.py` |
+| K2 | `pose_covariance`: phần đạo hàm theo θ dùng log map của scipy khi \|θ\| < 1e-4 rad (so với golden). Trước v1.4: `motion.rotvec` (`cv2.Rodrigues`) trả về 0 dưới ~1e-5 rad nên `sigma_rot_deg` = 0 ở gần hướng golden (lỗi lộ ra với khóa cứng M4-T, nơi ΔR = I). Ngoài vùng đó kết quả trùng bản cũ (test, rtol 1e-12); `motion.rotvec` và `_pose_vec` không đổi | Chưa có dữ liệu thật nào bị ảnh hưởng | `server/app/modules/artifact_pose/covariance.py` |
+| K2 | `eval_pose`: họ so sánh định trước mặc định theo PLAN_v2.1 §4 E1: họ chính `M4-M3, M4-M1, M4-T-M4, M4-M2`; họ phụ `M5-M4, M4-M4-jitter, M2-full-M2, M4-T-hard-M4-T, M5-T-M5` (`--contrasts-secondary`, Holm trong từng họ; `make_tables` thêm bảng E1d). Trước v1.4: một họ `M3-M1, M4-M3, M5-M4, M4-M2, M4-M4-jitter` (vẫn chọn được bằng `--contrasts`) | Chưa có kết quả E1 nào | `server/tools/experiments/eval_pose.py`, `make_tables.py` |
 
 ## `cita-exp-v1.2` (18/11/2026)
 
