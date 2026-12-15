@@ -1,0 +1,3218 @@
+{
+ "h2_session.burst": {
+  "frames": [
+   {
+    "file": "f00000_b_0.png",
+    "frame_id": "f00000_b_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 0,
+    "role": "burst",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0,
+     "tilt_deg": 0,
+     "x_mm": 0,
+     "z_mm": 0
+    }
+   },
+   {
+    "file": "f00001_b_1.png",
+    "frame_id": "f00001_b_1",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 1,
+    "role": "burst",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0,
+     "tilt_deg": 0,
+     "x_mm": 0,
+     "z_mm": 0
+    }
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "burst",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [],
+    "stereo_right_frame_id": null
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     0.0,
+     0.0
+    ],
+    "tilt_deg": [
+     0.0,
+     0.0
+    ],
+    "x_mm": [
+     0.0,
+     0.0
+    ],
+    "z_mm": [
+     0.0,
+     0.0
+    ]
+   },
+   "n_frames": 2,
+   "n_targets": 1,
+   "slider_steps_total": 0
+  }
+ },
+ "h2_session.burst_first_golden": {
+  "frames": [
+   {
+    "file": "f00000_b_0.png",
+    "frame_id": "f00000_b_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 0,
+    "role": "golden",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0,
+     "tilt_deg": 0,
+     "x_mm": 0,
+     "z_mm": 0
+    }
+   },
+   {
+    "file": "f00001_b_1.png",
+    "frame_id": "f00001_b_1",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 1,
+    "role": "burst",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0,
+     "tilt_deg": 0,
+     "x_mm": 0,
+     "z_mm": 0
+    }
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "burst",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [
+     "f00000_b_0"
+    ],
+    "stereo_right_frame_id": null
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     0.0,
+     0.0
+    ],
+    "tilt_deg": [
+     0.0,
+     0.0
+    ],
+    "x_mm": [
+     0.0,
+     0.0
+    ],
+    "z_mm": [
+     0.0,
+     0.0
+    ]
+   },
+   "n_frames": 2,
+   "n_targets": 1,
+   "slider_steps_total": 0
+  }
+ },
+ "h2_session.grid_default_pan": {
+  "frames": [
+   {
+    "file": "f00000_g_0.png",
+    "frame_id": "f00000_g_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": -1,
+    "rep": 0,
+    "role": "golden",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00001_p002_0.png",
+    "frame_id": "f00001_p002_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 114.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 2,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      114.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": 4.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00002_p001_0.png",
+    "frame_id": "f00002_p001_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 1,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      110.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00003_p000_0.png",
+    "frame_id": "f00003_p000_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 106.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 0,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      106.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": -4.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    114
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    106
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "grid",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [
+     "f00000_g_0"
+    ],
+    "stereo_right_frame_id": null
+   },
+   "grid": {
+    "order": [
+     2,
+     1,
+     0
+    ],
+    "pan_deg": [
+     -4.0,
+     0.0,
+     4.0
+    ],
+    "seed": 2027,
+    "tilt_deg": [
+     0.0
+    ],
+    "x_mm": [
+     0.0
+    ],
+    "z_mm": [
+     0.0
+    ]
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     -4.0,
+     4.0
+    ],
+    "tilt_deg": [
+     0.0,
+     0.0
+    ],
+    "x_mm": [
+     0.0,
+     0.0
+    ],
+    "z_mm": [
+     0.0,
+     0.0
+    ]
+   },
+   "n_frames": 4,
+   "n_targets": 4,
+   "slider_steps_total": 0
+  }
+ },
+ "h2_session.grid_small": {
+  "frames": [
+   {
+    "file": "f00000_g_0.png",
+    "frame_id": "f00000_g_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": -1,
+    "rep": 0,
+    "role": "golden",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00001_g_1.png",
+    "frame_id": "f00001_g_1",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": -1,
+    "rep": 1,
+    "role": "golden",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "commanded_baseline_mm": 5.0,
+    "file": "f00002_g_2.png",
+    "frame_id": "f00002_g_2",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 4000,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": -1,
+    "rep": 2,
+    "role": "stereo_right",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 5.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00003_p002_0.png",
+    "frame_id": "f00003_p002_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 109.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 2,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      109.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": -1.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00004_p001_0.png",
+    "frame_id": "f00004_p001_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": -800,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 1,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      110.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": -1.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00005_p004_0.png",
+    "frame_id": "f00005_p004_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 800,
+     "yaw_deg": 109.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 4,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      109.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": -1.0,
+     "tilt_deg": 0.0,
+     "x_mm": 1.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00006_p005_0.png",
+    "frame_id": "f00006_p005_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 800,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 5,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      110.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 1.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00007_p003_0.png",
+    "frame_id": "f00007_p003_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 3,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      110.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "file": "f00008_p000_0.png",
+    "frame_id": "f00008_p000_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": -800,
+     "yaw_deg": 109.0,
+     "z_steps": 0
+    },
+    "offset_deg": null,
+    "offset_mm": null,
+    "pose_index": 0,
+    "rep": 0,
+    "role": "grid",
+    "servo_waypoints": [
+     [
+      109.0,
+      35.0
+     ]
+    ],
+    "settle_s": 0.0,
+    "stage": null,
+    "target": {
+     "pan_deg": -1.0,
+     "tilt_deg": 0.0,
+     "x_mm": -1.0,
+     "z_mm": 0.0
+    }
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    1,
+    4000
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    -1,
+    4000
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    109
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    -1,
+    800
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    1,
+    1600
+   ],
+   [
+    "servo",
+    0,
+    109
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    -1,
+    800
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    -1,
+    800
+   ],
+   [
+    "servo",
+    0,
+    109
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    1,
+    800
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "grid",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [
+     "f00000_g_0",
+     "f00001_g_1"
+    ],
+    "stereo_right_frame_id": "f00002_g_2"
+   },
+   "grid": {
+    "order": [
+     2,
+     1,
+     4,
+     5,
+     3,
+     0
+    ],
+    "pan_deg": [
+     -1.0,
+     0.0
+    ],
+    "seed": 2027,
+    "tilt_deg": [
+     0.0
+    ],
+    "x_mm": [
+     -1.0,
+     0.0,
+     1.0
+    ],
+    "z_mm": [
+     0.0
+    ]
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     -1.0,
+     0.0
+    ],
+    "tilt_deg": [
+     0.0,
+     0.0
+    ],
+    "x_mm": [
+     -1.0,
+     5.0
+    ],
+    "z_mm": [
+     0.0,
+     0.0
+    ]
+   },
+   "n_frames": 9,
+   "n_targets": 10,
+   "slider_steps_total": 11200
+  }
+ },
+ "h2_session.repeat_tilt": {
+  "frames": [
+   {
+    "file": "f00000_g_0.png",
+    "frame_id": "f00000_g_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": -1,
+    "rep": 0,
+    "role": "golden",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "approach_side": 1,
+    "axis": "tilt",
+    "excursion": {
+     "pan_deg": 0.0,
+     "tilt_deg": 1.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    },
+    "file": "f00001_r000_0.png",
+    "frame_id": "f00001_r000_0",
+    "level": 1.0,
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 0,
+    "role": "repeat",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "approach_side": 1,
+    "axis": "tilt",
+    "excursion": {
+     "pan_deg": 0.0,
+     "tilt_deg": 1.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    },
+    "file": "f00002_r000_1.png",
+    "frame_id": "f00002_r000_1",
+    "level": 1.0,
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 1,
+    "role": "repeat",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    36
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    36
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "repeat",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [
+     "f00000_g_0"
+    ],
+    "stereo_right_frame_id": null
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     0.0,
+     0.0
+    ],
+    "tilt_deg": [
+     0.0,
+     1.0
+    ],
+    "x_mm": [
+     0.0,
+     0.0
+    ],
+    "z_mm": [
+     0.0,
+     0.0
+    ]
+   },
+   "n_frames": 3,
+   "n_targets": 5,
+   "slider_steps_total": 0
+  }
+ },
+ "h2_session.repeat_z": {
+  "frames": [
+   {
+    "file": "f00000_g_0.png",
+    "frame_id": "f00000_g_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": -1,
+    "rep": 0,
+    "role": "golden",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "approach_side": 1,
+    "axis": "z",
+    "excursion": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 1.0
+    },
+    "file": "f00001_r000_0.png",
+    "frame_id": "f00001_r000_0",
+    "level": 1.0,
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 0,
+    "role": "repeat",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "approach_side": -1,
+    "axis": "z",
+    "excursion": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": -1.0
+    },
+    "file": "f00002_r001_0.png",
+    "frame_id": "f00002_r001_0",
+    "level": 1.0,
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 1,
+    "rep": 0,
+    "role": "repeat",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "approach_side": 1,
+    "axis": "z",
+    "excursion": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 3.0
+    },
+    "file": "f00003_r002_0.png",
+    "frame_id": "f00003_r002_0",
+    "level": 3.0,
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 2,
+    "rep": 0,
+    "role": "repeat",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "approach_side": -1,
+    "axis": "z",
+    "excursion": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": -3.0
+    },
+    "file": "f00004_r003_0.png",
+    "frame_id": "f00004_r003_0",
+    "level": 3.0,
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 3,
+    "rep": 0,
+    "role": "repeat",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "z",
+    1,
+    800
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "z",
+    -1,
+    800
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "z",
+    -1,
+    800
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "z",
+    1,
+    800
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "z",
+    1,
+    2400
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "z",
+    -1,
+    2400
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "z",
+    -1,
+    2400
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "z",
+    1,
+    2400
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "repeat",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [
+     "f00000_g_0"
+    ],
+    "stereo_right_frame_id": null
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     0.0,
+     0.0
+    ],
+    "tilt_deg": [
+     0.0,
+     0.0
+    ],
+    "x_mm": [
+     0.0,
+     0.0
+    ],
+    "z_mm": [
+     -3.0,
+     3.0
+    ]
+   },
+   "n_frames": 5,
+   "n_targets": 9,
+   "slider_steps_total": 12800
+  }
+ },
+ "h2_session.settle_pan_alternate": {
+  "frames": [
+   {
+    "file": "f00000_s000pre_0.png",
+    "frame_id": "f00000_s000pre_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 0,
+    "role": "settle_ref",
+    "target": null,
+    "trial": 0
+   },
+   {
+    "file": "f00001_s000_0.png",
+    "frame_id": "f00001_s000_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 111.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 0,
+    "role": "settle",
+    "target": {
+     "pan_deg": 1.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    },
+    "trial": 0
+   },
+   {
+    "file": "f00002_s001pre_0.png",
+    "frame_id": "f00002_s001pre_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 111.0,
+     "z_steps": 0
+    },
+    "pose_index": 1,
+    "rep": 0,
+    "role": "settle_ref",
+    "target": null,
+    "trial": 1
+   },
+   {
+    "file": "f00003_s001_0.png",
+    "frame_id": "f00003_s001_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 109.0,
+     "z_steps": 0
+    },
+    "pose_index": 1,
+    "rep": 0,
+    "role": "settle",
+    "target": {
+     "pan_deg": -1.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    },
+    "trial": 1
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    111
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    109
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "settle",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [],
+    "stereo_right_frame_id": null
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     -1.0,
+     1.0
+    ],
+    "tilt_deg": [
+     0.0,
+     0.0
+    ],
+    "x_mm": [
+     0.0,
+     0.0
+    ],
+    "z_mm": [
+     0.0,
+     0.0
+    ]
+   },
+   "n_frames": 4,
+   "n_targets": 2,
+   "slider_steps_total": 0
+  }
+ },
+ "h2_session.settle_x": {
+  "frames": [
+   {
+    "file": "f00000_s000pre_0.png",
+    "frame_id": "f00000_s000pre_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 0,
+    "role": "settle_ref",
+    "target": null,
+    "trial": 0
+   },
+   {
+    "file": "f00001_s000_0.png",
+    "frame_id": "f00001_s000_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 1600,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 0,
+    "role": "settle",
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 2.0,
+     "z_mm": 0.0
+    },
+    "trial": 0
+   },
+   {
+    "file": "f00002_s000_1.png",
+    "frame_id": "f00002_s000_1",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 1600,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 0,
+    "rep": 1,
+    "role": "settle",
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 2.0,
+     "z_mm": 0.0
+    },
+    "trial": 0
+   },
+   {
+    "file": "f00003_s001pre_0.png",
+    "frame_id": "f00003_s001pre_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 1,
+    "rep": 0,
+    "role": "settle_ref",
+    "target": null,
+    "trial": 1
+   },
+   {
+    "file": "f00004_s001_0.png",
+    "frame_id": "f00004_s001_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 1600,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 1,
+    "rep": 0,
+    "role": "settle",
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 2.0,
+     "z_mm": 0.0
+    },
+    "trial": 1
+   },
+   {
+    "file": "f00005_s001_1.png",
+    "frame_id": "f00005_s001_1",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 1600,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": 1,
+    "rep": 1,
+    "role": "settle",
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 2.0,
+     "z_mm": 0.0
+    },
+    "trial": 1
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    1,
+    1600
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    -1,
+    1600
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    1,
+    1600
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "settle",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [],
+    "stereo_right_frame_id": null
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     0.0,
+     0.0
+    ],
+    "tilt_deg": [
+     0.0,
+     0.0
+    ],
+    "x_mm": [
+     0.0,
+     2.0
+    ],
+    "z_mm": [
+     0.0,
+     0.0
+    ]
+   },
+   "n_frames": 6,
+   "n_targets": 4,
+   "slider_steps_total": 6400
+  }
+ },
+ "h2_session.stereo": {
+  "frames": [
+   {
+    "file": "f00000_g_0.png",
+    "frame_id": "f00000_g_0",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": -1,
+    "rep": 0,
+    "role": "golden",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 0.0,
+     "z_mm": 0.0
+    }
+   },
+   {
+    "commanded_baseline_mm": 5.0,
+    "file": "f00001_g_1.png",
+    "frame_id": "f00001_g_1",
+    "odometry": {
+     "pitch_deg": 35.0,
+     "x_steps": 4000,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    },
+    "pose_index": -1,
+    "rep": 1,
+    "role": "stereo_right",
+    "settle_s": 0.0,
+    "target": {
+     "pan_deg": 0.0,
+     "tilt_deg": 0.0,
+     "x_mm": 5.0,
+     "z_mm": 0.0
+    }
+   }
+  ],
+  "hardware": [
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    1,
+    4000
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ],
+   [
+    "x",
+    -1,
+    4000
+   ],
+   [
+    "servo",
+    0,
+    110
+   ],
+   [
+    "servo",
+    1,
+    35
+   ]
+  ],
+  "header": {
+   "camera": {
+    "analogue_gain": 1.0,
+    "awb": {
+     "source": "dry_run_default"
+    },
+    "calibration_file": "camera_params_lens_1.5.yaml",
+    "calibration_sha256": null,
+    "colour_gains": [
+     1.2,
+     1.5
+    ],
+    "exposure_time_us": 20000,
+    "height": 2160,
+    "lens_position": 1.5,
+    "width": 3840
+   },
+   "command": "stereo",
+   "distance_cm": null,
+   "dry_run": true,
+   "experiment": "C0",
+   "golden": {
+    "frame_ids": [
+     "f00000_g_0"
+    ],
+    "stereo_right_frame_id": "f00001_g_1"
+   },
+   "lighting": "L0",
+   "motion_profile": {
+    "approach_sign": 1,
+    "backlash_deg": 0.0,
+    "backlash_steps": 0,
+    "float_angles": false,
+    "servo_release_after_move": false,
+    "settle_s": 0.0,
+    "unidirectional": false
+   },
+   "painting_id": "P000",
+   "pulse_delay_us": 500,
+   "schema": "cita.session.v1",
+   "seed": 2027,
+   "session_id": "s",
+   "split": "na",
+   "steps_per_mm": 800.0
+  },
+  "plan": {
+   "envelope": {
+    "pan_deg": [
+     0.0,
+     0.0
+    ],
+    "tilt_deg": [
+     0.0,
+     0.0
+    ],
+    "x_mm": [
+     0.0,
+     5.0
+    ],
+    "z_mm": [
+     0.0,
+     0.0
+    ]
+   },
+   "n_frames": 2,
+   "n_targets": 3,
+   "slider_steps_total": 8000
+  }
+ },
+ "h3_main_app.capture_homes_servo": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "pan_tilt",
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "pan_tilt",
+    "angle": 5,
+    "direction": "left"
+   },
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     105
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "capture",
+    "status": "ok"
+   },
+   "app_sleeps": [
+    0.5
+   ],
+   "camera": [
+    {
+     "basename": "align_capture_art",
+     "lens_position": 1.5
+    }
+   ],
+   "command": {
+    "action": "capture",
+    "artifact_id": "art"
+   },
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "uploads": [
+    {
+     "artifact_id": "art",
+     "capture_job": "alignment",
+     "capture_name_type": "alignment_image",
+     "kind": "inspection",
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 110.0,
+     "z_steps": 0
+    }
+   ],
+   "x": [],
+   "z": []
+  }
+ ],
+ "h3_main_app.capture_keep_pose": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "pan_tilt",
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "pan_tilt",
+    "angle": 5,
+    "direction": "left"
+   },
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     105
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "capture",
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [
+    {
+     "basename": "align_capture_art",
+     "lens_position": 1.5
+    }
+   ],
+   "command": {
+    "action": "capture",
+    "artifact_id": "art",
+    "keep_pose": true
+   },
+   "hw_sleeps": [],
+   "servo": [],
+   "uploads": [
+    {
+     "artifact_id": "art",
+     "capture_job": "alignment",
+     "capture_name_type": "alignment_image",
+     "kind": "inspection",
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 105.0,
+     "z_steps": 0
+    }
+   ],
+   "x": [],
+   "z": []
+  }
+ ],
+ "h3_main_app.capture_stereo_pair": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "capture_stereo_pair",
+    "status": "ok"
+   },
+   "app_sleeps": [
+    0.5,
+    0.5
+   ],
+   "camera": [
+    {
+     "basename": "stereo_left_art",
+     "lens_position": 1.5
+    },
+    {
+     "basename": "stereo_right_art",
+     "lens_position": 1.5
+    }
+   ],
+   "command": {
+    "action": "capture_stereo_pair",
+    "artifact_id": "art"
+   },
+   "hw_sleeps": [
+    [
+     0.00035,
+     272000
+    ],
+    [
+     0.0008,
+     48000
+    ]
+   ],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "uploads": [
+    {
+     "artifact_id": "art",
+     "kind": "stereo"
+    }
+   ],
+   "x": [
+    [
+     "x",
+     1,
+     68000
+    ],
+    [
+     "x",
+     1,
+     12000
+    ],
+    [
+     "x",
+     -1,
+     68000
+    ],
+    [
+     "x",
+     -1,
+     12000
+    ]
+   ],
+   "z": []
+  }
+ ],
+ "h3_main_app.manual_axes_then_reset": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "slider_x",
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "slider_x",
+    "direction": "forward",
+    "step": 1000
+   },
+   "hw_sleeps": [
+    [
+     0.00035,
+     1700
+    ],
+    [
+     0.0008,
+     300
+    ]
+   ],
+   "servo": [],
+   "uploads": [],
+   "x": [
+    [
+     "x",
+     1,
+     850
+    ],
+    [
+     "x",
+     1,
+     150
+    ]
+   ],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "slider_z",
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "slider_z",
+    "direction": "down",
+    "step": 500
+   },
+   "hw_sleeps": [
+    [
+     0.00035,
+     850
+    ],
+    [
+     0.0008,
+     150
+    ]
+   ],
+   "servo": [],
+   "uploads": [],
+   "x": [],
+   "z": [
+    [
+     "z",
+     -1,
+     425
+    ],
+    [
+     "z",
+     -1,
+     75
+    ]
+   ]
+  },
+  {
+   "ack": {
+    "action": "pan_tilt",
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "pan_tilt",
+    "angle": 3,
+    "direction": "right"
+   },
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     113
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "pan_tilt",
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "pan_tilt",
+    "pitch_deg": 40,
+    "yaw_deg": 100
+   },
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     100
+    ],
+    [
+     "servo",
+     1,
+     40
+    ]
+   ],
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "reset",
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "reset"
+   },
+   "hw_sleeps": [
+    [
+     0.0005,
+     3000
+    ]
+   ],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "uploads": [],
+   "x": [
+    [
+     "x",
+     -1,
+     1000
+    ]
+   ],
+   "z": [
+    [
+     "z",
+     1,
+     500
+    ]
+   ]
+  }
+ ],
+ "h3_main_app.move_movement_steps_clamped": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "move",
+    "commanded": {
+     "pitch_deg": 32.0,
+     "pitch_delta_applied": -2.5,
+     "x_steps": 1200,
+     "x_steps_odometry": -1200,
+     "yaw_deg": 155.0,
+     "yaw_delta_applied": 45.0,
+     "z_steps": 300,
+     "z_steps_odometry": 300
+    },
+    "motion_profile": {
+     "approach_sign": 1,
+     "backlash_deg": 0.0,
+     "backlash_steps": 0,
+     "float_angles": false,
+     "servo_release_after_move": false,
+     "settle_s": 0.0,
+     "unidirectional": false
+    },
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "move",
+    "movement_steps": [
+     {
+      "axis": "pan",
+      "delta": 60
+     },
+     {
+      "axis": "tilt",
+      "delta": -2.5
+     },
+     {
+      "axis": "slider_x",
+      "steps": -1200
+     },
+     {
+      "axis": "z",
+      "delta": 300
+     }
+    ]
+   },
+   "hw_sleeps": [
+    [
+     0.00035,
+     2550
+    ],
+    [
+     0.0008,
+     450
+    ]
+   ],
+   "servo": [
+    [
+     "servo",
+     0,
+     155
+    ],
+    [
+     "servo",
+     1,
+     32
+    ]
+   ],
+   "uploads": [],
+   "x": [
+    [
+     "x",
+     -1,
+     1020
+    ],
+    [
+     "x",
+     -1,
+     180
+    ]
+   ],
+   "z": [
+    [
+     "z",
+     1,
+     255
+    ],
+    [
+     "z",
+     1,
+     45
+    ]
+   ]
+  }
+ ],
+ "h3_main_app.move_parallel": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "move",
+    "commanded": {
+     "pitch_deg": 34.0,
+     "pitch_delta_applied": -1.0,
+     "x_steps": 800,
+     "x_steps_odometry": 800,
+     "yaw_deg": 112.0,
+     "yaw_delta_applied": 2.0,
+     "z_steps": 400,
+     "z_steps_odometry": -400
+    },
+    "motion_profile": {
+     "approach_sign": 1,
+     "backlash_deg": 0.0,
+     "backlash_steps": 0,
+     "float_angles": false,
+     "servo_release_after_move": false,
+     "settle_s": 0.0,
+     "unidirectional": false
+    },
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "move",
+    "pitch_delta": -1.0,
+    "x_dir": 1,
+    "x_steps": 800,
+    "yaw_delta": 2.0,
+    "z_dir": -1,
+    "z_steps": 400
+   },
+   "hw_sleeps": [
+    [
+     0.00035,
+     2040
+    ],
+    [
+     0.0008,
+     360
+    ]
+   ],
+   "servo": [
+    [
+     "servo",
+     0,
+     112
+    ],
+    [
+     "servo",
+     1,
+     34
+    ]
+   ],
+   "uploads": [],
+   "x": [
+    [
+     "x",
+     1,
+     680
+    ],
+    [
+     "x",
+     1,
+     120
+    ]
+   ],
+   "z": [
+    [
+     "z",
+     -1,
+     340
+    ],
+    [
+     "z",
+     -1,
+     60
+    ]
+   ]
+  }
+ ],
+ "h3_main_app.move_rotation_phase": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "move",
+    "commanded": {
+     "pitch_deg": 36.0,
+     "pitch_delta_applied": 0.6000000000000014,
+     "x_steps": 1600,
+     "x_steps_odometry": 0,
+     "yaw_deg": 109.0,
+     "yaw_delta_applied": -1.4000000000000057,
+     "z_steps": 0,
+     "z_steps_odometry": 0
+    },
+    "motion_profile": {
+     "approach_sign": 1,
+     "backlash_deg": 0.0,
+     "backlash_steps": 0,
+     "float_angles": false,
+     "servo_release_after_move": false,
+     "settle_s": 0.0,
+     "unidirectional": false
+    },
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "move",
+    "alignment_phase": "rotation",
+    "pitch_delta": 0.6,
+    "x_dir": 1,
+    "x_steps": 1600,
+    "yaw_delta": -1.4
+   },
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     109
+    ],
+    [
+     "servo",
+     1,
+     36
+    ]
+   ],
+   "uploads": [],
+   "x": [],
+   "z": []
+  }
+ ],
+ "h3_main_app.move_then_auto_capture": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "move",
+    "commanded": {
+     "pitch_deg": 35.0,
+     "pitch_delta_applied": 0.0,
+     "x_steps": 0,
+     "x_steps_odometry": 0,
+     "yaw_deg": 109.0,
+     "yaw_delta_applied": -1.0,
+     "z_steps": 0,
+     "z_steps_odometry": 0
+    },
+    "motion_profile": {
+     "approach_sign": 1,
+     "backlash_deg": 0.0,
+     "backlash_steps": 0,
+     "float_angles": false,
+     "servo_release_after_move": false,
+     "settle_s": 0.0,
+     "unidirectional": false
+    },
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [
+    {
+     "basename": "align_loop_art",
+     "lens_position": 1.5
+    }
+   ],
+   "command": {
+    "action": "move",
+    "alignment_phase": "rotation",
+    "artifact_id": "art",
+    "workflow": {
+     "auto_alignment_loop": true
+    },
+    "yaw_delta": -1.0
+   },
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     109
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "uploads": [
+    {
+     "artifact_id": "art",
+     "capture_job": "alignment",
+     "capture_name_type": "alignment_image",
+     "kind": "inspection",
+     "pitch_deg": 35.0,
+     "x_steps": 0,
+     "yaw_deg": 109.0,
+     "z_steps": 0
+    }
+   ],
+   "x": [],
+   "z": []
+  }
+ ],
+ "h3_main_app.move_translation_phase": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "move",
+    "commanded": {
+     "pitch_deg": 35.0,
+     "pitch_delta_applied": -0.5,
+     "x_steps": 1600,
+     "x_steps_odometry": -1600,
+     "yaw_deg": 110.0,
+     "yaw_delta_applied": 1.5,
+     "z_steps": 800,
+     "z_steps_odometry": 800
+    },
+    "motion_profile": {
+     "approach_sign": 1,
+     "backlash_deg": 0.0,
+     "backlash_steps": 0,
+     "float_angles": false,
+     "servo_release_after_move": false,
+     "settle_s": 0.0,
+     "unidirectional": false
+    },
+    "status": "ok"
+   },
+   "app_sleeps": [],
+   "camera": [],
+   "command": {
+    "action": "move",
+    "alignment_phase": "translation",
+    "pitch_delta": -0.5,
+    "x_dir": -1,
+    "x_steps": 1600,
+    "yaw_delta": 1.5,
+    "z_dir": 1,
+    "z_steps": 800
+   },
+   "hw_sleeps": [
+    [
+     0.00035,
+     4080
+    ],
+    [
+     0.0008,
+     720
+    ]
+   ],
+   "servo": [],
+   "uploads": [],
+   "x": [
+    [
+     "x",
+     -1,
+     1360
+    ],
+    [
+     "x",
+     -1,
+     240
+    ]
+   ],
+   "z": [
+    [
+     "z",
+     1,
+     680
+    ],
+    [
+     "z",
+     1,
+     120
+    ]
+   ]
+  }
+ ],
+ "h3_main_app.move_with_i2_profile": [
+  {
+   "app_sleeps": [],
+   "camera": [],
+   "hw_sleeps": [],
+   "servo": [
+    [
+     "servo",
+     0,
+     110
+    ],
+    [
+     "servo",
+     1,
+     35
+    ]
+   ],
+   "step": "startup",
+   "uploads": [],
+   "x": [],
+   "z": []
+  },
+  {
+   "ack": {
+    "action": "move",
+    "commanded": {
+     "pitch_deg": 35.6,
+     "pitch_delta_applied": 0.6000000000000014,
+     "x_steps": 1000,
+     "x_steps_odometry": -1000,
+     "yaw_deg": 108.6,
+     "yaw_delta_applied": -1.4000000000000057,
+     "z_steps": 0,
+     "z_steps_odometry": 0
+    },
+    "motion_profile": {
+     "approach_sign": 1,
+     "backlash_deg": 2.0,
+     "backlash_steps": 400,
+     "float_angles": true,
+     "servo_release_after_move": true,
+     "settle_s": 1.2,
+     "unidirectional": true
+    },
+    "status": "ok"
+   },
+   "app_sleeps": [
+    1.2
+   ],
+   "camera": [],
+   "command": {
+    "action": "move",
+    "motion_profile": {
+     "backlash_deg": 2.0,
+     "backlash_steps": 400,
+     "float_angles": true,
+     "servo_release_after_move": true,
+     "settle_s": 1.2,
+     "unidirectional": true
+    },
+    "pitch_delta": 0.6,
+    "x_dir": -1,
+    "x_steps": 1000,
+    "yaw_delta": -1.4
+   },
+   "hw_sleeps": [
+    [
+     0.00035,
+     3060
+    ],
+    [
+     0.0008,
+     540
+    ],
+    [
+     0.5,
+     1
+    ]
+   ],
+   "servo": [
+    [
+     "servo",
+     0,
+     106.6
+    ],
+    [
+     "servo",
+     1,
+     35.6
+    ],
+    [
+     "servo",
+     0,
+     108.6
+    ],
+    [
+     "servo",
+     1,
+     35.6
+    ],
+    [
+     "servo",
+     0,
+     null
+    ]
+   ],
+   "uploads": [],
+   "x": [
+    [
+     "x",
+     -1,
+     1190
+    ],
+    [
+     "x",
+     -1,
+     210
+    ],
+    [
+     "x",
+     1,
+     340
+    ],
+    [
+     "x",
+     1,
+     60
+    ]
+   ],
+   "z": []
+  }
+ ]
+}
