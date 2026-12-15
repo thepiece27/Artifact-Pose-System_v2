@@ -31,6 +31,18 @@ def bootstrap_ci(values: Sequence[float], stat: Callable[[np.ndarray], float] = 
     return float(np.quantile(boots, alpha / 2)), float(np.quantile(boots, 1 - alpha / 2))
 
 
+def wilson_ci(k: int, n: int, alpha: float = 0.05) -> tuple | None:
+    """Wilson score interval for ``k`` successes out of ``n`` (None when n = 0)."""
+    if n <= 0:
+        return None
+    z = float(stats.norm.ppf(1 - alpha / 2))
+    p = k / n
+    den = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / den
+    half = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return float(max(0.0, centre - half)), float(min(1.0, centre + half))
+
+
 def rmse(v: np.ndarray) -> float:
     return float(np.sqrt(np.mean(np.asarray(v) ** 2)))
 

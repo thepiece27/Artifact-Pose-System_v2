@@ -114,6 +114,7 @@ def test_v1_and_v2_pair_sets_run_the_e3_tools(tmp_path):
         assert len(read_jsonl(logs / "E3" / "r.jsonl")) == 6
         assert eval_change.main(["--logs", str(logs / "E3" / "r.jsonl"), "--pairs", str(ps), "--out",
                                  str(tmp_path / f"ev_{ps.name}"), "--n-boot", "50", "--log-root", str(logs)]) == 0
-        results[ps.name] = (yaml.safe_load(thr.read_text(encoding="utf-8"))["tau"],
-                            json.loads((tmp_path / f"ev_{ps.name}.json").read_text(encoding="utf-8"))["summary"]["P2"])
+        summary = json.loads((tmp_path / f"ev_{ps.name}.json").read_text(encoding="utf-8"))["summary"]["P2"]
+        summary.pop("time_ms")                                           # run time (K4): not an image metric
+        results[ps.name] = (yaml.safe_load(thr.read_text(encoding="utf-8"))["tau"], summary)
     assert results["E3_V1"] == results["E3_V2"]                          # same images: same thresholds and metrics

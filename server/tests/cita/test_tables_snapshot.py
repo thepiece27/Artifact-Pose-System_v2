@@ -155,6 +155,67 @@ def test_e3_columns_row_order_and_dashes():
     assert "---" in tex and NA not in tex                 # LaTeX dash
 
 
+def fake_e3_v14() -> dict:
+    """eval_change v1.4 (K4): has the ai_input_quality block -> T3 layout + E3-tol."""
+    def p(far, ci, far_out, auc, f1, small, mf1, has_classes, t):
+        return {"false_alarm_rate_unchanged": far, "false_alarm_ci95": ci, "far": far, "far_wilson_ci95": ci,
+                "far_out": far_out, "roc_auc": auc, "precision": 0.8, "recall": 0.8, "f1": f1,
+                "recall_by_size": {"small": small, "medium": 0.9, "large": 1.0}, "class_macro_f1": mf1,
+                "has_classes": has_classes, "time_ms": _dist(t)}
+    def tau(pipe, surf, margin, value, ci=None, censored=False, binding="far_out", n_prints=2):
+        return {"pipeline": pipe, "surface": surf, "lighting": "L1", "margin": margin, "primary": margin == 0.05,
+                "tau": value, "ci95": ci, "censored": censored, "binding": None if censored else binding,
+                "n_prints": n_prints}
+    return {"experiment": "E3", "summary": {  # deliberately NOT in table order
+        "PN": p(0.15, [0.07, 0.29], 0.31, 0.844, 0.611, 0.4, None, False, 61.0),
+        "P4": p(0.04, [0.01, 0.13], 0.09, 0.962, 0.861, 0.611, 0.702, True, 240.0),
+        "P2": p(0.05, [0.02, 0.14], 0.12, 0.931, 0.82, 0.611, None, False, 88.0),
+        "P0": p(0.18, [0.1, 0.31], 0.44, 0.811, 0.469, 0.0, None, False, 35.0),
+        "P3v": p(0.02, [0.0, 0.09], 0.05, 0.948, 0.837, 0.5, 0.688, True, 310.0),
+    }, "ai_input_quality": {"pipelines": {
+        "P2": {"candidate_recall": 0.912, "candidates_per_image": 2.35},
+        "P0": {"candidate_recall": 0.55, "candidates_per_image": 6.1},
+        "PN": {"candidate_recall": 0.8, "candidates_per_image": 3.0}},
+        "excluded": {"P3v": "YOLO-confirmed regions", "P4": "YOLO detections"}},
+        "tolerance": {"tau_t": [
+            tau("PN", "glossy", 0.05, 4.1, [2.6, 6.0]), tau("PN", "glossy", 0.02, 3.0), tau("PN", "glossy", 0.1, 6.2),
+            tau("P2", "glossy", 0.05, 7.12, [5.0, 9.8]), tau("P2", "glossy", 0.02, 5.5),
+            tau("P2", "glossy", 0.1, 12.4, binding="candidate_recall"),
+            tau("P2", "matte", 0.05, 20.0, [14.2, 20.0], censored=True), tau("P2", "matte", 0.02, 14.2),
+            tau("P2", "matte", 0.1, 20.0, censored=True)]}}
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_table_snapshots_v14(lang):
+    md, tex = make_tables.render([fake_e3_v14()], lang)
+    for ext, text in ((".md", md), (".tex", tex)):
+        snap = SNAP / f"E3v14_{lang}{ext}"
+        if os.environ.get("CITA_UPDATE_SNAPSHOTS") == "1":
+            snap.write_text(text, encoding="utf-8", newline="\n")
+        assert snap.is_file(), f"missing snapshot {snap.name}; run with CITA_UPDATE_SNAPSHOTS=1"
+        assert text == snap.read_text(encoding="utf-8"), f"{snap.name} changed"
+
+
+def test_e3_v14_columns_and_tolerance_table():
+    md, tex = make_tables.render([fake_e3_v14()], "vi")
+    head, rows = _table_rows(md, "E3 – phát hiện thay đổi. FAR_out")
+    assert head == ["Pipeline", "FAR cặp không đổi (%) [CI Wilson]", "FAR_out (%)", "AUC mức ảnh", "F1 vùng",
+                    "Recall vùng nhỏ < 5 mm", "Recall ứng viên", "Ứng viên/ảnh", "Macro-F1 lớp", "Thời gian (ms)"]
+    assert [r[0] for r in rows] == ["P0", "P2", "P3v", "P4", "PN"]
+    by = {r[0]: r for r in rows}
+    assert by["P2"][1] == "5.0 [2.0, 14.0]" and by["P2"][2] == "12.0" and by["P2"][6] == "0.912"
+    assert by["P4"][6] == NA and by["P4"][7] == NA and by["P4"][8] == "0.702"      # no AI-input metrics for YOLO
+    head_t, rows_t = _table_rows(md, "E3 – ngưỡng chịu lệch")
+    assert head_t[:4] == ["Pipeline", "Bề mặt", "Ánh sáng", "Số bản in"]
+    assert [r[:2] for r in rows_t] == [["P2", "matte"], ["P2", "glossy"], ["PN", "glossy"]]
+    assert rows_t[0][4] == "≥ 20.00 [14.20, 20.00]" and rows_t[0][7] == NA          # censored
+    assert rows_t[1][4] == "7.12 [5.00, 9.80]" and rows_t[1][7] == "FAR_out"
+    assert r"\label{tab:e3}" in tex and r"\label{tab:e3tol}" in tex and r"$\tau^*_t$" in tex
+    # an eval without the v1.4 block keeps the v1.2 table
+    md_old, tex_old = make_tables.render([fake_e3()], "vi")
+    assert _table_rows(md_old, "E3 –")[0][1] == "FAR cặp không đổi (%) [CI]" and "tab:e3tol" not in tex_old
+
+
 def test_cli_writes_md_and_tex_with_dotted_prefix(tmp_path):
     evals = []
     for exp, fake in FAKES.items():

@@ -15,6 +15,13 @@ Columns (v1.2, R5.6 / R7.5 / R10):
   probe moves / trial | control iterations | time | final e_t | final e_R | final ROI-AFD;
 * E3: rows P0, P1, P2, P3, P3v, P4: FAR on unchanged pairs [CI] | image AUC | region P / R / F1 |
   recall small (< 5 mm) | class macro-F1. Cells that do not apply are "—".
+
+v1.4 (K4), only for an eval_change output that has the ``ai_input_quality`` block
+(older evals keep the table above):
+* E3 (PLAN_v2.1 T3): pipeline | FAR [Wilson CI] | FAR_out | image AUC | region F1 | recall < 5 mm |
+  candidate recall | candidates / image | class macro-F1 | time (ms);
+* E3-tol: tau*_t per pipeline x surface x lighting: margin 5 pp [CI] | 2 pp | 10 pp | binding criterion
+  ("≥" = the criterion still holds at the largest level).
 """
 from __future__ import annotations
 
@@ -41,6 +48,10 @@ HEADERS = {
                "Thời gian (s)", "e_t cuối (mm)", "e_R cuối (°)", "ROI-AFD cuối (px)"],
         "E3": ["Pipeline", "FAR cặp không đổi (%) [CI]", "AUC mức ảnh", "P vùng", "R vùng", "F1 vùng",
                "Recall vùng nhỏ < 5 mm", "Macro-F1 lớp"],
+        "E3v14": ["Pipeline", "FAR cặp không đổi (%) [CI Wilson]", "FAR_out (%)", "AUC mức ảnh", "F1 vùng",
+                  "Recall vùng nhỏ < 5 mm", "Recall ứng viên", "Ứng viên/ảnh", "Macro-F1 lớp", "Thời gian (ms)"],
+        "E3tol": ["Pipeline", "Bề mặt", "Ánh sáng", "Số bản in", "τ*_t (mm) [CI], biên 5 điểm %", "Biên 2 điểm %",
+                  "Biên 10 điểm %", "Tiêu chí ràng buộc"],
     },
     "en": {
         "E1": ["Method", "e_t median (mm) [CI]", "e_t p95 (mm)", "e_R median (°)", "Failure (%)",
@@ -51,6 +62,10 @@ HEADERS = {
                "Time (s)", "Final e_t (mm)", "Final e_R (°)", "Final ROI-AFD (px)"],
         "E3": ["Pipeline", "FAR unchanged pairs (%) [CI]", "Image AUC", "Region P", "Region R", "Region F1",
                "Recall small < 5 mm", "Class macro-F1"],
+        "E3v14": ["Pipeline", "FAR unchanged pairs (%) [Wilson CI]", "FAR_out (%)", "Image AUC", "Region F1",
+                  "Recall small < 5 mm", "Candidate recall", "Candidates/image", "Class macro-F1", "Time (ms)"],
+        "E3tol": ["Pipeline", "Surface", "Lighting", "Prints", "τ*_t (mm) [CI], margin 5 pp", "Margin 2 pp",
+                  "Margin 10 pp", "Binding criterion"],
     },
 }
 CAPTIONS = {
@@ -58,12 +73,22 @@ CAPTIONS = {
            "E1c": "E1 – các phép so sánh định trước (Wilcoxon ghép cặp theo vị trí, hiệu chỉnh Holm)",
            "E1d": "E1 – họ so sánh phụ (Wilcoxon ghép cặp theo vị trí, Holm trong họ)",
            "E2": "E2 – định vị lại theo điều kiện lắp (nhánh C-A…C-D)",
-           "E3": "E3 – phát hiện thay đổi. P3 = vùng SSIM; P3v = vùng SSIM được YOLO xác nhận"},
+           "E3": "E3 – phát hiện thay đổi. P3 = vùng SSIM; P3v = vùng SSIM được YOLO xác nhận",
+           "E3v14": "E3 – phát hiện thay đổi. FAR_out = tỉ lệ ảnh có vùng ngoài mọi hộp GT, trên mọi cặp; recall "
+                    "ứng viên và ứng viên/ảnh = chất lượng đầu vào AI (không tính cho P3v, P4); P3 = vùng SSIM; "
+                    "P3v = vùng SSIM được YOLO xác nhận",
+           "E3tol": "E3 – ngưỡng chịu lệch tịnh tiến τ*_t (FAR_out ≤ FAR_out,0 + biên và recall ứng viên ≥ "
+                    "recall_0 − biên; CI bootstrap phân tầng bản in → cặp; ≥ = vẫn đạt ở mức lớn nhất)"},
     "en": {"E1": "E1 – pose accuracy against the independent ChArUco GT (unit = position, first frame; session-cluster bootstrap CI)",
            "E1c": "E1 – pre-registered contrasts (paired Wilcoxon over positions, Holm-adjusted)",
            "E1d": "E1 – secondary contrast family (paired Wilcoxon over positions, Holm within the family)",
            "E2": "E2 – relocalisation per mount condition (arms C-A…C-D)",
-           "E3": "E3 – change detection. P3 = SSIM regions; P3v = SSIM regions confirmed by YOLO"},
+           "E3": "E3 – change detection. P3 = SSIM regions; P3v = SSIM regions confirmed by YOLO",
+           "E3v14": "E3 – change detection. FAR_out = share of images with a region outside every GT box, over all "
+                    "pairs; candidate recall and candidates/image = AI-input quality (not for P3v, P4); "
+                    "P3 = SSIM regions; P3v = SSIM regions confirmed by YOLO",
+           "E3tol": "E3 – translation tolerance τ*_t (FAR_out ≤ FAR_out,0 + margin and candidate recall ≥ "
+                    "recall_0 − margin; stratified bootstrap CI print → pair; ≥ = still met at the largest level)"},
 }
 
 
@@ -121,7 +146,48 @@ def e2_tables(ev: dict, lang: str) -> list[tuple]:
     return [("E2", HEADERS[lang]["E2"], rows)]
 
 
+SURFACE_ORDER = ["matte", "glossy", "framed"]
+BINDING = {"vi": {"far_out": "FAR_out", "candidate_recall": "recall ứng viên", None: NA},
+           "en": {"far_out": "FAR_out", "candidate_recall": "candidate recall", None: NA}}
+
+
+def tau_cell(t: dict | None, with_ci: bool = False) -> str:
+    if not t or t.get("tau") is None:
+        return NA
+    s = ("≥ " if t.get("censored") else "") + fmt(t["tau"])
+    return s + (f" {fmt(t.get('ci95'))}" if with_ci and t.get("ci95") else "")
+
+
+def e3_v14_tables(ev: dict, lang: str) -> list[tuple]:
+    ai = ev["ai_input_quality"].get("pipelines") or {}
+    rows = []
+    for p in ordered(ev["summary"], E3_ORDER):
+        s, a = ev["summary"][p], ai.get(p) or {}
+        rows.append([p, pct(s.get("far"), s.get("far_wilson_ci95")), pct(s.get("far_out")), fmt(s.get("roc_auc"), 3),
+                     fmt(s.get("f1"), 3), fmt((s.get("recall_by_size") or {}).get("small"), 3),
+                     fmt(a.get("candidate_recall"), 3), fmt(a.get("candidates_per_image"), 2),
+                     fmt(s.get("class_macro_f1"), 3) if s.get("has_classes") else NA,
+                     fmt((s.get("time_ms") or {}).get("median"), 0)])
+    out = [("E3", HEADERS[lang]["E3v14"], rows, "E3v14")]
+    taus = (ev.get("tolerance") or {}).get("tau_t") or []
+    if taus:
+        pipes = ordered({t["pipeline"] for t in taus}, E3_ORDER)
+        surfs = ordered({t["surface"] for t in taus}, SURFACE_ORDER)
+        keys = sorted({(t["pipeline"], t["surface"], t["lighting"]) for t in taus},
+                      key=lambda k: (pipes.index(k[0]), surfs.index(k[1]), k[2]))
+        trows = []
+        for key in keys:
+            by_m = {t["margin"]: t for t in taus if (t["pipeline"], t["surface"], t["lighting"]) == key}
+            main = by_m.get(0.05)
+            trows.append([*key, str((main or {}).get("n_prints", NA)), tau_cell(main, True), tau_cell(by_m.get(0.02)),
+                          tau_cell(by_m.get(0.1)), BINDING[lang][(main or {}).get("binding")]])
+        out.append(("E3tol", HEADERS[lang]["E3tol"], trows))
+    return out
+
+
 def e3_tables(ev: dict, lang: str) -> list[tuple]:
+    if "ai_input_quality" in ev:
+        return e3_v14_tables(ev, lang)
     rows = []
     for p in ordered(ev["summary"], E3_ORDER):
         s = ev["summary"][p]
@@ -144,7 +210,9 @@ def markdown(head, rows, caption) -> str:
 def latex(head, rows, caption, label) -> str:
     def esc(s: str) -> str:
         return (s.replace("%", r"\%").replace("_", r"\_").replace("σ", r"$\sigma$").replace("°", r"$^\circ$")
-                .replace("—", "---").replace("·", r"$\cdot$").replace("<", r"$<$"))
+                .replace("—", "---").replace("·", r"$\cdot$").replace("<", r"$<$")
+                .replace(r"τ*\_t", r"$\tau^*_t$").replace("≥", r"$\geq$").replace("≤", r"$\leq$")
+                .replace("−", "$-$").replace("→", r"$\rightarrow$"))
     cols = "l" + "r" * (len(head) - 1)
     out = [r"\begin{table}[t]", r"\centering", rf"\caption{{{esc(caption)}}}", rf"\label{{{label}}}",
            rf"\begin{{tabular}}{{{cols}}}", r"\toprule", " & ".join(esc(h) for h in head) + r" \\", r"\midrule"]
@@ -159,8 +227,8 @@ def render(evals: list[dict], lang: str = "vi") -> tuple[str, str]:
         exp = ev.get("experiment")
         if exp not in BUILDERS:
             raise SystemExit(f"unknown experiment {exp!r}")
-        for key, head, rows in BUILDERS[exp](ev, lang):
-            caption = CAPTIONS[lang][key]
+        for key, head, rows, *cap in BUILDERS[exp](ev, lang):
+            caption = CAPTIONS[lang][cap[0] if cap else key]
             md.append(markdown(head, rows, caption))
             tex.append(latex(head, rows, caption, f"tab:{key.lower()}"))
     return "\n".join(md), "\n".join(tex)
