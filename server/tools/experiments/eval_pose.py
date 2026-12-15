@@ -18,7 +18,16 @@ all pairs are reported as an appendix. CIs: two-stage cluster bootstrap
 printed with < 5 sessions). Per method: failure rate, Diamond-fallback rate,
 ORB inliers (median, p10), e_t split hybrid / fallback, 2-sigma coverage of
 the a-priori and a-posteriori covariance. Accuracy is ALWAYS measured against
-the independent board GT, never against reprojection error.
+an independent GT, never against reprojection error.
+
+GT source (v1.4, K13), ``--gt``:
+* ``board`` (default, unchanged): reference board GT-B;
+* ``odometry``: GT-A from ``--gt-odometry`` (``fit_gt_odometry.py``), only for
+  translation-only positions: dR = I, c = x_cmd * a_x + z_cmd * a_z;
+* ``both``: board as the main result + a ``gt_odometry`` block (and
+  ``<out>_units_odometry.csv``).
+With GT-A the JSON also carries ``gt_floor`` (fit residual of E0.5). A GT-A
+model fitted on one of the evaluated sessions is refused (exit 2).
 """
 from __future__ import annotations
 
@@ -34,10 +43,12 @@ from _common import add_log_args, expand, log_tool_run, output_file, write_json 
 
 from app.experiments.stats import (bootstrap_ci, cluster_bootstrap_ci, coverage, describe, friedman_wilcoxon,  # noqa: E402
                                    rmse, wilcoxon_contrasts)
-from app.experiments.trial_log import read_jsonl  # noqa: E402
+from app.experiments.trial_log import read_jsonl, sha256_file  # noqa: E402
 from app.modules.artifact_pose.motion import average_poses, pose_errors  # noqa: E402
 
 DEFAULT_CONTRASTS = "M3-M1,M4-M3,M5-M4,M4-M2,M4-M4-jitter"
+GT_ODOMETRY_SCHEMA = "cita.gt_odometry.v1"
+DEFAULT_GT_ODOMETRY = "configs/rig/gt_odometry.yaml"
 
 
 def _T(summary: dict) -> np.ndarray:
@@ -74,13 +85,67 @@ def is_hybrid_capable(out: dict) -> bool:
     return out.get("strategy_used") == "hybrid" or out.get("status") == "accepted_diamond_fallback"
 
 
-def build_units(rows: list[dict]) -> tuple[dict, list[dict]]:
+def board_gt(rows: list[dict]) -> dict:
+    """GT-B of every unit: SE(3) mean of the board GT of its frames."""
     gt_frames: dict = {}
     for r in rows:
         if r.get("arm") == "GT" and r.get("status") == "ok":
             inp = r["input"]
             gt_frames.setdefault((inp["session_id"], inp.get("pose_index")), []).append(_T(r["output"]))
-    gt = {k: average_poses(v) for k, v in gt_frames.items()}
+    return {k: average_poses(v) for k, v in gt_frames.items()}
+
+
+def translation_only(target: dict | None) -> bool:
+    return bool(target) and abs(target.get("pan_deg") or 0) < 1e-9 and abs(target.get("tilt_deg") or 0) < 1e-9 \
+        and target.get("x_mm") is not None and target.get("z_mm") is not None
+
+
+def odometry_gt(rows: list[dict], model: dict) -> dict:
+    """GT-A of every translation-only unit: dR = I, c = x_cmd a_x + z_cmd a_z (golden camera, mm)."""
+    a_x, a_z = np.asarray(model["a_x"], float), np.asarray(model["a_z"], float)
+    gt: dict = {}
+    for r in rows:
+        inp = r.get("input") or {}
+        key = (inp.get("session_id"), inp.get("pose_index"))
+        if key in gt or key[0] is None or not translation_only(inp.get("target")):
+            continue
+        c_mm = float(inp["target"]["x_mm"]) * a_x + float(inp["target"]["z_mm"]) * a_z
+        T = np.eye(4)
+        T[:3, 3] = -c_mm / 1000.0                     # dR = I: delta_t = -c
+        gt[key] = T
+    return gt
+
+
+def load_gt_odometry(path: str | Path) -> dict:
+    import yaml
+    path = Path(path)
+    if not path.is_file():
+        raise SystemExit(f"GT-A model not found: {path} (run fit_gt_odometry.py on the E0.6 sessions)")
+    doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if doc.get("schema") != GT_ODOMETRY_SCHEMA:
+        raise SystemExit(f"{path}: schema {doc.get('schema')!r} is not {GT_ODOMETRY_SCHEMA}")
+    return {**doc, "_path": str(path), "_sha256": sha256_file(path)}
+
+
+def leaked_sessions(model: dict, rows: list[dict]) -> list[str]:
+    """Evaluated sessions that were also used to fit the GT-A model (PLAN_v2.1 §7.3)."""
+    evaluated = {(r.get("input") or {}).get("session_id") for r in rows} - {None}
+    return sorted(evaluated & {s.get("session_id") for s in model.get("sources") or []})
+
+
+def gt_floor(model: dict) -> dict:
+    """GT-A floor = residual of the GT-B -> GT-A fit on the E0 grid (E0.5 ii)."""
+    return {"gt_odometry_file": model["_path"], "gt_odometry_sha256": model["_sha256"],
+            "residual_rms_mm": model.get("residual_rms_mm"), "residual_rms_norm_mm": model.get("residual_rms_norm_mm"),
+            "residual_rms_inliers_norm_mm": model.get("residual_rms_inliers_norm_mm"),
+            "n_outlier_frames": len(model.get("outlier_frames") or []),
+            "scale_x": model.get("scale_x"), "scale_z": model.get("scale_z"), "ci95": model.get("ci95"),
+            "fitted_on": [s.get("session_id") for s in model.get("sources") or []]}
+
+
+def build_units(rows: list[dict], gt: dict | None = None) -> tuple[dict, list[dict]]:
+    """Units with their errors against ``gt`` (default: the board GT-B)."""
+    gt = board_gt(rows) if gt is None else gt
     grouped: dict = {}
     for r in rows:
         arm = r.get("arm", "")
@@ -174,8 +239,25 @@ def summarise(units: list[dict], *, seed: int, n_boot: int, cluster: str) -> dic
 
 
 def evaluate(rows: list[dict], *, seed: int = 2027, n_boot: int = 2000, contrasts: str = DEFAULT_CONTRASTS,
-             cluster: str = "session") -> dict:
-    gt, units = build_units(rows)
+             cluster: str = "session", gt_mode: str = "board", odometry: dict | None = None) -> dict:
+    """``gt_mode`` board (default, unchanged output) | odometry | both (needs ``odometry``)."""
+    kw = dict(seed=seed, n_boot=n_boot, contrasts=contrasts, cluster=cluster)
+    if gt_mode == "board":
+        return _evaluate(rows, None, **kw)
+    if odometry is None:
+        raise ValueError(f"--gt {gt_mode} needs a GT-A model (fit_gt_odometry.py)")
+    odo = _evaluate(rows, odometry_gt(rows, odometry), **kw)
+    extra = {"gt_source": gt_mode, "gt_floor": gt_floor(odometry)}
+    if gt_mode == "odometry":
+        return {**odo, **extra}
+    board = _evaluate(rows, None, **kw)
+    return {**board, **extra, "gt_odometry": {k: v for k, v in odo.items() if k != "units"},
+            "units_odometry": odo["units"]}
+
+
+def _evaluate(rows: list[dict], gt_override: dict | None, *, seed: int, n_boot: int, contrasts: str,
+              cluster: str) -> dict:
+    gt, units = build_units(rows, gt_override)
     methods = sorted({u["arm"] for u in units})
     summary = summarise(units, seed=seed, n_boot=n_boot, cluster=cluster)
     warnings = []
@@ -226,21 +308,37 @@ def main(argv=None) -> int:
                         help="CI reported as median_ci95 (both are always written)")
     parser.add_argument("--seed", type=int, default=2027)
     parser.add_argument("--n-boot", type=int, default=2000)
+    parser.add_argument("--gt", choices=("board", "odometry", "both"), default="board",
+                        help="GT source: board (GT-B, default), odometry (GT-A, translation-only positions), both")
+    parser.add_argument("--gt-odometry", default=DEFAULT_GT_ODOMETRY, help="GT-A model from fit_gt_odometry.py")
     add_log_args(parser)
     args = parser.parse_args(argv)
-    result = evaluate(load_records(args.logs), seed=args.seed, n_boot=args.n_boot, contrasts=args.contrasts,
-                      cluster=args.cluster)
+    rows = load_records(args.logs)
+    odometry = None
+    if args.gt != "board":
+        odometry = load_gt_odometry(args.gt_odometry)
+        leaked = leaked_sessions(odometry, rows)
+        if leaked:
+            print(f"Refusing {args.gt_odometry}: it was fitted on evaluated session(s) {leaked} (GT-A must come "
+                  "from E0 sessions only, PLAN_v2.1 §7.3)", file=sys.stderr)
+            return 2
+    result = evaluate(rows, seed=args.seed, n_boot=args.n_boot, contrasts=args.contrasts, cluster=args.cluster,
+                      gt_mode=args.gt, odometry=odometry)
     out = Path(args.out)
     write_csv(out.with_name(out.name + "_units.csv"), result["units"])
+    if "units_odometry" in result:
+        write_csv(out.with_name(out.name + "_units_odometry.csv"), result["units_odometry"])
     write_json(output_file(out, ".json"), {"experiment": "E1", "seed": args.seed, "logs": args.logs,
                                           "contrasts_requested": args.contrasts,
-                                          **{k: v for k, v in result.items() if k != "units"}})
+                                          **{k: v for k, v in result.items() if k not in ("units", "units_odometry")}})
+    outputs = {"result": str(output_file(out, ".json")), "units_csv": str(out.with_name(out.name + "_units.csv")),
+               "e_t_first_median_mm": {m: result["summary"][m]["e_t_first"]["median"] for m in result["methods"]},
+               "warnings": result["warnings"]}
+    if args.gt != "board":
+        outputs.update(gt=args.gt, gt_odometry=result["gt_floor"]["gt_odometry_file"],
+                       gt_odometry_sha256=result["gt_floor"]["gt_odometry_sha256"])
     log_tool_run("E1", "eval_pose", inputs=expand(args.logs), log_root=args.log_root, run_id=args.run_id,
-                 seed=args.seed, outputs={"result": str(output_file(out, ".json")),
-                                          "units_csv": str(out.with_name(out.name + "_units.csv")),
-                                          "e_t_first_median_mm": {m: result["summary"][m]["e_t_first"]["median"]
-                                                                  for m in result["methods"]},
-                                          "warnings": result["warnings"]})
+                 seed=args.seed, outputs=outputs)
     for w in result["warnings"]:
         print(f"WARNING: {w}", file=sys.stderr)
     for m in result["methods"]:
