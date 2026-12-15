@@ -1,5 +1,6 @@
 """I2 device behaviour with fake PCA9685/GPIO (never real hardware)."""
 import json
+import os
 import sys
 import types
 from pathlib import Path
@@ -16,6 +17,25 @@ for p in (str(AGENT), str(TOOLS)):
 from adapters.hardware_controller import HardwareController  # noqa: E402
 from adapters.motion_profile import MotionProfile, unidirectional_waypoints  # noqa: E402
 import capture_session  # noqa: E402
+
+# AppConfig defaults written out, so that a device .env cannot change these tests.
+APP_CONFIG_DEFAULTS = dict(
+    default_artifact_id="artifact_demo_001", lens_position=1.5, slider_fast_ratio=0.85,
+    slider_fast_pulse_delay_sec=0.00035, slider_slow_pulse_delay_sec=0.0008, auto_capture_after_move=True,
+    max_command_steps=100000, max_x_travel_steps=200000, max_z_travel_steps=200000, max_servo_delta_deg=45.0)
+
+
+def _clear_device_env(monkeypatch):
+    """CITA_MOTION_* and SERVO_ENABLED (read by main_app from H3/K1 on) must not reach these tests."""
+    for name in list(os.environ):
+        if name.startswith("CITA_MOTION_"):
+            monkeypatch.delenv(name)
+    monkeypatch.delenv("SERVO_ENABLED", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_env(monkeypatch):
+    _clear_device_env(monkeypatch)
 
 
 class RecordingKit(capture_session.FakeKit):
@@ -110,8 +130,9 @@ def _fake_main_app(monkeypatch):
             stub.APIClient = stub.APIConfig = object
             sys.modules["api_client"] = stub
     from runtime import main_app
+    _clear_device_env(monkeypatch)              # the first import of main_app loads device_agent/.env
     app = object.__new__(main_app.MainApp)
-    app.config = main_app.AppConfig()
+    app.config = main_app.AppConfig(**APP_CONFIG_DEFAULTS)
     app.hardware, kit = make_hw()
     captured = []
     app._handle_capture = lambda cmd: captured.append(cmd)

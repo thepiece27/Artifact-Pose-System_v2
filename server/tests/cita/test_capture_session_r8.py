@@ -1,6 +1,7 @@
 """R8: capture_session pre-flight (envelope / duration / disk), confirmation,
 AWB handling and the pan-only servo release. Dry-run / fakes only."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -13,6 +14,14 @@ for p in (str(ROOT / "embed" / "device_agent"), str(ROOT / "embed" / "tools")):
 
 import capture_session  # noqa: E402
 from adapters.motion_profile import MotionProfile  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _no_motion_env(monkeypatch):
+    """CITA_MOTION_* values (e.g. loaded from a device .env) must not change these tests."""
+    for name in list(os.environ):
+        if name.startswith("CITA_MOTION_"):
+            monkeypatch.delenv(name)
 
 
 def _args(argv):
