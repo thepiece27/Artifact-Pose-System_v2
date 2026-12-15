@@ -51,6 +51,12 @@ def _positive(value: Any, name: str, *, allow_zero: bool = False, allow_none: bo
 # Sections
 # ---------------------------------------------------------------------------
 
+# Pose estimators a profile may select (the orientation-locked ones of K2 are added here).
+POSE_METHOD_CHOICES = ("legacy", "M1", "M2", "M3", "M4", "M5")
+# Actuated axes of the PBL rig, in the order of the control vector q (= control.AXES).
+RIG_AXES = ("x_mm", "z_mm", "yaw_deg", "pitch_deg")
+
+
 @dataclass(frozen=True)
 class PoseSection:
     # legacy = run_correction_step exactly as at cita-baseline.
@@ -71,7 +77,7 @@ class PoseSection:
     use_board_mask: bool = True
 
     def __post_init__(self):
-        _choice(self.method, "pose.method", ("legacy", "M1", "M2", "M3", "M4", "M5"))
+        _choice(self.method, "pose.method", POSE_METHOD_CHOICES)
         _choice(self.backend, "pose.backend", ("auto", "python", "g2o"))
         _choice(self.orb_region, "pose.orb_region", ("full", "roi"))
         _choice(self.fusion, "pose.fusion", ("stacked", "average"))
@@ -352,6 +358,35 @@ class LoggingSection:
 
 
 @dataclass(frozen=True)
+class RigSection:
+    """The rig a profile drives (v1.4). Default = PBL rig of cita-baseline:
+    sliders X/Z + servo pan/tilt, all four axes actuated."""
+    servo_enabled: bool = True
+    active_axes: tuple = RIG_AXES
+
+    def __post_init__(self):
+        axes = tuple(self.active_axes)
+        if not axes or len(set(axes)) != len(axes) or any(a not in RIG_AXES for a in axes):
+            raise ProfileError(f"rig.active_axes={list(axes)} must be distinct names from {list(RIG_AXES)}")
+        if not self.servo_enabled and {"yaw_deg", "pitch_deg"} & set(axes):
+            raise ProfileError("rig.active_axes cannot contain yaw_deg/pitch_deg when rig.servo_enabled is false")
+
+
+@dataclass(frozen=True)
+class OrientationLockSection:
+    """Place for the orientation-locked pose estimators (K2). ``none`` = not used."""
+    mode: str = "none"
+
+    def __post_init__(self):
+        _choice(self.mode, "orientation_lock.mode", ("none",))
+
+
+# Sections added in v1.4: left out of profile_hash while they keep their default
+# value, so the hash of every profile written before them does not change.
+HASH_OMIT_IF_DEFAULT = {"rig": RigSection(), "orientation_lock": OrientationLockSection()}
+
+
+@dataclass(frozen=True)
 class Profile:
     name: str = DEFAULT_PROFILE
     description: str = ""
@@ -366,6 +401,8 @@ class Profile:
     inspection: InspectionSection = field(default_factory=InspectionSection)
     ground_truth: GroundTruthSection = field(default_factory=GroundTruthSection)
     logging: LoggingSection = field(default_factory=LoggingSection)
+    rig: RigSection = field(default_factory=RigSection)
+    orientation_lock: OrientationLockSection = field(default_factory=OrientationLockSection)
     profile_hash: str = ""
     source_files: tuple = ()
 
@@ -373,6 +410,16 @@ class Profile:
         data = dataclasses.asdict(self)
         data["motion_profile_keys"] = list(self.motion_profile_keys)
         data["source_files"] = list(self.source_files)
+        data["rig"]["active_axes"] = list(self.rig.active_axes)
+        return data
+
+    def hash_dict(self) -> dict:
+        """What profile_hash covers: to_dict() without the computed fields and
+        without the v1.4 sections that still have their default value."""
+        data = {k: v for k, v in self.to_dict().items() if k not in ("profile_hash", "source_files")}
+        for key, default in HASH_OMIT_IF_DEFAULT.items():
+            if getattr(self, key) == default:
+                data.pop(key)
         return data
 
     def motion_payload(self) -> dict:
@@ -520,9 +567,8 @@ def build_profile(raw: dict, source_files: tuple = ()) -> Profile:
         if key in raw:
             raise ProfileError(f"'{key}' is computed and must not be set in YAML")
     profile = _build(Profile, raw, "")
-    canonical = json.dumps({k: v for k, v in profile.to_dict().items()
-                            if k not in ("profile_hash", "source_files")},
-                           sort_keys=True, separators=(",", ":"), ensure_ascii=True, default=str)
+    canonical = json.dumps(profile.hash_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+                           default=str)
     digest = hashlib.sha256(canonical.encode("ascii")).hexdigest()
     return dataclasses.replace(profile, profile_hash=digest,
                                source_files=tuple(str(p) for p in source_files))
