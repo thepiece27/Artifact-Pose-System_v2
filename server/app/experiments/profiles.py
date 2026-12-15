@@ -229,7 +229,7 @@ class ControlSection:
     jacobian_dir: str = "data/control"
 
     def __post_init__(self):
-        _choice(self.controller, "control.controller", ("fixed_mapping", "jacobian"))
+        _choice(self.controller, "control.controller", ("fixed_mapping", "jacobian", "two_axis"))
         if self.max_iterations is not None and not 1 <= self.max_iterations <= 100:
             raise ProfileError("control.max_iterations must be in [1, 100]")
         _positive(self.tol_translation_mm, "control.tol_translation_mm", allow_none=True)
@@ -361,11 +361,19 @@ class LoggingSection:
 @dataclass(frozen=True)
 class RigSection:
     """The rig a profile drives (v1.4). Default = PBL rig of cita-baseline:
-    sliders X/Z + servo pan/tilt, all four axes actuated."""
+    sliders X/Z + servo pan/tilt, all four axes actuated.
+
+    ``gt_odometry`` (K7a, controller ``two_axis``): slider axis model
+    ``cita.gt_odometry.v1`` (D = [a_x a_z]); ``z_axis`` = nominal slider-Z
+    direction (depth = +z camera, vertical = -y camera), used only by the
+    fallback model built from the golden stereo pair."""
     servo_enabled: bool = True
     active_axes: tuple = RIG_AXES
+    gt_odometry: Optional[str] = None
+    z_axis: str = "depth"
 
     def __post_init__(self):
+        _choice(self.z_axis, "rig.z_axis", ("depth", "vertical"))
         axes = tuple(self.active_axes)
         if not axes or len(set(axes)) != len(axes) or any(a not in RIG_AXES for a in axes):
             raise ProfileError(f"rig.active_axes={list(axes)} must be distinct names from {list(RIG_AXES)}")
@@ -430,6 +438,10 @@ class Profile:
             raise ProfileError(f"pose.method {self.pose.method} needs orientation_lock.mode hard | soft")
         if not locked and self.orientation_lock.mode != "none":
             raise ProfileError(f"orientation_lock.mode {self.orientation_lock.mode} needs pose.method in {LOCKED_METHODS}")
+        if self.control.controller == "two_axis" and (self.rig.servo_enabled
+                                                     or set(self.rig.active_axes) != {"x_mm", "z_mm"}):
+            raise ProfileError("control.controller two_axis needs rig.servo_enabled: false and "
+                               "rig.active_axes: [x_mm, z_mm]")
 
     def to_dict(self) -> dict:
         data = dataclasses.asdict(self)

@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 POSE_METHODS = ("M1", "M2", "M3", "M4", "M5", "M4-T", "M5-T")
 POSE_ABLATIONS = ("M2-full", "M4-jitter", "M4-T-hard")
-CONTROL_ARMS = ("C-A", "C-B", "C-C", "C-D")
+CONTROL_ARMS = ("C-A", "C-B", "C-C", "C-D", "C-2A")
 PIPELINES = ("P0", "P1", "P2", "P3", "P4", "PN", "PN+")
 
 
@@ -72,6 +72,7 @@ register("C-A", "control", _CTRL, "C-A", "Pose M3 + fixed mapping (PBL)")
 register("C-B", "control", _CTRL, "C-B", "Pose M5 + I2 + fixed mapping")
 register("C-C", "control", _CTRL, "C-C", "Pose M3 + Jacobian controller (I3)")
 register("C-D", "control", _CTRL, "C-D", "Pose M5 + I2 + Jacobian controller (proposed)")
+register("C-2A", "control", _CTRL, "C-2A", "Pose M5 + slider X/Z only, servo disabled (K7a, E2 step c)")
 
 _PIPE = "app.modules.change_detection.pipelines:run_pipeline"
 register("P0", "inspection", _PIPE, "P0", "PBL: whole-frame SIFT + SSIM + Otsu + YOLO crops (legacy coordinate bug kept)")

@@ -11,6 +11,12 @@ steps / servo degrees happens only at the boundary (``ActuatorCommand.to_move_pa
   probing (chained forward or central differences), then
   dq = -lambda (J^T W J + mu I)^-1 J^T W e with e = [c / s_t ; theta / s_R],
   optional Broyden updates, per-axis step and travel clamps.
+* ``TwoAxisController`` (C-2A, K7a, servo disabled): slider X/Z only from the
+  slider axis model D = [a_x a_z] (camera frame, ``gt_odometry.yaml``).
+
+With the servo disabled (profile ``rig.servo_enabled: false``) every command
+has yaw = pitch = 0 (checked) and the fixed mapping never enters its rotation
+phase; ``legacy_step`` is unchanged.
 
 Controllers are pure logic and serialisable (``to_state``/``from_state``) so
 the event-driven server can resume them between uploads.
@@ -47,6 +53,16 @@ class ActuatorCommand:
     meta: dict = field(default_factory=dict)
     legacy_fields: dict | None = None   # exact legacy move fields (fixed mapping)
     axes: tuple | None = None           # actuated axes (profile rig); None = all four
+    servo_enabled: bool = True          # False (K7a): yaw = pitch = 0 is enforced
+
+    def __post_init__(self) -> None:
+        if not self.servo_enabled:
+            rot = [float(self.dq[2]), float(self.dq[3])]
+            if self.legacy_fields is not None:
+                rot += [float(self.legacy_fields.get("yaw_delta", 0.0)),
+                        float(self.legacy_fields.get("pitch_delta", 0.0))]
+            if any(v != 0.0 for v in rot):
+                raise ValueError(f"servo disabled: a command must not rotate (yaw/pitch {rot})")
 
     def to_move_payload(self, steps_per_mm: float) -> dict:
         """MQTT move fields. With ``axes`` set, only the fields of those axes are sent."""
@@ -73,6 +89,8 @@ class ActuatorCommand:
                "meta": self.meta, "legacy_fields": self.legacy_fields}
         if self.axes is not None:
             out["axes"] = list(self.axes)
+        if not self.servo_enabled:
+            out["servo_enabled"] = False
         return out
 
 
@@ -125,11 +143,13 @@ class FixedMappingController:
     name = "fixed_mapping"
 
     def __init__(self, *, steps_per_mm: float, sign_x: int, sign_z: int, sign_pan: int, sign_tilt: int,
-                 active_axes: tuple | None = None) -> None:
-        """``active_axes`` (profile rig): None = all four axes, the cita-baseline payload."""
+                 active_axes: tuple | None = None, servo_enabled: bool = True) -> None:
+        """``active_axes`` (profile rig): None = all four axes, the cita-baseline payload.
+        ``servo_enabled=False`` (K7a): every step is a translation step."""
         self.steps_per_mm = steps_per_mm
         self.sign_x, self.sign_z, self.sign_pan, self.sign_tilt = sign_x, sign_z, sign_pan, sign_tilt
         self.active_axes = active_axes
+        self.servo_enabled = servo_enabled
         self.phase = 0
 
     def reset(self, context: dict | None = None) -> None:
@@ -166,14 +186,18 @@ class FixedMappingController:
             return Stop(False, "no_deviation")
         dev["within_trans_tolerance"] = state.within_trans
         dev["within_rot_tolerance"] = state.within_rot
+        if not self.servo_enabled:
+            # No rotation phase (and no smart-skip into it): translation every iteration.
+            dev["within_trans_tolerance"] = dev["within_rot_tolerance"] = False
+            self.phase = 0
         out = self.legacy_step(dev, self.phase)
-        self.phase = out["next_phase"]
+        self.phase = out["next_phase"] if self.servo_enabled else 0
         f = out["fields"]
         dq = np.array([f["x_steps"] * f["x_dir"] / self.steps_per_mm, f["z_steps"] * f["z_dir"] / self.steps_per_mm,
                        f["yaw_delta"], f["pitch_delta"]], dtype=float)
         return ActuatorCommand(dq=dq, kind="legacy", phase=f["alignment_phase"], legacy_fields=f,
                                meta={"motor_cmd": out["motor_cmd"], "smart_skip": out["smart_skip"]},
-                               axes=self.active_axes)
+                               axes=self.active_axes, servo_enabled=self.servo_enabled)
 
     def to_state(self) -> dict:
         return {"type": self.name, "phase": self.phase}
@@ -422,11 +446,137 @@ class JacobianController:
             "uncontrollable_residual": {"c_mm": uncontrollable[:3].tolist(), "theta_deg": uncontrollable[3:].tolist()}})
 
 
+# ---------------------------------------------------------------------------
+# C-2A (K7a): slider X/Z only, servo disabled
+# ---------------------------------------------------------------------------
+
+GT_ODOMETRY_SCHEMA = "cita.gt_odometry.v1"
+Z_AXIS_NOMINAL = {"depth": (0.0, 0.0, 1.0), "vertical": (0.0, -1.0, 0.0)}
+
+
+def axes_from_gt_odometry(path: str | Path) -> dict:
+    """a_x, a_z (camera-centre mm per commanded mm, camera frame) of ``fit_gt_odometry.py``."""
+    import hashlib
+
+    import yaml
+    path = Path(path)
+    doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if doc.get("schema") != GT_ODOMETRY_SCHEMA:
+        raise ValueError(f"{path}: schema {doc.get('schema')!r} is not {GT_ODOMETRY_SCHEMA}")
+    return {"a_x": np.asarray(doc["a_x"], float), "a_z": np.asarray(doc["a_z"], float),
+            "source": "gt_odometry", "file": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def axes_from_golden_stereo(T_right_left, baseline_m: float, z_axis: str = "depth") -> dict:
+    """Fallback model: a_x = right-camera centre in the left camera frame per commanded mm
+    (golden stereo pair = left, slider X +baseline, right; ``commanded_epipolar``);
+    a_z = nominal ``z_axis`` direction made orthogonal to a_x, unit scale."""
+    T = np.asarray(T_right_left, float)
+    a_x = -T[:3, :3].T @ T[:3, 3] / float(baseline_m)          # (m / m) = mm per commanded mm
+    u = a_x / np.linalg.norm(a_x)
+    z = np.asarray(Z_AXIS_NOMINAL[z_axis], float)
+    a_z = z - (z @ u) * u
+    return {"a_x": a_x, "a_z": a_z / np.linalg.norm(a_z), "source": "golden_stereo_fallback",
+            "file": None, "sha256": None}
+
+
+class TwoAxisController:
+    """K7a. Needed displacement d = dR (-c) in the CURRENT camera frame (the slider
+    moves the camera without rotating it: its axes are constant in the camera
+    frame); command u = (D^T D)^-1 D^T d [x_mm, z_mm] (x ``gain``), i.e.
+    u = -(D^T D)^-1 D^T (dR c). The part of d outside span(D) (mostly camera Y)
+    cannot be actuated: reported as ``uncontrollable_residual_mm``. No rotation
+    phase. A command leaving the travel range (cumulative from the start mark,
+    +-``control.travel``) stops the loop with ``out_of_range``."""
+
+    name = "two_axis"
+    AXES2 = ("x_mm", "z_mm")
+
+    def __init__(self, model: dict | None, *, travel_mm=(200.0, 200.0), gain: float = 1.0,
+                 z_axis: str = "depth", model_error: str | None = None) -> None:
+        self.model = model
+        self.travel = np.asarray(travel_mm, float)
+        self.gain = float(gain)
+        self.z_axis = z_axis
+        self.model_error = model_error
+        self.q = np.zeros(2)
+        self.events: list[dict] = []
+
+    @property
+    def D(self) -> np.ndarray | None:
+        return None if self.model is None else np.column_stack([self.model["a_x"], self.model["a_z"]])
+
+    def reset(self, context: dict | None = None) -> None:
+        """``context['golden_stereo']`` = {T_right_left, baseline_m}: fallback axis model when
+        no ``gt_odometry.yaml`` was loaded."""
+        self.q = np.zeros(2)
+        stereo = (context or {}).get("golden_stereo")
+        if self.model is None and stereo:
+            self.model = axes_from_golden_stereo(stereo["T_right_left"], stereo["baseline_m"], self.z_axis)
+            self.events.append({"event": "axis_model_fallback", "source": self.model["source"]})
+
+    def command(self, c_mm, theta_deg) -> dict:
+        """u, d and the uncontrollable residual for one measured state."""
+        from scipy.spatial.transform import Rotation
+        dR = Rotation.from_rotvec(np.deg2rad(np.asarray(theta_deg, float))).as_matrix()
+        d = dR @ (-np.asarray(c_mm, float))
+        D = self.D
+        u = np.linalg.solve(D.T @ D, D.T @ d)
+        resid = d - D @ u
+        return {"u_mm": u, "d_mm": d, "residual_mm": resid}
+
+    def step(self, state: ControlState) -> ActuatorCommand | Stop:
+        if self.model is None:
+            self.events.append({"event": "no_axis_model", "detail": self.model_error})
+            return Stop(False, "no_axis_model")
+        if state.c_mm is None or state.theta_deg is None:
+            return Stop(False, "no_pose")
+        cmd = self.command(state.c_mm, state.theta_deg)
+        u = self.gain * cmd["u_mm"]
+        q_new = self.q + u
+        if np.any(np.abs(q_new) > self.travel):
+            self.events.append({"event": "out_of_range", "q_mm": self.q.tolist(), "u_mm": u.tolist(),
+                                "travel_mm": self.travel.tolist()})
+            return Stop(False, "out_of_range")
+        self.q = q_new
+        return ActuatorCommand(dq=np.array([u[0], u[1], 0.0, 0.0]), kind="control", phase="translation",
+                               axes=self.AXES2, servo_enabled=False, meta={
+                                   "d_mm": cmd["d_mm"].tolist(), "u_mm": u.tolist(), "q_mm": self.q.tolist(),
+                                   "uncontrollable_residual_mm": cmd["residual_mm"].tolist(),
+                                   "uncontrollable_residual_norm_mm": float(np.linalg.norm(cmd["residual_mm"])),
+                                   "D": self.D.tolist(), "axis_model": self.model["source"],
+                                   "axis_model_sha256": self.model.get("sha256")})
+
+    def to_state(self) -> dict:
+        model = None if self.model is None else {**self.model, "a_x": list(map(float, self.model["a_x"])),
+                                                 "a_z": list(map(float, self.model["a_z"]))}
+        return {"type": self.name, "q": self.q.tolist(), "model": model}
+
+    def load_state(self, data: dict) -> None:
+        self.q = np.asarray(data.get("q", [0.0, 0.0]), float)
+        if data.get("model"):
+            m = data["model"]
+            self.model = {**m, "a_x": np.asarray(m["a_x"], float), "a_z": np.asarray(m["a_z"], float)}
+
+
 def make_controller(profile, settings=None, *, device_id: str = "dev", artifact_id: str = "art",
                     server_root: str | Path | None = None, clock=time.time, probe_reuse: str | None = None):
     """Controller of a profile; None fields of ``control`` fall back to Settings."""
     c = profile.control
     axes = active_axes_of(profile)
+    rig = getattr(profile, "rig", None)
+    servo = bool(getattr(rig, "servo_enabled", True))
+    if c.controller == "two_axis":
+        model, error = None, None
+        path = profile.resolve_path(rig.gt_odometry) if rig.gt_odometry else None
+        if path is None:
+            error = "rig.gt_odometry not set (fallback: golden stereo in reset context)"
+        elif not path.is_file():
+            error = f"{path} not found (run fit_gt_odometry.py on the E0.6 sessions)"
+        else:
+            model = axes_from_gt_odometry(path)
+        return TwoAxisController(model, travel_mm=(c.travel.x_mm, c.travel.z_mm), gain=c.gain, z_axis=rig.z_axis,
+                                 model_error=error)
     if c.controller == "fixed_mapping":
         signs = c.signs
         spm = c.steps_per_mm or getattr(settings, "steps_per_mm", 800.0)
@@ -436,7 +586,7 @@ def make_controller(profile, settings=None, *, device_id: str = "dev", artifact_
             sign_z=signs.z if signs else getattr(settings, "sign_move_z", -1),
             sign_pan=signs.pan if signs else getattr(settings, "sign_rotate_pan", -1),
             sign_tilt=signs.tilt if signs else getattr(settings, "sign_rotate_tilt", -1),
-            active_axes=axes)
+            active_axes=axes, servo_enabled=servo)
     store = jacobian_store_dir(c.jacobian_dir, settings, server_root) / \
         f"jacobian_{_safe(device_id)}_{_safe(artifact_id)}_{_safe(profile.name)}.json"
     return JacobianController(c, store_path=store, clock=clock, probe_reuse=probe_reuse, active_axes=axes,
@@ -467,11 +617,13 @@ def _safe(text: str) -> str:
 
 
 def stop_check(state: ControlState, *, tol_t_mm: float, tol_R_deg: float, uncertainty_aware: bool = False,
-               k_sigma: float = 2.0) -> bool:
+               k_sigma: float = 2.0, check_rotation: bool = True) -> bool:
+    """``check_rotation=False`` (servo disabled, K7a): the rotation cannot be actuated
+    (it is left to the homography), so only ||c|| is tested."""
     if state.c_mm is None or state.theta_deg is None:
         return False
     c, th = float(np.linalg.norm(state.c_mm)), float(np.linalg.norm(state.theta_deg))
     if uncertainty_aware and state.sigma_c_mm is not None:
         c += k_sigma * float(np.linalg.norm(state.sigma_c_mm))
         th += k_sigma * float(np.linalg.norm(state.sigma_theta_deg)) if state.sigma_theta_deg is not None else 0.0
-    return c <= tol_t_mm and th <= tol_R_deg and math.isfinite(c)
+    return c <= tol_t_mm and (th <= tol_R_deg or not check_rotation) and math.isfinite(c)

@@ -786,7 +786,9 @@ class InspectionService:
         c = profile.control
         return bool(c.controller != "fixed_mapping" or c.max_iterations is not None
                     or c.tol_translation_mm is not None or c.tol_rotation_deg is not None
-                    or c.signs is not None or profile.motion_payload() or profile.pose.frames > 1)
+                    or c.signs is not None or profile.motion_payload() or profile.pose.frames > 1
+                    # K7a: servo disabled -> the profile controllers (no rotation phase), never the legacy path
+                    or not getattr(getattr(profile, "rig", None), "servo_enabled", True))
 
     def _cita_alignment_profile(self, workflow: Any) -> Any:
         arm = workflow.get("cita_arm") if isinstance(workflow, dict) else None

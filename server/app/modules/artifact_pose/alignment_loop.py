@@ -14,7 +14,9 @@ state persisted with ``to_state``/``from_state``).
 Common stop rule for every arm: ||c|| <= tau_t and ||theta|| <= tau_R
 (optionally ||c|| + k sigma_c), or no improvement for N consecutive control
 iterations, or N_max control iterations. Probe moves of the Jacobian
-controller are counted separately (``n_probe_moves``).
+controller are counted separately (``n_probe_moves``). With the servo
+disabled (profile ``rig.servo_enabled: false``, K7a) theta is not actuated:
+it is left out of the stop rule and of the no-improvement error.
 """
 from __future__ import annotations
 
@@ -39,6 +41,7 @@ class LoopConfig:
     max_pose_failures: int = 3
     steps_per_mm: float = 800.0
     motion_profile: dict = field(default_factory=dict)
+    check_rotation: bool = True     # False when the servo is disabled (K7a)
 
     @classmethod
     def from_profile(cls, profile, settings=None) -> "LoopConfig":
@@ -49,7 +52,8 @@ class LoopConfig:
                    uncertainty_aware=c.stop.uncertainty_aware, k_sigma=c.stop.k_sigma,
                    no_improvement_iters=c.stop.no_improvement_iters,
                    steps_per_mm=c.steps_per_mm or getattr(settings, "steps_per_mm", 800.0),
-                   motion_profile=profile.motion_payload())
+                   motion_profile=profile.motion_payload(),
+                   check_rotation=bool(getattr(getattr(profile, "rig", None), "servo_enabled", True)))
 
 
 @dataclass
@@ -131,12 +135,14 @@ class AlignmentSession:
             return Decision("retry", None, "pose_unavailable", record)
         self.pose_failures = 0
         if stop_check(state, tol_t_mm=self.cfg.tol_t_mm, tol_R_deg=self.cfg.tol_R_deg,
-                      uncertainty_aware=self.cfg.uncertainty_aware, k_sigma=self.cfg.k_sigma):
+                      uncertainty_aware=self.cfg.uncertainty_aware, k_sigma=self.cfg.k_sigma,
+                      check_rotation=self.cfg.check_rotation):
             return self._finish("done", "converged", record)
         probing = isinstance(self.controller, JacobianController) and self.controller.mode == "probe"
         if not probing:
             # Normalised error used for the no-improvement rule (same for every arm).
-            err = record["c_norm_mm"] / self.cfg.tol_t_mm + record["rot_deg"] / self.cfg.tol_R_deg
+            err = record["c_norm_mm"] / self.cfg.tol_t_mm + (record["rot_deg"] / self.cfg.tol_R_deg
+                                                             if self.cfg.check_rotation else 0.0)
             if self.best_err is None or err < self.best_err - 1e-9:
                 self.best_err, self.no_improve = err, 0
             elif self.iteration > 0:

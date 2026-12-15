@@ -1,0 +1,16 @@
+name: C-2A
+extends: M5
+description: "Pose M5 + slider X/Z only (servo disabled, rotation left to the homography): E2 step (c), K7a"
+rig:
+  servo_enabled: false
+  active_axes: [x_mm, z_mm]
+  gt_odometry: configs/rig/gt_odometry.yaml   # fit_gt_odometry.py on E0.6; missing -> no_axis_model (or golden-stereo fallback)
+  z_axis: depth
+control:
+  controller: two_axis
+  max_iterations: 3          # E2 step (c): at most 3 rounds (PLAN_v2.1 §4 E2)
+  tol_translation_mm: 1.0    # placeholder: team sets tau*_t (glossy, E3) before E2
+  tol_rotation_deg: 1.0      # not used: rotation is not actuated with the servo disabled
+  gain: 1.0
+  travel: {x_mm: 200.0, z_mm: 200.0, yaw_deg: 45.0, pitch_deg: 45.0}   # placeholder: the rig's measured range (capture_session --x-range-mm / --z-range-mm)
+motion_profile: {float_angles: true, settle_s: 1.0, unidirectional: true, approach_sign: 1, backlash_deg: 2.0, backlash_steps: 0, servo_release_after_move: false}
