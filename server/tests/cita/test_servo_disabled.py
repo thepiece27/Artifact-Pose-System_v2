@@ -104,26 +104,83 @@ def test_app_config_servo_enabled_from_env(pi_app, monkeypatch, value, expected)
     assert main_app.AppConfig().servo_enabled is expected
 
 
-def test_main_app_without_servo_sends_no_servo_command(pi_app):
+@pytest.fixture
+def off_app(pi_app):
+    """A second MainApp built with servo_enabled=False (same fakes / recorder as pi_app)."""
     import dataclasses
     from runtime import main_app
     app, rec = pi_app
     drain(rec)
     off = main_app.MainApp(dataclasses.replace(app.config, servo_enabled=False))
-    try:
-        assert off.hardware.servo_enabled is False
-        assert drain(rec)["servo"] == []                    # no homing at start-up
-        for cmd in ({"action": "pan_tilt", "direction": "left", "angle": 5},
-                    {"action": "capture", "artifact_id": "art"},
-                    {"action": "move", "yaw_delta": 1.0, "pitch_delta": -0.5, "alignment_phase": "rotation"},
-                    {"action": "move", "x_steps": 800, "yaw_delta": 1.0}):
-            assert off.execute_command(cmd)["status"] == "ok"
-            assert drain(rec)["servo"] == [], cmd
-        assert off.execute_command({"action": "reset"})["status"] == "ok"
-        d = drain(rec)
-        assert d["servo"] == [] and d["x"] == [["x", -1, 800]]   # reset = slider back only
-        assert (off.hardware.current_yaw, off.hardware.current_pitch) == (110.0, 35.0)
-    finally:
-        stop = getattr(off, "_command_worker_stop", None)
-        if stop is not None:
-            stop.set()
+    yield off, rec
+    stop = getattr(off, "_command_worker_stop", None)
+    if stop is not None:
+        stop.set()
+
+
+def test_main_app_without_servo_sends_no_servo_command(off_app):
+    off, rec = off_app
+    assert off.hardware.servo_enabled is False
+    assert drain(rec)["servo"] == []                        # no homing at start-up
+    for cmd in ({"action": "pan_tilt", "direction": "left", "angle": 5},
+                {"action": "capture", "artifact_id": "art"},
+                {"action": "move", "yaw_delta": 1.0, "pitch_delta": -0.5, "alignment_phase": "rotation"},
+                {"action": "move", "x_steps": 800, "yaw_delta": 1.0}):
+        assert off.execute_command(cmd)["status"] == "ok"
+        assert drain(rec)["servo"] == [], cmd
+    assert off.execute_command({"action": "reset"})["status"] == "ok"
+    d = drain(rec)
+    assert d["servo"] == [] and d["x"] == [["x", -1, 800]]   # reset = slider back only
+    assert (off.hardware.current_yaw, off.hardware.current_pitch) == (110.0, 35.0)
+
+
+# ---------------------------------------------------------------------------
+# K1 - main_app ACK and capture without servo
+# ---------------------------------------------------------------------------
+
+def test_k1_move_ack_reports_no_rotation(off_app, capsys):
+    off, rec = off_app
+    capsys.readouterr()
+    ack = off.execute_command({"action": "move", "x_steps": 800, "yaw_delta": 1.5, "pitch_delta": -0.5})
+    assert ack["status"] == "ok" and ack["servo_enabled"] is False
+    c = ack["commanded"]
+    assert (c["yaw_delta_applied"], c["pitch_delta_applied"]) == (0.0, 0.0)
+    assert (c["yaw_deg"], c["pitch_deg"], c["x_steps"]) == (110.0, 35.0, 800)
+    d = drain(rec)
+    assert d["servo"] == [] and d["x"] == [["x", 1, 680], ["x", 1, 120]]
+    assert "CANH BAO servo disabled" in capsys.readouterr().out
+    # Absolute angles and movement_steps rotations are ignored as well.
+    for cmd in ({"action": "move", "yaw_deg": 120, "pitch_deg": 30, "alignment_phase": "rotation"},
+                {"action": "move", "movement_steps": [{"axis": "pan", "delta": 4}, {"axis": "tilt", "delta": -2}]}):
+        c = off.execute_command(cmd)["commanded"]
+        assert (c["yaw_delta_applied"], c["pitch_delta_applied"]) == (0.0, 0.0)
+        assert drain(rec)["servo"] == []
+    # No warning when no rotation is asked.
+    capsys.readouterr()
+    off.execute_command({"action": "move", "z_steps": 100, "alignment_phase": "translation"})
+    assert "CANH BAO" not in capsys.readouterr().out
+
+
+def test_k1_every_ack_carries_servo_enabled_false(off_app):
+    off, rec = off_app
+    for cmd in ({"action": "noop"}, {"action": "pan_tilt", "direction": "left", "angle": 5}, {"action": "reset"},
+                {"action": "slider_x", "direction": "forward", "step": 10}, {"action": "estop"},
+                {"action": "unknown_action"}):
+        assert off.execute_command(cmd)["servo_enabled"] is False, cmd
+
+
+def test_k1_capture_without_servo_does_not_home_or_wait(off_app):
+    off, rec = off_app
+    off.execute_command({"action": "capture", "artifact_id": "art"})
+    d = drain(rec)
+    assert d["servo"] == [] and d["app_sleeps"] == [] and len(d["uploads"]) == 1
+    off.execute_command({"action": "capture_stereo_pair", "artifact_id": "art"})
+    d = drain(rec)
+    assert d["servo"] == [] and d["app_sleeps"] == [0.5]        # only the wait after the slider move
+    assert [c["basename"] for c in d["camera"]] == ["stereo_left_art", "stereo_right_art"]
+
+
+def test_k1_default_ack_has_no_new_field(pi_app):
+    app, rec = pi_app
+    for cmd in ({"action": "noop"}, {"action": "move", "x_steps": 10, "yaw_delta": 1.0}):
+        assert "servo_enabled" not in app.execute_command(cmd)

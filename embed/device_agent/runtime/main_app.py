@@ -531,7 +531,11 @@ class MainApp:
         """Thuc thi mot lenh nhan duoc va tra ket qua de gui ACK."""
         # Dam bao trong mot thoi diem chi co 1 task_id duoc thuc thi.
         with self._command_lock:
-            return self._execute_command_locked(command)
+            result = self._execute_command_locked(command)
+        if not self.hardware.servo_enabled:
+            # K1: the server learns that pan/tilt were not (and will not be) moved.
+            result["servo_enabled"] = False
+        return result
 
     def _execute_command_locked(self, command: Dict[str, Any]) -> Dict[str, Any]:
         task_id = str(command.get("task_id", "")).strip()
@@ -733,6 +737,14 @@ class MainApp:
                     z_steps = min(self.config.max_command_steps, z_steps + abs(delta))
                     if delta != 0:
                         z_dir = 1 if delta > 0 else -1
+
+        if not self.hardware.servo_enabled:
+            # K1 (D1): pan/tilt are locked; ignore the rotation part, warn if one was asked.
+            asked_yaw = yaw_target - self.hardware.current_yaw
+            asked_pitch = pitch_target - self.hardware.current_pitch
+            if asked_yaw != 0.0 or asked_pitch != 0.0:
+                print(f"[MOVE]  CANH BAO servo disabled: bo qua yaw {asked_yaw:+.2f}° / pitch {asked_pitch:+.2f}°")
+            yaw_target, pitch_target = self.hardware.current_yaw, self.hardware.current_pitch
 
         yaw_delta_applied   = yaw_target   - self.hardware.current_yaw
         pitch_delta_applied = pitch_target - self.hardware.current_pitch
@@ -991,9 +1003,12 @@ class MainApp:
         ts = time.time_ns()
 
         # 0) Dua servo ve home truoc khi chup de dam bao golden pose lay dung goc chuan.
-        print(f"[STEREO] Dua servo ve home truoc khi chup golden pose (Yaw={self.hardware.HOME_YAW}° Pitch={self.hardware.HOME_PITCH}°)")
-        self.hardware.go_home()
-        time.sleep(0.5)  # Cho servo on dinh truoc khi chup
+        if self.hardware.servo_enabled:
+            print(f"[STEREO] Dua servo ve home truoc khi chup golden pose (Yaw={self.hardware.HOME_YAW}° Pitch={self.hardware.HOME_PITCH}°)")
+            self.hardware.go_home()
+            time.sleep(0.5)  # Cho servo on dinh truoc khi chup
+        else:
+            print("[STEREO] Servo disabled: khong ve home servo")
 
         # 1) Chup anh LEFT tai vi tri hien tai
         print(f"[STEREO] Chup anh LEFT, artifact={artifact_id}")
@@ -1052,7 +1067,9 @@ class MainApp:
         keep_pose = bool(command.get("keep_pose", False))
         if keep_pose and not is_internal_after_move:
             print("[CAPTURE] keep_pose=true: giu nguyen tu the servo, khong ve home")
-        if not is_internal_after_move and not keep_pose:
+        if not is_internal_after_move and not keep_pose and not self.hardware.servo_enabled:
+            print("[CAPTURE] Servo disabled: khong ve home servo")
+        elif not is_internal_after_move and not keep_pose:
             print(f"[CAPTURE] Dua servo ve home truoc khi bat dau capture (Yaw={self.hardware.HOME_YAW}° Pitch={self.hardware.HOME_PITCH}°)")
             self.hardware.go_home()
             time.sleep(0.5)  # Cho servo on dinh truoc khi chup
