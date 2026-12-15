@@ -12,13 +12,16 @@ from app.experiments import profiles as P
 def test_shipped_profiles_have_the_default_sections():
     for path in sorted(P.PROFILE_DIR.glob("*.yaml")):
         prof = P.load_profile(path.stem)
-        assert prof.rig == P.RigSection() and prof.orientation_lock == P.OrientationLockSection(), path.stem
+        assert prof.rig == P.RigSection(), path.stem
         assert prof.rig.servo_enabled is True and prof.rig.active_axes == ("x_mm", "z_mm", "yaw_deg", "pitch_deg")
-        assert "rig" not in prof.hash_dict() and "orientation_lock" not in prof.hash_dict()
-        # to_dict still reports them (logs), JSON-serialisable.
-        d = json.loads(json.dumps(prof.to_dict()))
+        assert "rig" not in prof.hash_dict()
+        d = json.loads(json.dumps(prof.to_dict()))            # to_dict still reports them (logs)
         assert d["rig"] == {"servo_enabled": True, "active_axes": ["x_mm", "z_mm", "yaw_deg", "pitch_deg"]}
-        assert d["orientation_lock"] == {"mode": "none"}
+        if prof.pose.method in P.LOCKED_METHODS:              # K2 profiles M4-T, M4-T-hard, M5-T
+            assert prof.orientation_lock.mode in ("hard", "soft") and "orientation_lock" in prof.hash_dict()
+        else:
+            assert prof.orientation_lock == P.OrientationLockSection(), path.stem
+            assert "orientation_lock" not in prof.hash_dict() and d["orientation_lock"]["mode"] == "none"
 
 
 def test_explicit_default_sections_keep_the_hash(tmp_path):
@@ -58,6 +61,6 @@ def test_orientation_lock_default_and_unknown_key():
 
 
 def test_pose_method_choices_constant():
-    assert P.POSE_METHOD_CHOICES == ("legacy", "M1", "M2", "M3", "M4", "M5")
+    assert P.POSE_METHOD_CHOICES == ("legacy", "M1", "M2", "M3", "M4", "M5", "M4-T", "M5-T")
     with pytest.raises(P.ProfileError, match="pose.method"):
         P.load_profile("M4", overrides={"pose": {"method": "M9"}})

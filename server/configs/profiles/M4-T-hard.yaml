@@ -1,0 +1,5 @@
+name: M4-T-hard
+extends: M4-T
+description: "Ablation: M4 + hard orientation lock (R = R_golden, t only), chi2-tested (K2)"
+orientation_lock:
+  mode: hard

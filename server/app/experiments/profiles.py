@@ -51,8 +51,9 @@ def _positive(value: Any, name: str, *, allow_zero: bool = False, allow_none: bo
 # Sections
 # ---------------------------------------------------------------------------
 
-# Pose estimators a profile may select (the orientation-locked ones of K2 are added here).
-POSE_METHOD_CHOICES = ("legacy", "M1", "M2", "M3", "M4", "M5")
+# Pose estimators a profile may select (= methods.METHODS; registry.POSE_METHODS without legacy).
+POSE_METHOD_CHOICES = ("legacy", "M1", "M2", "M3", "M4", "M5", "M4-T", "M5-T")
+LOCKED_METHODS = ("M4-T", "M5-T")          # need orientation_lock.mode hard | soft (K2)
 # Actuated axes of the PBL rig, in the order of the control vector q (= control.AXES).
 RIG_AXES = ("x_mm", "z_mm", "yaw_deg", "pitch_deg")
 
@@ -85,8 +86,8 @@ class PoseSection:
             _positive(getattr(self, name), f"pose.{name}")
         if self.frames < 1 or self.frames > 20:
             raise ProfileError("pose.frames must be in [1, 20]")
-        if self.method != "M5" and self.frames != 1:
-            raise ProfileError("pose.frames > 1 is only meaningful for M5")
+        if self.method not in ("M5", "M5-T") and self.frames != 1:
+            raise ProfileError("pose.frames > 1 is only meaningful for M5 / M5-T")
         if self.resize_to is not None and (len(self.resize_to) != 2 or min(self.resize_to) <= 0):
             raise ProfileError("pose.resize_to must be [width, height]")
         if self.ratio is not None and not 0 < self.ratio < 1:
@@ -374,11 +375,28 @@ class RigSection:
 
 @dataclass(frozen=True)
 class OrientationLockSection:
-    """Place for the orientation-locked pose estimators (K2). ``none`` = not used."""
+    """Orientation-locked pose (K2: M4-T / M5-T). ``mode: none`` = not used.
+
+    * ``hard``: R = R_ref, only t is estimated; ``soft``: rotation prior of
+      ``sigma_deg`` around R_ref.
+    * ``ref``: ``golden`` (orientation of the golden camera) or
+      ``session_first`` (M5 orientation of the first frames of the session).
+    * ``test: chi2``: the lock is dropped (6-dof result, status
+      ``accepted_lock_rejected``) when the chi2_3 test rejects it at ``alpha``.
+    """
     mode: str = "none"
+    sigma_deg: float = 0.05
+    ref: str = "golden"
+    test: str = "chi2"
+    alpha: float = 0.01
 
     def __post_init__(self):
-        _choice(self.mode, "orientation_lock.mode", ("none",))
+        _choice(self.mode, "orientation_lock.mode", ("none", "hard", "soft"))
+        _choice(self.ref, "orientation_lock.ref", ("golden", "session_first"))
+        _choice(self.test, "orientation_lock.test", ("chi2", "none"))
+        _positive(self.sigma_deg, "orientation_lock.sigma_deg")
+        if not 0 < self.alpha < 1:
+            raise ProfileError("orientation_lock.alpha must be in (0, 1)")
 
 
 # Sections added in v1.4: left out of profile_hash while they keep their default
@@ -405,6 +423,13 @@ class Profile:
     orientation_lock: OrientationLockSection = field(default_factory=OrientationLockSection)
     profile_hash: str = ""
     source_files: tuple = ()
+
+    def __post_init__(self):
+        locked = self.pose.method in LOCKED_METHODS
+        if locked and self.orientation_lock.mode == "none":
+            raise ProfileError(f"pose.method {self.pose.method} needs orientation_lock.mode hard | soft")
+        if not locked and self.orientation_lock.mode != "none":
+            raise ProfileError(f"orientation_lock.mode {self.orientation_lock.mode} needs pose.method in {LOCKED_METHODS}")
 
     def to_dict(self) -> dict:
         data = dataclasses.asdict(self)

@@ -1,0 +1,11 @@
+name: M5-T
+extends: M5
+description: "M5 + soft orientation lock to the golden orientation, chi2-tested (K2)"
+pose:
+  method: M5-T
+orientation_lock:
+  mode: soft
+  sigma_deg: 0.05     # placeholder, same value as M4-T (cita-params-v2.1)
+  ref: golden
+  test: chi2
+  alpha: 0.01

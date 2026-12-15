@@ -17,6 +17,7 @@ import argparse
 import sys
 import tempfile
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -28,7 +29,8 @@ from app.experiments import registry  # noqa: E402
 from app.experiments.profiles import load_profile  # noqa: E402
 from app.experiments.session import input_record, load_session  # noqa: E402
 from app.modules.artifact_pose.geometry import DEFAULT_QUALITY  # noqa: E402
-from app.modules.artifact_pose.methods import PoseMethodConfig, build_golden_model, estimate_pose  # noqa: E402
+from app.modules.artifact_pose.methods import (PoseMethodConfig, build_golden_model, estimate_pose,  # noqa: E402
+                                               session_reference)
 from app.modules.artifact_pose.motion import average_poses, motion_summary  # noqa: E402
 from app.modules.ground_truth.reference_board import (BoardSpec, board_mask, detect_reference_board,  # noqa: E402
                                                       relative_motion_gt)
@@ -144,15 +146,29 @@ def main(argv=None) -> int:
             log.log(arm=arm, input=input_record(session, golden_frames + [right]), status="golden_failed",
                     error=str(golden), output={"profile": prof.name})
             continue
+        ref_info = None
+        if cfg.lock_mode != "none" and cfg.lock_ref == "session_first":
+            # K2 (E2 secondary analysis): R_ref = M5 orientation on the first k frames of the first
+            # position of the session (static frames: same rig placement).
+            first = groups[keys[0]][: cfg.frames if cfg.frames > 1 else 3] if keys else []
+            R_ref, ref_info = session_reference([f.load() for f in first], golden, cfg,
+                                                [boards[f.frame_id]["mask"] for f in first])
+            ref_info["frame_ids"] = [f.frame_id for f in first]
+            if R_ref is None:
+                log.log(arm=arm, input=input_record(session, first), status="session_reference_failed",
+                        error=str(ref_info.get("status")), output={"profile": prof.name})
+                continue
+            cfg = replace(cfg, lock_R_ref=R_ref)
         log.log(arm=f"{arm}:golden", input=input_record(session, golden_frames + [right]),
                 output={"profile": prof.name, "profile_hash": prof.profile_hash, **golden.meta,
                         "noise_model": cfg.noise_model and {k: cfg.noise_model[k] for k in
                                                            ("diamond_sigma_px", "orb_sigma_px", "_sha256")},
-                        "sigmas": [cfg.diamond_sigma_px, cfg.orb_sigma_px]},
+                        "sigmas": [cfg.diamond_sigma_px, cfg.orb_sigma_px],
+                        **({"session_reference": ref_info} if ref_info else {})},
                 timing_ms={"total": (time.perf_counter() - t0) * 1000})
         for key in keys:
             frames = groups[key]
-            batches = ([frames[:cfg.frames]] if cfg.method == "M5" else [[f] for f in frames])
+            batches = ([frames[:cfg.frames]] if cfg.method in ("M5", "M5-T") else [[f] for f in frames])
             for batch in batches:
                 if len(batch) < cfg.frames:
                     log.log(arm=arm, input=input_record(session, batch), status="insufficient_frames")

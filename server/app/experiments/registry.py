@@ -9,8 +9,8 @@ import importlib
 from dataclasses import dataclass
 from typing import Any, Callable
 
-POSE_METHODS = ("M1", "M2", "M3", "M4", "M5")
-POSE_ABLATIONS = ("M2-full", "M4-jitter")
+POSE_METHODS = ("M1", "M2", "M3", "M4", "M5", "M4-T", "M5-T")
+POSE_ABLATIONS = ("M2-full", "M4-jitter", "M4-T-hard")
 CONTROL_ARMS = ("C-A", "C-B", "C-C", "C-D")
 PIPELINES = ("P0", "P1", "P2", "P3", "P4")
 
@@ -63,6 +63,9 @@ register("M3", "pose", _POSE, "M3", "Hybrid, PBL weights (Omega_d=1e4 I, Omega_o
 register("M4", "pose", _POSE, "M4", "Hybrid, measured-noise weights + covariance")
 register("M4-jitter", "pose", _POSE, "M4-jitter", "Ablation: M4 weighted with static-jitter sigmas")
 register("M5", "pose", _POSE, "M5", "M4 + stacked fusion of 3 static frames")
+register("M4-T", "pose", _POSE, "M4-T", "M4 + soft orientation lock to the golden, chi2-tested (K2)")
+register("M4-T-hard", "pose", _POSE, "M4-T-hard", "Ablation: M4 + hard orientation lock (t only), chi2-tested")
+register("M5-T", "pose", _POSE, "M5-T", "M5 + soft orientation lock to the golden, chi2-tested (K2)")
 
 _CTRL = "app.modules.artifact_pose.control:make_controller"
 register("C-A", "control", _CTRL, "C-A", "Pose M3 + fixed mapping (PBL)")

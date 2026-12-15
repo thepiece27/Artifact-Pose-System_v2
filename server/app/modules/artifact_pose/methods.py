@@ -10,6 +10,10 @@
 * M3: hybrid with PBL weights (sigma_d 0.01 px, sigma_o 1 px, Huber 2).
 * M4: hybrid with measured sigmas (``noise_model.yaml``) + covariance.
 * M5: M4 on k static frames, stacked residuals (or SE(3) average).
+* M4-T / M5-T (K2): M4 / M5, then the same observations with the camera
+  orientation locked to R_ref (``orientation_lock``: hard = t only, soft =
+  rotation prior). A chi2_3 test drops the lock (6-dof result, status
+  ``accepted_lock_rejected``) when the data contradict it; ``extra.lock_test``.
 
 All methods honour ``masks`` (255 = usable): the reference-board region is
 removed from ORB extraction so the ground truth stays independent.
@@ -24,6 +28,8 @@ from typing import Any
 
 import cv2
 import numpy as np
+from scipy.spatial.transform import Rotation
+from scipy.stats import chi2
 
 from .common import (calibration_fingerprint, detect_diamond, extract_orb, load_golden_pose,
                      resolve_backend, save_golden_pose, validate_image)
@@ -33,9 +39,10 @@ from .geometry import (DEFAULT_QUALITY, QualityConfig, camera_deviation, invert_
                        verify_correspondences)
 from .markerless import build_markerless_golden, estimate_markerless
 from .motion import as_T, average_poses, camera_center_in_golden, invert, relative_motion, rotvec
-from .solver import Block, refine_pose_blocks
+from .solver import Block, RotationPrior, refine_pose_blocks
 
-METHODS = ("legacy", "M1", "M2", "M3", "M4", "M5")
+METHODS = ("legacy", "M1", "M2", "M3", "M4", "M5", "M4-T", "M5-T")
+LOCKED = {"M4-T": "M4", "M5-T": "M5"}           # locked method -> its 6-dof base
 NOISE_SCHEMAS = ("cita.noise_model.v1", "cita.noise_model.v2")
 
 
@@ -93,27 +100,42 @@ class PoseMethodConfig:
     min_pnp_inliers: int = 6
     quality: QualityConfig = DEFAULT_QUALITY
     noise_model: dict | None = None
+    # Orientation lock (M4-T / M5-T only), from the profile orientation_lock section.
+    lock_mode: str = "none"
+    lock_sigma_deg: float = 0.05
+    lock_ref: str = "golden"
+    lock_test: str = "chi2"
+    lock_alpha: float = 0.01
+    lock_R_ref: Any = None              # 3x3 camera <- world, set by the caller for ref session_first
 
     def __post_init__(self):
         if self.method not in METHODS:
             raise ValueError(f"Unknown pose method {self.method}")
+        if self.method in LOCKED and self.lock_mode not in ("hard", "soft"):
+            raise ValueError(f"{self.method} needs lock_mode hard | soft")
+        if self.method == "M5-T" and self.fusion != "stacked":
+            raise ValueError("M5-T needs fusion: stacked")
 
     @classmethod
     def from_profile(cls, profile, quality: QualityConfig = DEFAULT_QUALITY) -> "PoseMethodConfig":
         p = profile.pose
         noise = None
         dsig, osig = p.diamond_sigma_px, p.orb_sigma_px
-        if p.method in ("M4", "M5"):
+        if p.method in ("M4", "M5", "M4-T", "M5-T"):
             if not p.noise_model:
                 raise NoiseModelError(f"{p.method} requires pose.noise_model in the profile")
             noise = load_noise_model(profile.resolve_path(p.noise_model),
                                      expected_stereo_source=profile.golden.stereo_source)
             dsig, osig = float(noise["diamond_sigma_px"]), float(noise["orb_sigma_px"])
+        lock = getattr(profile, "orientation_lock", None)
+        lock_fields = {} if lock is None or lock.mode == "none" else {
+            "lock_mode": lock.mode, "lock_sigma_deg": lock.sigma_deg, "lock_ref": lock.ref,
+            "lock_test": lock.test, "lock_alpha": lock.alpha}
         return cls(method=p.method, diamond_sigma_px=dsig, orb_sigma_px=osig, huber_delta=p.huber_delta,
                    huber=p.huber, backend=p.backend, orb_region=p.orb_region, frames=p.frames,
                    fusion=p.fusion, covariance=p.covariance,
                    resize_to=tuple(p.resize_to) if p.resize_to else None, ratio=p.ratio,
-                   min_pnp_inliers=p.min_pnp_inliers, quality=quality, noise_model=noise)
+                   min_pnp_inliers=p.min_pnp_inliers, quality=quality, noise_model=noise, **lock_fields)
 
     def quality_for_solver(self) -> QualityConfig:
         return replace(self.quality, diamond_sigma_px=self.diamond_sigma_px,
@@ -458,10 +480,11 @@ def _hybrid_single(image, golden: GoldenModel, cfg: PoseMethodConfig, mask) -> P
     est.status = "accepted" if est.strategy_used == "hybrid" else "accepted_diamond_fallback"
     T_cw = as_T(fit["rvec"], fit["tvec"])
     _finish(est, T_cw, golden, quality=cfg.quality)
+    blocks = [Block(d["obj_pts"], d["corners"], quality.diamond_sigma_px, False, "diamond")]
+    if len(o3):
+        blocks.append(Block(o3, o2, quality.orb_sigma_px, True, "orb"))
+    est._blocks = blocks                      # observations of the final fit (M4-T); not serialised
     if cfg.covariance:
-        blocks = [Block(d["obj_pts"], d["corners"], quality.diamond_sigma_px, False, "diamond")]
-        if len(o3):
-            blocks.append(Block(o3, o2, quality.orb_sigma_px, True, "orb"))
         _attach_covariance(est, T_cw, blocks, cfg, K, D, golden.T_gw)
     est.timings_ms = {"detect_match": (t1 - t0) * 1000, "refine": (t2 - t1) * 1000,
                       "total": (time.perf_counter() - t0) * 1000}
@@ -564,6 +587,7 @@ def _stacked(images, golden: GoldenModel, cfg: PoseMethodConfig, masks) -> PoseE
         est.status = "accepted" if est.strategy_used == "hybrid" else "accepted_diamond_fallback"
         T_cw = as_T(fit["rvec"], fit["tvec"])
         _finish(est, T_cw, golden, quality=cfg.quality)
+        est._blocks = blocks                  # observations of the final fit (M5-T); not serialised
         if cfg.covariance:
             _attach_covariance(est, T_cw, blocks, cfg, K, D, golden.T_gw)
     else:
@@ -595,6 +619,98 @@ def _averaged(images, golden: GoldenModel, cfg: PoseMethodConfig, masks) -> Pose
 
 
 # ---------------------------------------------------------------------------
+# M4-T, M5-T: orientation lock (K2)
+# ---------------------------------------------------------------------------
+
+def _locked(images, golden: GoldenModel, cfg: PoseMethodConfig, masks) -> PoseEstimate:
+    """6-dof M4 / M5 first, then the same observations with the orientation locked to R_ref.
+
+    chi2_3 test at ``lock_alpha`` (``lock_test: chi2``):
+    * hard: dcost = cost(locked) - cost(6 dof), both whitened, same objective;
+    * soft: theta^T (Sigma_theta + sigma_R^2 I)^-1 theta, theta = log(R_6dof R_ref^T),
+      Sigma_theta = rotation block of the 6-dof a-priori covariance. The plain
+      |theta| / sigma_R of CODE_PLAN_v1.4 is its limit for Sigma_theta << sigma_R^2
+      and is recorded too (``spec_statistic``).
+    Rejected (or failed) lock -> the 6-dof result, status accepted_lock_rejected
+    (accepted_lock_failed). ``extra.lock_test`` always describes the test.
+    """
+    t0 = time.perf_counter()
+    base = replace(cfg, method=LOCKED[cfg.method], covariance=True)
+    est = (_stacked(images, golden, base, masks) if cfg.method == "M5-T"
+           else _hybrid_single(images[0], golden, base, masks[0]))
+    est.method = cfg.method
+    if not est.ok:
+        return est
+    t1 = time.perf_counter()
+    if cfg.lock_ref == "session_first":
+        if cfg.lock_R_ref is None:
+            raise ValueError("orientation_lock.ref session_first needs the session reference (replay_pose)")
+        R_ref = np.asarray(cfg.lock_R_ref, dtype=np.float64).reshape(3, 3)
+    else:
+        R_ref = golden.T_gw[:3, :3]
+    K, D = golden.K, golden.D
+    quality = cfg.quality_for_solver()
+    blocks = est.__dict__.pop("_blocks")
+    free = refine_pose_blocks(est.rvec, est.tvec, blocks, K, D, quality, huber=cfg.huber)
+    theta = (Rotation.from_rotvec(np.asarray(free["rvec"], float)) * Rotation.from_matrix(R_ref).inv()).as_rotvec()
+    threshold = float(chi2.ppf(1 - cfg.lock_alpha, 3))
+    test = {"mode": cfg.lock_mode, "ref": cfg.lock_ref, "test": cfg.lock_test, "alpha": cfg.lock_alpha,
+            "threshold": threshold, "theta_6dof_deg": np.degrees(theta).tolist(),
+            "theta_6dof_norm_deg": float(np.degrees(np.linalg.norm(theta))),
+            "cost_6dof": free["final_robust_cost"]}
+    prior = None
+    if cfg.lock_mode == "hard":
+        lock = refine_pose_blocks(est.rvec, est.tvec, blocks, K, D, quality, huber=cfg.huber, fixed_R=R_ref)
+        statistic = lock["final_robust_cost"] - free["final_robust_cost"]
+        test.update(statistic=statistic, statistic_kind="delta_cost", cost_locked=lock["final_robust_cost"])
+    else:
+        sigma = float(np.radians(cfg.lock_sigma_deg))
+        prior = RotationPrior(R_ref, sigma)
+        lock = refine_pose_blocks(est.rvec, est.tvec, blocks, K, D, quality, huber=cfg.huber, rot_prior=prior)
+        cov_w = np.asarray(est.cov_xi, float)[:3, :3] if est.cov_xi is not None else np.zeros((3, 3))
+        statistic = float(theta @ np.linalg.solve(cov_w + sigma ** 2 * np.eye(3), theta))
+        test.update(statistic=statistic, statistic_kind="mahalanobis_theta", sigma_R_deg=cfg.lock_sigma_deg,
+                    spec_statistic=float(np.linalg.norm(theta) / sigma), spec_threshold=float(np.sqrt(threshold)))
+    rejected = cfg.lock_test == "chi2" and statistic > threshold
+    test.update(rejected=bool(rejected), lock_fit_accepted=bool(lock["accepted"]))
+    est.extra["lock_test"] = test
+    if rejected or not lock["accepted"]:
+        est.status = "accepted_lock_rejected" if rejected else "accepted_lock_failed"
+        est.timings_ms = {**est.timings_ms, "lock": (time.perf_counter() - t1) * 1000,
+                          "total": (time.perf_counter() - t0) * 1000}
+        return est
+    T_cw = as_T(lock["rvec"], lock["tvec"])
+    _finish(est, T_cw, golden, quality=cfg.quality)
+    est.cost_initial, est.cost_final = lock["initial_robust_cost"], lock["final_robust_cost"]
+    est.diamond_rms_px = lock["diamond_rms_px"]
+    est.jacobian_condition = lock["scaled_jacobian_condition"]
+    est.extra["lock"] = {"applied": True, "num_params": lock["num_params"], "prior_cost": lock["prior_cost"],
+                         "iterations": lock["iterations"]}
+    est.cov_xi = est.sigma_center_mm = est.sigma_rot_deg = est.covariance = None
+    if cfg.covariance:
+        cov = pose_covariance(T_cw, blocks, K, D, huber_delta=cfg.huber_delta, huber=cfg.huber, T_gw=golden.T_gw,
+                              max_reprojection_px=cfg.quality.max_reprojection_px,
+                              fixed_rotation=cfg.lock_mode == "hard", rot_prior=prior)
+        est.covariance = cov
+        if cov.get("cov_xi") is not None:
+            est.cov_xi = np.asarray(cov["cov_xi"])
+            est.sigma_center_mm, est.sigma_rot_deg = cov["sigma_center_mm"], cov["sigma_rot_deg"]
+    est.timings_ms = {**est.timings_ms, "lock": (time.perf_counter() - t1) * 1000,
+                      "total": (time.perf_counter() - t0) * 1000}
+    return est
+
+
+def session_reference(images, golden: GoldenModel, cfg: PoseMethodConfig, masks=None) -> tuple[np.ndarray | None, dict]:
+    """``orientation_lock.ref: session_first``: camera <- world rotation of M5 (6 dof,
+    stacked) on the first frames of a session (E2 secondary analysis)."""
+    m5 = replace(cfg, method="M5", frames=len(images), fusion="stacked", covariance=False, lock_mode="none")
+    est = _stacked([validate_image(i) for i in images], golden, m5, list(masks) if masks else [None] * len(images))
+    info = {"ok": est.ok, "status": est.status, "frames_used": est.frames_used,
+            "rvec": None if est.rvec is None else np.asarray(est.rvec).tolist()}
+    return (as_T(est.rvec, est.tvec)[:3, :3] if est.ok else None), info
+
+
+# ---------------------------------------------------------------------------
 # Public entry point
 # ---------------------------------------------------------------------------
 
@@ -615,9 +731,15 @@ def estimate_pose(images: list[np.ndarray], golden: GoldenModel, cfg: PoseMethod
     if len(masks) != len(images):
         raise ValueError("masks must align with images")
     method = cfg.method
+    if method in ("M5", "M5-T") and len(images) != cfg.frames:
+        raise ValueError(f"{method} expects {cfg.frames} frames, got {len(images)}")
+    if method in LOCKED:
+        if golden.hybrid is None:
+            raise ValueError(f"{method} requires a hybrid golden model")
+        if method == "M4-T" and len(images) != 1:
+            raise ValueError("M4-T uses exactly one image")
+        return _locked(images, golden, cfg, masks)
     if method == "M5":
-        if len(images) != cfg.frames:
-            raise ValueError(f"M5 expects {cfg.frames} frames, got {len(images)}")
         return _stacked(images, golden, cfg, masks) if cfg.fusion == "stacked" else _averaged(images, golden, cfg, masks)
     if len(images) != 1:
         raise ValueError(f"{method} uses exactly one image")
