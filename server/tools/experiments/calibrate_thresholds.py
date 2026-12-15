@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Choose the fixed SSIM threshold tau (P2/P3) on VALIDATION pairs only.
+"""Choose the fixed threshold tau (P2/P3 on 1 - SSIM, PN/PN+ on |dL| / 255) on VALIDATION pairs only.
 
     python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val \
         --target-far 0.05 --out configs/thresholds.yaml [--min-area-grid 2,4,8]
@@ -27,7 +27,7 @@ from _pairs import PairSet  # noqa: E402
 
 from app.experiments.profiles import load_profile  # noqa: E402
 from app.experiments.trial_log import git_info, json_safe, sha256_file  # noqa: E402
-from app.modules.change_detection.pipelines import compare  # noqa: E402
+from app.modules.change_detection.pipelines import PN_CODES, compare  # noqa: E402
 from app.modules.change_detection.regions import extract_regions, min_area_px, threshold_map  # noqa: E402
 from app.modules.change_detection.roi import px_per_mm as roi_ppm  # noqa: E402
 
@@ -49,7 +49,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--pairs", nargs="+", required=True)
     p.add_argument("--split", required=True, choices=("val",), help="must be 'val'")
-    p.add_argument("--pipeline", default="P2", choices=("P2", "P3"))
+    p.add_argument("--pipeline", default="P2", choices=("P2", "P3", "PN", "PN+"),
+                   help="PN/PN+: write e.g. --out configs/thresholds_PN.yaml (each pipeline has its own file)")
     p.add_argument("--target-far", type=float, default=0.05)
     p.add_argument("--tau-grid", default="0.05:0.95:0.005", help="start:stop:step")
     p.add_argument("--min-area-grid", default=None, help="comma list of min_area_mm2 to search")
@@ -92,7 +93,7 @@ def main(argv=None) -> int:
     areas = [float(v) for v in args.min_area_grid.split(",")] if args.min_area_grid else [cfg.min_area_mm2]
 
     def count_regions(m, tau, area):
-        mask, _ = threshold_map(m["d"], m["diff"], "fixed", float(tau))
+        mask, _ = threshold_map(m["d"], m["diff"], "fixed", float(tau), close=args.pipeline not in PN_CODES)
         mask = cv2.bitwise_and(mask, m["valid"])
         return extract_regions(mask, m["d"], min_area=min_area_px(m["shape"], min_area_mm2=area, px_per_mm=m["ppm"]),
                                px_per_mm=m["ppm"])

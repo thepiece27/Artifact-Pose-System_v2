@@ -318,8 +318,8 @@ class InspectionSection:
     yolo: bool = True
 
     def __post_init__(self):
-        _choice(self.pipeline, "inspection.pipeline", ("P0", "P1", "P2", "P3", "P4"))
-        _choice(self.registration, "inspection.registration", ("legacy_whole_frame", "roi_homography"))
+        _choice(self.pipeline, "inspection.pipeline", ("P0", "P1", "P2", "P3", "P4", "PN", "PN+"))
+        _choice(self.registration, "inspection.registration", ("legacy_whole_frame", "roi_homography", "ecc_identity"))
         _choice(self.photometric, "inspection.photometric", ("none", "gain_offset", "clahe_lab"))
         _choice(self.crop_source, "inspection.crop_source", ("aligned", "original_inverse"))
         _positive(self.min_area_mm2, "inspection.min_area_mm2", allow_none=True)

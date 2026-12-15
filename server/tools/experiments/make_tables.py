@@ -29,7 +29,7 @@ from _common import add_log_args, log_tool_run, output_file  # noqa: E402
 NA = "—"
 E1_ORDER = ["M1", "M2", "M2-full", "M3", "M4", "M4-jitter", "M4-T", "M4-T-hard", "M5", "M5-T"]
 E2_ORDER = ["C-A", "C-B", "C-C", "C-D"]
-E3_ORDER = ["P0", "P1", "P2", "P3", "P3v", "P4"]
+E3_ORDER = ["P0", "P1", "P2", "P3", "P3v", "P4", "PN", "PN+"]
 
 HEADERS = {
     "vi": {

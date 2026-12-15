@@ -8,6 +8,15 @@ P2  P1 + ROI homography + ECC + photometric normalisation + standard SSIM +
 P3  P2 + the existing two-phase YOLO on the AIInputPackage (proposed).
 P4  YOLO on the current image only (no reference). Its boxes are mapped to
     the reference frame with an evaluation-only ROI homography.
+PN  Nishidate et al. 2023 -- OUR REIMPLEMENTATION (external baseline, K5): CLAHE
+    on the L channel of Lab for both images, ECC MOTION_HOMOGRAPHY from the
+    identity (pyramid, ROI mask), |dL| / 255 -> Gaussian blur -> fixed threshold
+    tau_PN (validation) -> opening -> minimum area (mm^2). Status ``ecc_failed``
+    when ECC does not converge (fixed-camera assumption of the method).
+    Assumptions (full text not read when written; to be checked by P): CLAHE
+    clip 2.0 / tile 8 on L only, a global fixed threshold on |dL|, opening 3x3 x2,
+    ECC failure = exception or rho < 0.5, comparison inside the painting ROI.
+PN+ PN with ECC started from SIFT-RANSAC in the ROI (our extension, ablation).
 
 Unified output: ``regions`` (class-agnostic, reference frame), ``detections``
 (classes, reference frame), ``image_score`` (threshold-free), ``ssim``,
@@ -27,9 +36,12 @@ from . import legacy
 from .ai_input import build_package, map_box_to_ref, run_two_phase_yolo
 from .photometric import normalize
 from .regions import extract_regions, image_score, load_thresholds, min_area_px, threshold_map
-from .registration import legacy_whole_frame, roi_homography
+from .registration import ecc_identity, legacy_whole_frame, roi_homography
 from .roi import auto_detect_quad, load_roi, px_per_mm as roi_px_per_mm, roi_mask
 from .ssim_map import legacy_ssim, standard_ssim
+
+
+PN_CODES = ("PN", "PN+")
 
 
 def _full_frame_polygon(shape) -> np.ndarray:
@@ -80,6 +92,24 @@ def compare(code: str, reference: np.ndarray, current: np.ndarray, cfg, roi_poly
                    "ssim_gray": ss["ssim_gray"], "ssim_color": ss["ssim_color"]}
         return {"reg": reg, "aligned": aligned, "aligned_normalized": cur_n, "valid": valid, "d": ss["d"],
                 "diff_uint8": ss["diff_uint8"], "photometric": photo, **out}
+    if code in PN_CODES:
+        if cfg.registration == "ecc_identity":
+            reg = ecc_identity(current, reference, roi_polygon, levels=cfg.ecc.levels, max_iter=cfg.ecc.max_iter,
+                               eps=cfg.ecc.eps, erode_px=cfg.roi_erode_px, max_side_px=cfg.ecc.max_side_px)
+        else:
+            reg = roi_homography(current, reference, roi_polygon, ecc=cfg.ecc.enabled, levels=cfg.ecc.levels,
+                                 max_iter=cfg.ecc.max_iter, eps=cfg.ecc.eps, erode_px=cfg.roi_erode_px,
+                                 max_side_px=cfg.ecc.max_side_px)
+        aligned = reg.aligned if reg.aligned is not None else current
+        roi = roi_mask(reference.shape, roi_polygon, cfg.roi_erode_px)
+        valid = roi if reg.valid_mask is None else cv2.bitwise_and(reg.valid_mask, roi)
+        cur_n, ref_n, photo = normalize(aligned, reference, valid, cfg.photometric)
+        lab = lambda img: cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32)  # noqa: E731
+        diff = np.abs(lab(cur_n) - lab(ref_n))
+        d = np.where(valid > 0, diff / 255.0, 0.0)
+        return {"reg": reg, "aligned": aligned, "aligned_normalized": cur_n, "valid": valid, "d": d,
+                "diff_uint8": cv2.bitwise_and(np.clip(diff, 0, 255).astype(np.uint8), valid), "photometric": photo,
+                "ssim": None, "ssim_roi": None, "ssim_gray": None, "ssim_color": None, "difference": "abs_L"}
     raise ValueError(f"compare() is not defined for {code}")
 
 
@@ -178,7 +208,7 @@ def run_pipeline(code: str, *, reference: np.ndarray, current: np.ndarray, cfg, 
                sift_inliers=reg.n_inliers)
     mode = "otsu_legacy" if code == "P1" else cfg.threshold.mode
     tau, tau_src = (None, None) if code == "P1" else _tau(cfg, thresholds)
-    mask, thr_info = threshold_map(d, comp["diff_uint8"], mode, tau)
+    mask, thr_info = threshold_map(d, comp["diff_uint8"], mode, tau, close=code not in PN_CODES)
     mask = cv2.bitwise_and(mask, valid)
     min_area = min_area_px(reference.shape, min_area_mm2=None if code == "P1" else cfg.min_area_mm2, px_per_mm=ppm)
     regions = extract_regions(mask, d, min_area=min_area, px_per_mm=ppm)
@@ -187,6 +217,12 @@ def run_pipeline(code: str, *, reference: np.ndarray, current: np.ndarray, cfg, 
     out.update(regions=_strip(regions), image_score=image_score(d, valid), damage_pct=round(damage_pct, 2),
                threshold={**thr_info, "source": tau_src, "min_area_px": min_area},
                valid_mask_ratio=round(valid_area / float(valid.size), 6), aligned=comp["aligned"], d=d, valid=valid)
+    if code in PN_CODES:
+        out["difference"] = comp["difference"]
+        if code == "PN" and not reg.ecc_ok:
+            out["status"] = "ecc_failed"
+        elif code == "PN+" and reg.H_ref_from_cur is None:
+            out["status"] = "registration_failed"
     if code in ("P1", "P3") and model_service is not None and cfg.yolo:
         pkg_dir = Path(out_dir) / "ai_input" if out_dir else None
         package, arrays = build_package(

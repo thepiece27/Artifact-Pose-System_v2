@@ -120,6 +120,39 @@ def _ecc(ref, cur, H0, mask, levels: int, max_iter: int, eps: float, max_side_px
     return H / H[2, 2], float(rho)
 
 
+def ecc_identity(cur, ref, roi_polygon, *, levels: int = 3, max_iter: int = 100, eps: float = 1e-6,
+                 erode_px: int = 4, max_side_px: int = 2000, min_rho: float = 0.5) -> Registration:
+    """PN (Nishidate et al. 2023, our reimplementation): ECC MOTION_HOMOGRAPHY started from the
+    IDENTITY on a pyramid, template mask = painting ROI; no features (fixed camera assumption).
+
+    Failure (``ecc_ok`` False, quality ``ecc_failed``, current image used unwarped): ECC raises,
+    returns a non-finite H, or a correlation rho < ``min_rho`` (assumption of this
+    reimplementation, not taken from the paper).
+    """
+    if cur.shape[:2] != ref.shape[:2]:
+        cur = cv2.resize(cur, (ref.shape[1], ref.shape[0]))
+    reg = Registration("ecc_identity", None, None, None)
+    reg.ecc_ok = False
+    try:
+        H, rho = _ecc(ref, cur, np.eye(3), roi_mask(ref.shape, roi_polygon, erode_px), levels, max_iter, eps,
+                      max_side_px)
+        reg.ecc_rho = rho
+        if np.isfinite(H).all() and np.isfinite(rho) and rho >= min_rho:
+            reg.ecc_ok = True
+        else:
+            reg.notes["ecc_failure"] = f"rho={rho:.3f} < {min_rho}" if np.isfinite(rho) else "non-finite"
+    except cv2.error as exc:
+        reg.notes["ecc_failure"] = str(exc).splitlines()[-1][:200]
+    if not reg.ecc_ok:
+        reg.aligned, reg.quality = cur, "ecc_failed"
+        return reg
+    reg.H_ref_from_cur = H
+    reg.aligned, warp_valid = _warp(cur, ref.shape, H)
+    reg.valid_mask = cv2.bitwise_and(warp_valid, roi_mask(ref.shape, roi_polygon, erode_px))
+    reg.quality = "ecc_identity"
+    return reg
+
+
 def roi_homography(cur, ref, roi_polygon, *, ecc: bool = True, levels: int = 3, max_iter: int = 100,
                    eps: float = 1e-6, erode_px: int = 4, ratio: float = 0.65, min_inliers: int = 15,
                    max_side_px: int = 2000) -> Registration:

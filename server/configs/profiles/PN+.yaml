@@ -1,0 +1,7 @@
+name: PN+
+extends: PN
+description: "Ablation (our extension): PN with ECC started from SIFT-RANSAC in the painting ROI"
+inspection:
+  pipeline: PN+
+  registration: roi_homography
+  threshold: {mode: fixed, file: configs/thresholds_PN+.yaml}

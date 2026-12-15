@@ -1,0 +1,11 @@
+name: PN
+extends: P0
+description: "Nishidate et al. 2023, OUR REIMPLEMENTATION: Lab + CLAHE, ECC homography from the identity, |dL| threshold (validation), opening, min area"
+inspection:
+  pipeline: PN
+  registration: ecc_identity
+  ecc: {enabled: true, levels: 3, max_iter: 100, eps: 1.0e-6}
+  photometric: clahe_lab
+  threshold: {mode: fixed, file: configs/thresholds_PN.yaml}
+  min_area_mm2: 4.0
+  yolo: false

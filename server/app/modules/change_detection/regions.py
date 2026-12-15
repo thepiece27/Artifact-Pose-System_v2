@@ -43,7 +43,9 @@ def morphology(mask: np.ndarray) -> np.ndarray:
     return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel_b, iterations=2)
 
 
-def threshold_map(d: np.ndarray, diff_uint8: np.ndarray, mode: str, tau: float | None = None) -> tuple[np.ndarray, dict]:
+def threshold_map(d: np.ndarray, diff_uint8: np.ndarray, mode: str, tau: float | None = None,
+                  close: bool = True) -> tuple[np.ndarray, dict]:
+    """``close=False`` (PN): opening only after the fixed threshold (no closing)."""
     blurred = cv2.GaussianBlur(diff_uint8, (5, 5), 0)
     if mode == "otsu_legacy":
         otsu, mask = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
@@ -57,6 +59,10 @@ def threshold_map(d: np.ndarray, diff_uint8: np.ndarray, mode: str, tau: float |
             raise ValueError("fixed threshold requires tau")
         db = cv2.GaussianBlur(d.astype(np.float32), (5, 5), 0)
         mask = np.where(db > tau, 255, 0).astype(np.uint8)
+        if not close:
+            kernel_s = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+            return cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel_s, iterations=2), \
+                {"mode": mode, "tau": float(tau), "morphology": "open"}
         return morphology(mask), {"mode": mode, "tau": float(tau)}
     raise ValueError(f"Unknown threshold mode {mode}")
 
