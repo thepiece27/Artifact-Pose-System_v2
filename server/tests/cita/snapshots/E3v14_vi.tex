@@ -17,15 +17,15 @@ PN & 15.0 [7.0, 29.0] & 31.0 & 0.844 & 0.611 & 0.400 & 0.800 & 3.00 & --- & 61 \
 
 \begin{table}[t]
 \centering
-\caption{E3 – ngưỡng chịu lệch tịnh tiến $\tau^*_t$ (FAR\_out $\leq$ FAR\_out,0 + biên và recall ứng viên $\geq$ recall\_0 $-$ biên; CI bootstrap phân tầng bản in $\rightarrow$ cặp; $\geq$ = vẫn đạt ở mức lớn nhất)}
+\caption{E3 – ngưỡng chịu lệch tịnh tiến $\tau^*_t$ (FAR\_out $\leq$ FAR\_out,0 + biên và recall ứng viên $\geq$ recall\_0 $-$ biên; CI bootstrap phân tầng bản in $\rightarrow$ cặp; $>$ = chưa cắt trong dải đo, $<$ = cắt trước mức nhỏ nhất)}
 \label{tab:e3tol}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Pipeline & Bề mặt & Ánh sáng & Số bản in & $\tau^*_t$ (mm) [CI], biên 5 điểm \% & Biên 2 điểm \% & Biên 10 điểm \% & Tiêu chí ràng buộc \\
 \midrule
-P2 & matte & L1 & 2 & $\geq$ 20.00 [14.20, 20.00] & 14.20 & $\geq$ 20.00 & --- \\
+P2 & matte & L1 & 2 & $>$ 20.00 [14.20, 20.00] & 14.20 & $>$ 20.00 & --- \\
 P2 & glossy & L1 & 2 & 7.12 [5.00, 9.80] & 5.50 & 12.40 & FAR\_out \\
-PN & glossy & L1 & 2 & 4.10 [2.60, 6.00] & 3.00 & 6.20 & FAR\_out \\
+PN & glossy & L1 & 2 & 4.10 [2.60, 6.00] & $<$ 2.00 & 6.20 & FAR\_out \\
 \bottomrule
 \end{tabular}
 \end{table}

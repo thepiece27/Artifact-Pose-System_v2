@@ -17,15 +17,15 @@ PN & 15.0 [7.0, 29.0] & 31.0 & 0.844 & 0.611 & 0.400 & 0.800 & 3.00 & --- & 61 \
 
 \begin{table}[t]
 \centering
-\caption{E3 – translation tolerance $\tau^*_t$ (FAR\_out $\leq$ FAR\_out,0 + margin and candidate recall $\geq$ recall\_0 $-$ margin; stratified bootstrap CI print $\rightarrow$ pair; $\geq$ = still met at the largest level)}
+\caption{E3 – translation tolerance $\tau^*_t$ (FAR\_out $\leq$ FAR\_out,0 + margin and candidate recall $\geq$ recall\_0 $-$ margin; stratified bootstrap CI print $\rightarrow$ pair; $>$ = no crossing in the measured range, $<$ = crossing before the smallest level)}
 \label{tab:e3tol}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Pipeline & Surface & Lighting & Prints & $\tau^*_t$ (mm) [CI], margin 5 pp & Margin 2 pp & Margin 10 pp & Binding criterion \\
 \midrule
-P2 & matte & L1 & 2 & $\geq$ 20.00 [14.20, 20.00] & 14.20 & $\geq$ 20.00 & --- \\
+P2 & matte & L1 & 2 & $>$ 20.00 [14.20, 20.00] & 14.20 & $>$ 20.00 & --- \\
 P2 & glossy & L1 & 2 & 7.12 [5.00, 9.80] & 5.50 & 12.40 & FAR\_out \\
-PN & glossy & L1 & 2 & 4.10 [2.60, 6.00] & 3.00 & 6.20 & FAR\_out \\
+PN & glossy & L1 & 2 & 4.10 [2.60, 6.00] & $<$ 2.00 & 6.20 & FAR\_out \\
 \bottomrule
 \end{tabular}
 \end{table}

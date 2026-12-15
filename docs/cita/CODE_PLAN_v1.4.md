@@ -301,7 +301,7 @@ C0 → **G0** → C1 → **G1** → C2a (H1–H3) → **G2a** → K1 → K15 →
   - chạy M4 (6 bậc tự do) trước, sau đó chạy bản khóa;
   - kiểm định:
     - bản cứng: Δcost = cost_khóa − cost_6dof (đã làm trắng); bác khóa khi Δcost > χ²₃(1−α);
-    - bản mềm: bác khóa khi ‖log(R̂ R_refᵀ)‖/σ_R > √χ²₃(1−α);
+    - bản mềm: bác khóa khi θᵀ(Σ_θ + σ_R² I)⁻¹θ > χ²₃(1−α), θ = log(R̂ R_refᵀ) của lời giải 6 bậc tự do, Σ_θ = hiệp phương sai của θ, α = 0,01 (chốt tại G3b; bản ‖θ‖/σ_R cũ bác nhầm vị trí chỉ tịnh tiến);
   - khi khóa bị bác: trả kết quả 6 bậc tự do, status `accepted_lock_rejected`, ghi `extra.lock_test`.
 - **Hiệp phương sai:** tính cho tham số rút gọn; bản mềm thêm hàng prior vào J.
 - **`ref: session_first`:** R_ref = hướng M5 trên k khung đầu của phiên (cho E2, phân tích phụ).
@@ -378,7 +378,7 @@ C0 → **G0** → C1 → **G1** → C2a (H1–H3) → **G2a** → K1 → K15 →
   - `FixedMappingController.step` bỏ pha quay; `legacy_step` giữ nguyên.
 - **`TwoAxisController`:**
   - D = [a_x a_z] lấy từ `gt_odometry.yaml` (dự phòng: a_x từ `commanded_epipolar` của golden);
-  - lệnh u = −(DᵀD)⁻¹Dᵀ·d, với d = ΔR·(−c) là độ dịch cần thiết, biểu diễn trong hệ camera hiện tại;
+  - lệnh u = (DᵀD)⁻¹Dᵀ·d, với d = ΔR·(−c) là độ dịch cần thiết, biểu diễn trong hệ camera hiện tại (d đã mang dấu của độ dịch cần thiết nên không thêm dấu trừ; tương đương u = −(DᵀD)⁻¹Dᵀ·ΔR·c; chốt tại G3b);
   - phần dư vuông góc (chủ yếu theo Y) báo bằng `uncontrollable_residual_mm`;
   - không có pha quay;
   - lệnh vượt giới hạn hành trình → trạng thái `out_of_range`.

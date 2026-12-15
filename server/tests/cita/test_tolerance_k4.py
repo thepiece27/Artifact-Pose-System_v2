@@ -35,7 +35,8 @@ class Fake:
         self.rows, self.gts, self.meta = [], {}, {}
 
     def add(self, pid, *, code="P2", surface="glossy", print_id="G1", kind="none", level=0.0, changed=False,
-            n_out=0, covered=True, score=None, source=None, lighting="L1", schema="cita.pairs.v2", measured=None):
+            n_out=0, covered=True, score=None, source=None, lighting="L1", schema="cita.pairs.v2", measured=None,
+            axis="yaw"):
         regions = [region(OUTSIDE) for _ in range(n_out)]
         if changed and covered:
             regions.append(region(INSIDE, 0.9))
@@ -50,7 +51,7 @@ class Fake:
         if kind == "translation":
             m.update(command={"x_mm": level, "z_mm": 0.0}, offset_t_norm_mm=level if measured is None else measured)
         elif kind == "rotation_synth":
-            m.update(rotation_deg=level, offset_R_norm_deg=level, source_image=source)
+            m.update(rotation_deg=level, offset_R_norm_deg=level, source_image=source, rotation_axis=axis)
         elif kind == "replacement":
             m.update(offset_t_norm_mm=level[0], offset_R_norm_deg=level[1])
         self.meta[pid] = m
@@ -93,14 +94,16 @@ def test_tau_star_log_linear_interpolation():
     t = eval_change.tau_star([0, 5, 10], [0.0, 0.0, 0.0], [0.9, 0.9, 0.7], 0.05)
     assert t["tau"] == pytest.approx(6 ** 0.75 * 11 ** 0.25 - 1) and t["binding"] == "candidate_recall"
     t = eval_change.tau_star([0, 5, 10], [0.0, 0.02, 0.04], [1.0, 1.0, 0.97], 0.05)
-    assert t["tau"] == 10 and t["censored"] and t["binding"] is None
-    t = eval_change.tau_star([0, 2], [0.0, 0.2], [1.0, 1.0], 0.05)            # fails at the first level
-    assert t["tau"] == pytest.approx(3 ** 0.25 - 1)
+    assert t["tau"] == 10 and t["censored"] == "right" and t["binding"] is None        # "> d_max"
+    t = eval_change.tau_star([0, 2, 5], [0.0, 0.2, 0.3], [1.0, 1.0, 1.0], 0.05)        # fails at the first level
+    assert t["tau"] == 2 and t["censored"] == "left" and t["binding"] == "far_out"     # "< d_min"
+    t = eval_change.tau_star([0, 5, 10], [0.0, 0.0, 0.10], [1.0, 1.0, 1.0], 0.05)
+    assert t["censored"] is None
     t = eval_change.tau_star([0, 5, 10], [0.0, 0.0, 0.1], [np.nan, 0.2, 0.0], 0.05)
     assert t["criteria"] == ["far_out"] and t["tau"] == pytest.approx(np.sqrt(66) - 1)
     # first crossing, not the last level where it holds again
-    t = eval_change.tau_star([0, 5, 10, 20], [0.0, 0.1, 0.0, 0.0], [1, 1, 1, 1], 0.05)
-    assert 0 < t["tau"] < 5 and not t["censored"]
+    t = eval_change.tau_star([0, 2, 5, 10, 20], [0.0, 0.0, 0.1, 0.0, 0.0], [1, 1, 1, 1, 1], 0.05)
+    assert 2 < t["tau"] < 5 and t["censored"] is None
 
 
 # ------------------------------------------------------------------ curves and tau*
@@ -136,6 +139,17 @@ def test_tau_star_per_surface(translation_result):
     assert g["ci95"][0] <= g["tau"] <= g["ci95"][1] and g["n_prints"] == 2
     # sensitivity margins: 2 pp is stricter, 10 pp looser
     assert taus[("P2", "glossy", 0.02)]["tau"] < g["tau"] < taus[("P2", "glossy", 0.10)]["tau"]
+    assert (g["d_min"], g["d_max"]) == (2.0, 20.0) and g["censored"] is None
+    assert set(g["n_boot_censored"]) == {"left", "right"}
+
+
+def test_tau_star_censoring_in_the_pipeline():
+    f = Fake()
+    translation_design(f, "glossy", ("G1", "G2"), (0.0, 0.5, 0.6, 0.7, 0.9))          # fails already at 2 mm
+    translation_design(f, "matte", ("M1", "M2"), (0.0,) * 5)                          # never crosses
+    taus = {t["surface"]: t for t in f.evaluate(n_boot=50)["tolerance"]["tau_t"] if t["primary"]}
+    assert (taus["glossy"]["censored"], taus["glossy"]["tau"]) == ("left", 2.0)
+    assert (taus["matte"]["censored"], taus["matte"]["tau"]) == ("right", 20.0)
 
 
 def test_tau_star_recall_binding():
@@ -171,44 +185,72 @@ def test_h2b_flat_surfaces_ci_contains_zero():
 
 
 # ------------------------------------------------------------------ H2a TOST
-def rotation_design(f, *, extra_out_at=None, extra=0.4, prints=("G1", "G2"), per_print=20):
+def rotation_design(f, *, extra_out_at=None, extra_axis=("yaw", "pitch"), extra=0.4, prints=("G1", "G2"),
+                    per_print=20, surface="glossy", levels=(0.5, 1.0, 2.0, 4.0)):
     for pr in prints:
         for i in range(per_print):
             changed = i % 2 == 1
-            src = f.add(f"{pr}_z{i}", print_id=pr, changed=changed, n_out=int(i % 10 == 0))
+            src = f.add(f"{surface}_{pr}_z{i}", print_id=pr, changed=changed, n_out=int(i % 10 == 0), surface=surface)
             for axis in ("yaw", "pitch"):
-                for ang in (0.5, 1.0, 2.0, 4.0):
-                    bump = ang == extra_out_at and (i // 2) % 10 < round(extra * 10)
-                    f.add(f"{src}_rot_{axis}{ang:g}", print_id=pr, kind="rotation_synth", level=ang,
-                          changed=changed, n_out=int(i % 10 == 0 or bump), source=f"{src}.png")
+                for ang in levels:
+                    bump = ang == extra_out_at and axis in extra_axis and (i // 2) % 10 < round(extra * 10)
+                    f.add(f"{src}_rot_{axis}{ang:g}", print_id=pr, kind="rotation_synth", level=ang, axis=axis,
+                          changed=changed, n_out=int(i % 10 == 0 or bump), source=f"{src}.png", surface=surface)
     return f.evaluate()
 
 
-def test_tost_equivalent_when_rotation_changes_nothing():
-    tost = rotation_design(Fake())["tolerance"]["h2a_tost"]
-    assert {(t["level_deg"], t["metric"]) for t in tost} == {(a, m) for a in (0.5, 1.0, 2.0, 4.0)
-                                                            for m in ("far_out", "candidate_recall")}
-    for t in tost:
+def test_tost_per_surface_axis_level_and_h2a_intersection_union():
+    tol = rotation_design(Fake())["tolerance"]
+    prim = [t for t in tol["h2a_tost"] if t["primary"]]
+    assert {(t["axis"], t["level_deg"], t["metric"]) for t in prim} == {
+        (a, lv, m) for a in ("yaw", "pitch") for lv in (0.5, 1.0, 2.0, 4.0) for m in ("far_out", "candidate_recall")}
+    pooled = [t for t in tol["h2a_tost"] if not t["primary"]]
+    assert {t["axis"] for t in pooled} == {"all"} and len(pooled) == 8                # secondary only
+    for t in tol["h2a_tost"]:
         assert t["diff"] == 0.0 and t["equivalent"] and t["n_units"] == 40           # 40 source images
         assert t["n_paired"] == (40 if t["metric"] == "far_out" else 20)           # recall: changed sources only
         assert t["ci90"] == [0.0, 0.0] and t["p_tost"] < 0.05
+    (h,) = tol["h2a"]
+    assert h["supported"] and h["n_tests"] == 16 and h["missing_levels"] == [] and not h["exploratory"]
+    yaw = sorted((r for r in tol["curves"] if r["offset_type"] == "rotation_synth" and r["axis"] == "yaw"),
+                 key=lambda r: r["level_nominal"])
+    assert [r["level_nominal"] for r in yaw] == [0.0, 0.5, 1.0, 2.0, 4.0] and yaw[1]["n_pairs"] == 40
 
 
-def test_tost_not_equivalent_when_far_out_rises():
-    tost = rotation_design(Fake(), extra_out_at=4.0)["tolerance"]["h2a_tost"]
-    t4 = [t for t in tost if t["level_deg"] == 4.0 and t["metric"] == "far_out"][0]
-    assert t4["diff"] > 0.3 and not t4["equivalent"] and t4["ci90"][0] > 0.05 and t4["p_tost"] > 0.5
-    t2 = [t for t in tost if t["level_deg"] == 2.0 and t["metric"] == "far_out"][0]
-    assert t2["equivalent"]
+def test_one_failing_axis_level_rejects_h2a_for_the_surface():
+    tol = rotation_design(Fake(), extra_out_at=4.0, extra_axis=("pitch",))["tolerance"]
+    by_key = {(t["axis"], t["level_deg"], t["metric"]): t for t in tol["h2a_tost"]}
+    p4 = by_key[("pitch", 4.0, "far_out")]
+    assert p4["diff"] > 0.3 and not p4["equivalent"] and p4["ci90"][0] > 0.05 and p4["p_tost"] > 0.5
+    assert by_key[("yaw", 4.0, "far_out")]["equivalent"] and by_key[("pitch", 2.0, "far_out")]["equivalent"]
+    (h,) = tol["h2a"]
+    assert not h["supported"] and h["failing"] == ["pitch4:far_out"]
+
+
+def test_h2a_needs_every_level_and_framed_is_exploratory():
+    f = Fake()
+    rotation_design(f, levels=(0.5, 1.0, 2.0))                                       # 4 deg not captured
+    rotation_design(f, surface="framed", prints=("F1",))
+    verdicts = {h["surface"]: h for h in f.evaluate(n_boot=50)["tolerance"]["h2a"]}
+    assert not verdicts["glossy"]["supported"] and verdicts["glossy"]["missing_levels"] == ["pitch4", "yaw4"]
+    assert verdicts["framed"]["exploratory"] and verdicts["framed"]["supported"]
 
 
 # ------------------------------------------------------------------ AI-input block, summary keys
-def test_ai_input_block_separate_from_yolo_metrics():
+def test_one_match_rule_for_every_metric():
+    """G3b: match <=> IoU >= 0.25 OR candidate centre inside the GT box; 'outside' = matches no box;
+    'covered' = >= 1 candidate matches it (not one-to-one). A GT centre inside a candidate is NOT enough."""
+    big, gt = [95, 95, 165, 115], [100, 100, 110, 110]
+    assert not eval_change.covers(big, gt) and not eval_change.inside_gt(big, [{"bbox_ref_xyxy": gt}])
+    assert eval_change.covers([104, 104, 108, 108], gt)                               # centre inside, IoU small
     f = Fake()
-    pid = f.add("two", changed=True, covered=False)
-    f.gts[pid]["changes"] = [{"bbox_ref_xyxy": [100, 100, 110, 110], "size_mm": 3.0},
-                             {"bbox_ref_xyxy": [150, 100, 160, 110], "size_mm": 8.0}]
-    f.rows[-1]["output"]["regions"] = [region([95, 95, 165, 115])]          # one big candidate over both
+    pid = f.add("two", changed=True, covered=False)                                  # one candidate on two boxes
+    f.gts[pid]["changes"] = [{"bbox_ref_xyxy": [100, 100, 120, 120], "size_mm": 3.0},
+                             {"bbox_ref_xyxy": [110, 100, 130, 120], "size_mm": 8.0}]
+    f.rows[-1]["output"]["regions"] = [region([105, 100, 125, 120])]                 # IoU 0.6 with both
+    pid = f.add("big", changed=True, covered=False)                                  # contains the GT centre only
+    f.gts[pid]["changes"] = [{"bbox_ref_xyxy": gt, "size_mm": 20.0}]
+    f.rows[-1]["output"]["regions"] = [region(big)]
     f.add("u", n_out=2)
     for code in ("P4", "P3v"):
         f.add(f"y_{code}", code=code, changed=True)
@@ -216,11 +258,12 @@ def test_ai_input_block_separate_from_yolo_metrics():
     ai = res["ai_input_quality"]
     assert set(ai["pipelines"]) == {"P2"} and set(ai["excluded"]) == {"P4", "P3v"}
     p2 = ai["pipelines"]["P2"]
-    assert p2["candidate_recall"] == 1.0 and res["summary"]["P2"]["recall"] == 0.0     # covered, not matched
-    assert p2["candidate_recall_by_size"] == {"small": 1.0, "medium": 1.0, "large": None}
-    assert p2["candidates_per_image"] == 1.5 and p2["n_gt"] == 2
+    assert p2["candidate_recall"] == pytest.approx(2 / 3) and p2["n_gt"] == 3
+    assert res["summary"]["P2"]["recall"] == pytest.approx(1 / 3)                     # greedy one-to-one: 1 of 3
+    assert p2["candidate_recall_by_size"] == {"small": 1.0, "medium": 1.0, "large": 0.0}
+    assert p2["candidates_per_image"] == pytest.approx(4 / 3)
     s = res["summary"]["P2"]
-    assert s["far_out"] == 1.0 and s["fp_regions_per_image"] == 1.5                   # big box: outside both
+    assert s["far_out"] == pytest.approx(2 / 3) and s["fp_regions_per_image"] == 1.0  # "big" and "u"
     assert s["far"] == 1.0 and s["far_wilson_ci95"] == pytest.approx(wilson_ci(1, 1))
     assert s["time_ms"]["median"] == 12.0
     assert "candidate_recall" not in s and "class_macro_f1" in s
@@ -261,7 +304,7 @@ def test_replacement_band_from_curves():
     for i in range(10):                                     # replacement at 10 mm / 1 deg, half with outside regions
         f.add(f"rep{i}", print_id="G1", kind="replacement", level=(10.0, 1.0), n_out=int(i < 5))
     chk = f.evaluate(n_boot=50)["tolerance"]["replacement_check"]
-    assert len(chk) == 1 and chk[0]["n_pairs"] == 10 and chk[0]["far_out"] == 0.5
+    assert len(chk) == 1 and chk[0]["n_pairs"] == 10 and chk[0]["far_out"] == 0.5 and chk[0]["exploratory"]
     assert chk[0]["band"] == pytest.approx([0.5, 0.5]) and chk[0]["consistent"] and chk[0]["n_extrapolated"] == 0
 
 

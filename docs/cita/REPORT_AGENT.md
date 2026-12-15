@@ -317,7 +317,7 @@ Test bị bỏ qua là test parity với g2o, vì không build được module n
 2. **K7a, công thức lệnh:** CODE_PLAN ghi `u = −(DᵀD)⁻¹Dᵀ·d` với `d = ΔR·(−c)`; hai dấu trừ triệt nhau và đẩy slider sai chiều. Đã cài `u = (DᵀD)⁻¹Dᵀ·d` (= `−(DᵀD)⁻¹Dᵀ·ΔR·c`); test kiểm công thức và hội tụ.
 3. **K2, kiểm định χ² của khóa mềm:** dùng Mahalanobis `θᵀ(Σ_θ + σ_R² I)⁻¹θ` thay cho `‖θ‖/σ_R` của đặc tả; công thức của đặc tả bác sai 3/11 vị trí chỉ tịnh tiến trong phép thử tổng hợp.
 4. **K2, họ so sánh mặc định của `eval_pose`:** đổi theo PLAN_v2.1 §4 E1; một assert trong `test_eval_pose_r5.py` (không phải C0) được cập nhật theo.
-5. **K4, các định nghĩa đặc tả chưa nói rõ** (agent chọn, cần P chốt trong `cita-protocol-v2.1`): vùng "ngoài hộp GT" = IoU < 0,25 và tâm không nằm trong hộp nào (không ghép 1–1); "phủ" của recall ứng viên = IoU ≥ 0,25 hoặc tâm của hộp này nằm trong hộp kia; τ*_t = điểm cắt **đầu tiên**, nội suy tuyến tính theo `log(1 + d)`; cặp `none` có d = 0; TOST theo CI 90 % bootstrap phân tầng (bản in → cặp), cặp quay ghép với cặp nguồn; dải dự đoán của kiểm chéo `replacement` = `[max(p_R, p_t), p_R + p_t − p_0]`.
+5. **K4, các định nghĩa đặc tả chưa nói rõ** — **đã chốt tại G3b** (PLAN_v2.1 §13, khác với lựa chọn ban đầu dưới đây ở: một quy tắc khớp, bỏ chiều "tâm hộp GT trong ứng viên"; TOST không gộp trục, H2a intersection–union; τ*_t có kiểm duyệt "> d_max" / "< d_min"). Lựa chọn ban đầu của agent: vùng "ngoài hộp GT" = IoU < 0,25 và tâm không nằm trong hộp nào (không ghép 1–1); "phủ" của recall ứng viên = IoU ≥ 0,25 hoặc tâm của hộp này nằm trong hộp kia; τ*_t = điểm cắt **đầu tiên**, nội suy tuyến tính theo `log(1 + d)`; cặp `none` có d = 0; TOST theo CI 90 % bootstrap phân tầng (bản in → cặp), cặp quay ghép với cặp nguồn; dải dự đoán của kiểm chéo `replacement` = `[max(p_R, p_t), p_R + p_t − p_0]`.
 6. **Test không phải C0 được sửa theo thay đổi có chủ đích:** `test_pair_offsets` (bỏ `time_ms` trước khi so hai summary), `test_profiles_v14` (C-2A là profile có rig riêng; dict rig có thêm 2 trường K7a).
 
 ### 11.4 Phát hiện và nợ kỹ thuật (cần nhóm biết)
@@ -335,7 +335,7 @@ Test bị bỏ qua là test parity với g2o, vì không build được module n
 1. Thử Pi theo danh sách A–G của báo cáo G3a; báo "G3a: Pi đạt A–G" → agent tạo tag `cita-capture-v1.4` đúng trên commit đã thử, rồi thêm commit nhỏ in vị trí `jog` trước mọi thông báo lỗi (R thử lại bước F).
 2. S2: đổi khóa + sao lưu `.env`, rồi viết "xác nhận S2".
 3. E0: `fit_gt_odometry` → `configs/rig/gt_odometry.yaml`; ghi trục Z thật vào `FRAMES_AND_UNITS` §5.1.
-4. Chốt các định nghĩa ở §11.3 mục 5 và giá trị giữ chỗ (`C-2A`: `tol_translation_mm` = τ*_t glossy, `travel`; dự trữ slider của `guide_placement`) trước tag `cita-protocol-v2.1` / `cita-params-v2.1`.
+4. (Đã chốt tại G3b, PLAN_v2.1 §13.) Còn lại: P cung cấp số đo vạch d₋, d₊ trước E2 → `--x-range-mm`/`--z-range-mm` của `run_replacement_trials`, ghi CHANGELOG; P tạo tag `cita-protocol-v2.1` trên commit `[G3b-docs]`.
 
 ### 11.6 Kết quả test tại G3b (code ở `1887192`; sau đó chỉ có commit tài liệu K12)
 

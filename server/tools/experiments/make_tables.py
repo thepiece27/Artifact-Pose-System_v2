@@ -21,7 +21,7 @@ v1.4 (K4), only for an eval_change output that has the ``ai_input_quality`` bloc
 * E3 (PLAN_v2.1 T3): pipeline | FAR [Wilson CI] | FAR_out | image AUC | region F1 | recall < 5 mm |
   candidate recall | candidates / image | class macro-F1 | time (ms);
 * E3-tol: tau*_t per pipeline x surface x lighting: margin 5 pp [CI] | 2 pp | 10 pp | binding criterion
-  ("≥" = the criterion still holds at the largest level).
+  ("> d_max": no crossing in the measured range; "< d_min": crossing before the smallest level).
 """
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ CAPTIONS = {
                     "ứng viên và ứng viên/ảnh = chất lượng đầu vào AI (không tính cho P3v, P4); P3 = vùng SSIM; "
                     "P3v = vùng SSIM được YOLO xác nhận",
            "E3tol": "E3 – ngưỡng chịu lệch tịnh tiến τ*_t (FAR_out ≤ FAR_out,0 + biên và recall ứng viên ≥ "
-                    "recall_0 − biên; CI bootstrap phân tầng bản in → cặp; ≥ = vẫn đạt ở mức lớn nhất)"},
+                    "recall_0 − biên; CI bootstrap phân tầng bản in → cặp; > = chưa cắt trong dải đo, < = cắt trước mức nhỏ nhất)"},
     "en": {"E1": "E1 – pose accuracy against the independent ChArUco GT (unit = position, first frame; session-cluster bootstrap CI)",
            "E1c": "E1 – pre-registered contrasts (paired Wilcoxon over positions, Holm-adjusted)",
            "E1d": "E1 – secondary contrast family (paired Wilcoxon over positions, Holm within the family)",
@@ -88,7 +88,8 @@ CAPTIONS = {
                     "pairs; candidate recall and candidates/image = AI-input quality (not for P3v, P4); "
                     "P3 = SSIM regions; P3v = SSIM regions confirmed by YOLO",
            "E3tol": "E3 – translation tolerance τ*_t (FAR_out ≤ FAR_out,0 + margin and candidate recall ≥ "
-                    "recall_0 − margin; stratified bootstrap CI print → pair; ≥ = still met at the largest level)"},
+                    "recall_0 − margin; stratified bootstrap CI print → pair; > = no crossing in the measured range, < = crossing "
+                    "before the smallest level)"},
 }
 
 
@@ -154,7 +155,7 @@ BINDING = {"vi": {"far_out": "FAR_out", "candidate_recall": "recall ứng viên"
 def tau_cell(t: dict | None, with_ci: bool = False) -> str:
     if not t or t.get("tau") is None:
         return NA
-    s = ("≥ " if t.get("censored") else "") + fmt(t["tau"])
+    s = {"right": "> ", "left": "< "}.get(t.get("censored"), "") + fmt(t["tau"])
     return s + (f" {fmt(t.get('ci95'))}" if with_ci and t.get("ci95") else "")
 
 
@@ -212,6 +213,7 @@ def latex(head, rows, caption, label) -> str:
         return (s.replace("%", r"\%").replace("_", r"\_").replace("σ", r"$\sigma$").replace("°", r"$^\circ$")
                 .replace("—", "---").replace("·", r"$\cdot$").replace("<", r"$<$")
                 .replace(r"τ*\_t", r"$\tau^*_t$").replace("≥", r"$\geq$").replace("≤", r"$\leq$")
+                .replace("> ", r"$>$ ")
                 .replace("−", "$-$").replace("→", r"$\rightarrow$"))
     cols = "l" + "r" * (len(head) - 1)
     out = [r"\begin{table}[t]", r"\centering", rf"\caption{{{esc(caption)}}}", rf"\label{{{label}}}",

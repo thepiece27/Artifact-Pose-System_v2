@@ -86,7 +86,8 @@ def test_initial_offsets_are_seeded_and_in_range():
 def pi_args(tmp_path, *extra):
     return ["--painting", "P101", "--pi", "pi@rig.local", "--pi-embed", "/home/pi/artifact/embed",
             "--pi-python", "/home/pi/venv/bin/python", "--n-trials", "1", "--sessions-out", str(tmp_path / "sess"),
-            "--log-root", str(tmp_path / "logs"), "--run-id", "r", "--awb-from", "data/awb_gains.json", *extra]
+            "--log-root", str(tmp_path / "logs"), "--run-id", "r", "--awb-from", "data/awb_gains.json",
+            "--x-range-mm=-60,60", "--z-range-mm=-40,40", *extra]
 
 
 def run_fake(tmp_path, *extra):
@@ -126,7 +127,7 @@ def test_dry_run_commands(tmp_path):
 
 
 def test_real_mode_commands_and_jog(tmp_path):
-    cmds, _ = run_fake(tmp_path, "--x-range-mm=-60,60", "--z-range-mm=-40,40")
+    cmds, _ = run_fake(tmp_path)
     cap = remote_argv(cmds[1])
     assert "--i-know-hardware-moves" in cap and "--confirm-envelope" in cap and "--dry-run" not in cap
     assert cap[cap.index("--x-range-mm") + 1] == "-60,60"
@@ -139,6 +140,32 @@ def test_real_mode_commands_and_jog(tmp_path):
     pi.jog(1.25, -3.0, operator="B")
     argv = shlex.split(seen[0][2].partition(" && ")[2])
     assert argv[-5:] == ["jog", "--x", "1.250", "--z", "-3.000"] and "--operator" in argv
+
+
+def test_slider_limits_come_from_the_mark_ranges(tmp_path):
+    import argparse
+    ns = argparse.Namespace(virtual=False, x_range_mm="-30,120", z_range_mm="-40,40", reserve_x_mm=None,
+                            reserve_z_mm=None)
+    assert R.slider_limits(ns) == (((-30.0, 120.0), (-40.0, 40.0)), (30.0, 40.0))
+    ns.reserve_x_mm = 20.0
+    assert R.slider_limits(ns)[1] == (20.0, 40.0)
+    ns.z_range_mm = None
+    with pytest.raises(SystemExit, match="required on the rig"):
+        R.slider_limits(ns)
+    ns.z_range_mm = "5,40"
+    with pytest.raises(SystemExit, match="MIN <= 0 <= MAX"):
+        R.slider_limits(ns)
+    ns = argparse.Namespace(virtual=True, x_range_mm=None, z_range_mm=None, reserve_x_mm=None, reserve_z_mm=None)
+    assert R.slider_limits(ns) == (((-100.0, 100.0), (-100.0, 100.0)), (40.0, 40.0))
+    # the controller refuses a command leaving the asymmetric range
+    from app.modules.artifact_pose.control import TwoAxisController
+    ctrl = TwoAxisController({"a_x": np.array([1.0, 0, 0]), "a_z": np.array([0, 0, 1.0]), "source": "t"},
+                             travel_mm=((-30.0, 120.0), (-40.0, 40.0)))
+    from app.modules.artifact_pose.control import ControlState
+    st = ControlState(iteration=0, c_mm=np.array([35.0, 0.0, 0.0]), theta_deg=np.zeros(3))   # needs x -35 < -30
+    assert ctrl.step(st).reason == "out_of_range"
+    st = ControlState(iteration=0, c_mm=np.array([-100.0, 0.0, 0.0]), theta_deg=np.zeros(3))  # x +100 <= 120
+    assert ctrl.step(st).dq[0] == pytest.approx(100.0)
 
 
 # ------------------------------------------------------------------ eval_replacement

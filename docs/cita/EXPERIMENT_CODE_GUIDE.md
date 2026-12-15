@@ -473,7 +473,7 @@ python tools/experiments/make_tables.py --eval results/E3/eval.json --out result
 ```
 
 * `PN` = Nishidate et al. 2023, **cài lại của nhóm** (Lab + CLAHE, ECC khởi tạo đơn vị, ngưỡng |ΔL|); `PN+` = ablation ECC khởi tạo từ SIFT-RANSAC.
-* `eval_change` (v1.4, chỉ thêm): `summary` có FAR + CI Wilson, FAR_out, vùng dương tính giả/ảnh, `image_score` + CI theo bản in, thời gian; khối `ai_input_quality` (recall ứng viên, ứng viên/ảnh; không tính cho P3v/P4); khối `tolerance` (đường chịu lệch theo offset **đo được**, τ*_t với biên 5/2/10 điểm %, TOST H2a, độ dốc H2b, kiểm chéo `replacement`) — chỉ với cặp `cita.pairs.v2` đã đo (cặp thêm sau lần đo, vd. cặp quay sinh sau, bị bỏ với lý do `no measured offset` trong `tolerance.skipped`: chạy lại `measure_pair_offsets`).
+* `eval_change` (v1.4, chỉ thêm): `summary` có FAR + CI Wilson, FAR_out, vùng dương tính giả/ảnh, `image_score` + CI theo bản in, thời gian; khối `ai_input_quality` (recall ứng viên, ứng viên/ảnh; không tính cho P3v/P4); khối `tolerance` (đường chịu lệch theo offset **đo được**; τ*_t với biên 5/2/10 điểm % và nhãn "> d_max" / "< d_min"; TOST H2a theo bề mặt × trục × mức + kết luận `h2a` intersection–union; độ dốc H2b; kiểm chéo `replacement` thăm dò). Định nghĩa: PLAN_v2.1 §13 — chỉ với cặp `cita.pairs.v2` đã đo (cặp thêm sau lần đo, vd. cặp quay sinh sau, bị bỏ với lý do `no measured offset` trong `tolerance.skipped`: chạy lại `measure_pair_offsets`).
 * `make_tables`: eval v1.4 → bảng E3 theo T3 + bảng E3-tol; eval cũ giữ bảng v1.2.
 
 ### 7.5 Hình (K4)
@@ -492,7 +492,7 @@ Luôn ghi CSV (F2, F3, F4) + `plot_figures.py` độc lập; có matplotlib thì
 python tools/experiments/run_replacement_trials.py --painting P101 --virtual --n-trials 4 --log-root /tmp/cita/logs
 # lệnh thật trên Pi nhưng phần cứng giả (capture_session --dry-run)
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
-    --pi pi@<pi> --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --dry-run --n-trials 1
+    --pi pi@<pi> --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --x-range-mm=<..> --z-range-mm=<..> --dry-run --n-trials 1
 # thật
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
     --pi pi@<pi> --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --awb-from <awb trên Pi> \
@@ -506,6 +506,7 @@ python tools/experiments/guide_placement.py --golden data/sessions/E3/<golden S0
     --noise-model configs/noise_model.yaml --out guide.json
 ```
 
+* `--x-range-mm`/`--z-range-mm` (từ số đo vạch d₋, d₊) **bắt buộc** khi chạy với Pi: vừa truyền cho `capture_session`, vừa là hành trình của bộ điều khiển và dự trữ của bước (b) (= min(−MIN, MAX) mỗi trục; `--reserve-x-mm` để ghi đè).
 * Mỗi lượt: (a) đặt theo vạch → chụp 3 khung → GT-B; (b) hướng dẫn `guide_placement` (M5), ≤ 3 vòng; (c) bộ điều khiển 2 trục (`C-2A`, trục từ `gt_odometry.yaml`, dự phòng: cặp stereo golden) → `jog` → chụp, ≤ 3 vòng; cuối lượt slider tự `jog` về vạch.
 * Log `E2r`: một bản ghi mỗi lần chụp (arm `a`/`b`/`c`, vòng k) + một bản ghi `trial`; `--pairs-out` sinh cặp `replacement` cho E3.
 * `eval_replacement`: lệch còn lại sau a/b/c, tỉ lệ trong τ*_t (Wilson), McNemar chính xác + Wilcoxon (a vs c, b vs c; Holm trong họ), H4, `residuals` cho F4.

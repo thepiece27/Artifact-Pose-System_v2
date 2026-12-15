@@ -14,16 +14,18 @@ misalignment (offset_mm/offset_deg). Bootstrap CIs over pairs (seeded).
 
 v1.4 (K4, PLAN_v2.1 §4 E3) ADDS, without changing any value above:
 
+ONE match rule for every metric (PLAN_v2.1 §4 E3, fixed at G3b): a region
+matches a GT box iff IoU >= 0.25 OR the region centre lies inside the box.
+
 * per pipeline (``summary``): FAR on unchanged pairs with its Wilson CI;
-  FAR_out = share of ALL pairs with >= 1 region outside every GT box (a region
-  is inside a box when IoU >= 0.25 or its centre lies in the box, the match rule
-  above, but not one-to-one); false-positive regions per image (regions outside
-  every GT box); image_score median + CI (bootstrap print_id -> pair; a missing
+  FAR_out = share of ALL pairs with >= 1 region outside every GT box (= matching
+  no box; not one-to-one); false-positive regions per image (regions matching
+  no box); image_score median + CI (bootstrap print_id -> pair; a missing
   image_score counts 0, as for the AUC); run time.
 * ``ai_input_quality`` (own block, never mixed with the YOLO metrics; pipelines
   whose ``regions`` are change candidates, i.e. not P3v / P4): candidate-region
-  recall = share of GT damages covered by >= 1 candidate (IoU >= 0.25, or the
-  centre of either box inside the other), by size too; candidates per image.
+  recall = share of GT damages matched by >= 1 candidate (same rule, not
+  one-to-one), by size too; candidates per image.
 * ``tolerance`` (``cita.pairs.v2`` pairs only, ``measure_pair_offsets.py``):
   - curves per (pipeline, offset_type, surface, lighting): level = commanded
     displacement (translation) or synthetic angle (rotation_synth), abscissa =
@@ -34,20 +36,26 @@ v1.4 (K4, PLAN_v2.1 §4 E3) ADDS, without changing any value above:
     FAR_out <= FAR_out,0 + m AND candidate recall >= recall_0 - m hold at every
     level up to it (first crossing; linear interpolation in log(1 + d) between
     measured levels), m = 5 pp (2 and 10 pp: sensitivity); CI by stratified
-    bootstrap print -> pair (pairs resampled inside print x level);
-  - H2a: TOST (margin 5 pp) of FAR_out and candidate recall at every rotation
-    level against offset 0, per surface: equivalent when the bootstrap 90 % CI
-    of the difference lies inside (-5 pp, +5 pp); rotation_synth pairs are
-    paired with their source zero-offset pair when ``synthetic.source_image``
-    names it;
+    bootstrap print_id -> pair (pairs resampled inside print x level).
+    Censoring: no crossing inside the measured range -> ``censored: right``
+    ("> d_max"); crossing before the smallest measured level -> ``left``
+    ("< d_min");
+  - H2a: TOST (margin 5 pp) of FAR_out and candidate recall per (surface x
+    axis yaw / pitch x level) against offset 0: equivalent when the bootstrap
+    90 % CI of the difference lies inside (-5 pp, +5 pp); rotation_synth pairs
+    are paired with their source zero-offset pair (``synthetic.source_image``).
+    H2a for a surface is supported only if EVERY test of every level <= 4 deg
+    passes (intersection-union, ``h2a``); the pooled yaw + pitch tests are
+    secondary; framed is exploratory;
   - H2b: OLS slope of false-positive regions / image (primary), image_score and
     FAR_out against log(1 + d) over the translation + none pairs, per surface;
     difference glossy - matte (framed - matte: exploratory) with a stratified
     bootstrap 95 % CI;
-  - cross-check of ``replacement`` pairs: observed FAR_out (Wilson CI) against
-    the band predicted from the rotation_synth curve at the measured rotation
-    and the translation curve at the measured residual translation of every
-    pair: [max(p_R, p_t), p_R + p_t - p_0] (clipped to [0, 1]), averaged.
+  - EXPLORATORY cross-check of ``replacement`` pairs: observed FAR_out (Wilson
+    CI) against the band predicted from the curves of the same surface
+    (glossy in E2): the pooled rotation_synth curve at the measured rotation and
+    the translation curve at the measured residual translation of every pair,
+    [max(p_R, p_t), p_R + p_t - p_0] (clipped to [0, 1]), averaged.
 """
 from __future__ import annotations
 
@@ -73,21 +81,31 @@ NOT_CANDIDATES = {"P3v": "YOLO-confirmed regions (AI output, not AI input)", "P4
 MARGINS = (0.05, 0.02, 0.10)          # tau*_t: pre-registered 5 pp first; 2 and 10 pp = sensitivity
 TOST_MARGIN = 0.05
 CURVE_TYPES = ("translation", "rotation_synth")
+ROT_AXES = ("yaw", "pitch")
+H2A_LEVELS_DEG = (0.5, 1.0, 2.0, 4.0)      # PLAN_v2.1 §4 E3: yaw and pitch x 0.5 / 1 / 2 / 4 deg
+H2A_MAX_DEG = 4.0
+CONFIRMATORY_SURFACES = ("matte", "glossy")   # framed: exploratory
 CURVE_UNITS = {"translation": "mm", "rotation_synth": "deg"}
 DEFINITIONS = {
-    "region_outside": "region with IoU < 0.25 against every GT box and its centre in none of them",
+    "match": "a region matches a GT box iff IoU >= 0.25 or the region centre lies inside the box (one rule)",
+    "region_outside": "region matching no GT box",
     "far_out": "share of ALL pairs (changed or not) with >= 1 region outside every GT box",
     "fp_regions_per_image": "mean number of regions outside every GT box per pair",
-    "candidate_recall": "share of GT damages covered by >= 1 candidate region (IoU >= 0.25 or the centre of "
-                        "either box inside the other); candidates = the pipeline's regions",
+    "candidate_recall": "share of GT damages matched by >= 1 candidate region (match rule, not one-to-one); "
+                        "candidates = the pipeline's regions",
     "level": "translation: commanded displacement |(x, z)| (else v1 offset_mm); rotation_synth: synthetic angle; "
              "abscissa = median measured offset of the level; none pairs = 0",
     "tau_t": "first crossing of FAR_out <= FAR_out,0 + m and candidate recall >= recall_0 - m, linear in "
-             "log(1 + d) between levels; censored = holds at the largest level",
-    "tost": "difference level - 0, bootstrap 90 % CI inside (-margin, +margin) <=> both one-sided tests at 5 %",
+             "log(1 + d) between levels; censored right ('> d_max': no crossing in the measured range) or left "
+             "('< d_min': crossing before the smallest measured level); m = 5 pp, 2 and 10 pp = sensitivity",
+    "tost": "difference level - 0, bootstrap 90 % CI inside (-margin, +margin) <=> both one-sided tests at 5 %; "
+            "per surface x axis x level (pooled axes: secondary)",
+    "h2a": "supported for a surface iff every primary TOST (both axes, every level <= 4 deg, FAR_out and "
+           "candidate recall) is equivalent (intersection-union); framed = exploratory",
     "slope": "OLS slope against log(1 + d), d = measured translation (none pairs: 0)",
     "bootstrap": "stratified: print_id (else pair set) -> pairs inside print x level",
-    "replacement_band": "mean over pairs of [max(p_R, p_t), min(1, p_R + p_t - p_0)] from the FAR_out curves",
+    "replacement_band": "EXPLORATORY: mean over pairs of [max(p_R, p_t), min(1, p_R + p_t - p_0)] from the "
+                        "FAR_out curves of the same surface (pooled rotation curve)",
 }
 
 
@@ -169,9 +187,8 @@ def inside_gt(box, gts: list[dict]) -> bool:
 
 
 def covers(box, gt_box) -> bool:
-    """A candidate covers a damage: the match rule, or the damage centre lies in the candidate."""
-    gx, gy = (gt_box[0] + gt_box[2]) / 2, (gt_box[1] + gt_box[3]) / 2
-    return is_match(box, gt_box) or (box[0] <= gx <= box[2] and box[1] <= gy <= box[3])
+    """A candidate covers a damage iff it matches the GT box (the one match rule, G3b)."""
+    return is_match(box, gt_box)
 
 
 def pair_meta(ps: PairSet) -> dict:
@@ -185,7 +202,8 @@ def pair_meta(ps: PairSet) -> dict:
                                      "offset_R_norm_deg", "gt_source", "command", "offset_mm", "offset_deg",
                                      "current_image")},
             "stage": q.get("stage") or (q.get("gt_data") or {}).get("stage"),
-            "source_image": syn.get("source_image"), "rotation_deg": syn.get("camera_rotation_deg")}
+            "source_image": syn.get("source_image"), "rotation_deg": syn.get("camera_rotation_deg"),
+            "rotation_axis": syn.get("axis")}
     return out
 
 
@@ -215,7 +233,7 @@ def pair_fields(m: dict) -> dict:
     return {"schema": m.get("schema"), "offset_type": kind, "surface": m.get("surface"), "lighting": m.get("lighting"),
             "print_id": m.get("print_id"), "stage": m.get("stage"), "offset_t_norm_mm": m.get("offset_t_norm_mm"),
             "offset_R_norm_deg": m.get("offset_R_norm_deg"), "level_nominal": nominal_level(m),
-            "level_measured": measured,
+            "level_measured": measured, "rotation_axis": m.get("rotation_axis") if kind == "rotation_synth" else None,
             "_cluster": m.get("print_id") or m.get("session_id") or "na",
             "_key": (pset, m.get("source_image") if kind == "rotation_synth" and m.get("source_image")
                      else m.get("current_image") if kind == "none" else m.get("pair_id"))}
@@ -407,8 +425,12 @@ def tau_star(xs, far_out, recall, margin: float) -> dict:
                  for name, g in crit.items() if g[k] < 0]
         if cross:
             uc, name = min(cross)
-            return {"tau": float(np.expm1(uc)), "censored": False, "binding": name, "criteria": list(crit)}
-    return {"tau": float(xs[-1]), "censored": True, "binding": None, "criteria": list(crit)}
+            if k == 1:      # crosses before the smallest measured level: "< d_min"
+                return {"tau": float(xs[1]), "censored": "left", "binding": name, "criteria": list(crit)}
+            return {"tau": float(np.expm1(uc)), "censored": None, "binding": name, "criteria": list(crit)}
+    if len(xs) < 2:
+        return {"tau": None, "censored": None, "binding": None, "criteria": list(crit)}
+    return {"tau": float(xs[-1]), "censored": "right", "binding": None, "criteria": list(crit)}   # "> d_max"
 
 
 def _level_sums(units: list[dict], lv: np.ndarray, idx: np.ndarray, n_lv: int):
@@ -428,6 +450,7 @@ def tau_block(units: list[dict], xs: list[float], lv: np.ndarray, *, seed: int, 
     strata = _strata([u["_cluster"] for u in units], lv)
     rng = np.random.default_rng(seed)
     boots: dict = {m: [] for m in MARGINS}
+    censored: dict = {m: {"left": 0, "right": 0} for m in MARGINS}
     for _ in range(n_boot):
         idx = _resample(strata, rng)
         n_b, far_b, rec_b = _level_sums(units, lv, idx, n_lv)
@@ -435,16 +458,19 @@ def tau_block(units: list[dict], xs: list[float], lv: np.ndarray, *, seed: int, 
             continue
         far_b[n_b == 0] = np.nan
         for m in MARGINS:
-            t = tau_star(xs, far_b, rec_b, m)["tau"]
-            if t is not None:
-                boots[m].append(t)
+            t = tau_star(xs, far_b, rec_b, m)
+            if t["tau"] is not None:
+                boots[m].append(t["tau"])
+                if t["censored"]:
+                    censored[m][t["censored"]] += 1
     out = []
     for m in MARGINS:
         est = tau_star(xs, far, rec, m)
         b = boots[m]
         out.append({"margin": m, "primary": m == MARGINS[0], **est,
+                    "d_min": float(xs[1]) if len(xs) > 1 else None, "d_max": float(xs[-1]) if len(xs) > 1 else None,
                     "ci95": [float(np.quantile(b, 0.025)), float(np.quantile(b, 0.975))] if len(b) >= 2 else None,
-                    "n_boot_valid": len(b)})
+                    "n_boot_valid": len(b), "n_boot_censored": censored[m]})
     return out
 
 
@@ -534,15 +560,17 @@ def tolerance(per_pair: list[dict], pipelines: list[str], *, seed: int, n_boot: 
         else:
             usable.append(p)
     out: dict = {"definitions": DEFINITIONS, "n_pairs_used": len(usable), "skipped": skipped, "curves": [],
-                 "tau_t": [], "h2a_tost": [], "h2b_slopes": [], "replacement_check": []}
+                 "tau_t": [], "h2a_tost": [], "h2a": [], "h2b_slopes": [], "replacement_check": []}
     strata = sorted({(p["pipeline"], p["surface"] or "na", p["lighting"] or "na") for p in usable})
     for code, surf, light in strata:
         mine = [p for p in usable if (p["pipeline"], p["surface"] or "na", p["lighting"] or "na") == (code, surf, light)]
         base = [p for p in mine if p["offset_type"] == "none"]
         candidate = code not in NOT_CANDIDATES
         curves = {}
-        for kind in CURVE_TYPES:
-            moved = [p for p in mine if p["offset_type"] == kind]
+        groupings = [("translation", None)] + [("rotation_synth", a) for a in ROT_AXES] + [("rotation_synth", "all")]
+        for kind, axis in groupings:
+            moved = [p for p in mine if p["offset_type"] == kind and (axis in (None, "all") or
+                                                                     p["rotation_axis"] == axis)]
             if not moved or not base:
                 continue
             levels = sorted({p["level_nominal"] for p in moved} - {0.0})
@@ -550,7 +578,7 @@ def tolerance(per_pair: list[dict], pipelines: list[str], *, seed: int, n_boot: 
             rows = []
             for lvl, us in zip([0.0] + levels, groups):
                 ms = [u["level_measured"] for u in us]
-                row = {"pipeline": code, "offset_type": kind, "surface": surf, "lighting": light,
+                row = {"pipeline": code, "offset_type": kind, "axis": axis, "surface": surf, "lighting": light,
                        "unit": CURVE_UNITS[kind], "level_nominal": lvl,
                        "level_measured": 0.0 if lvl == 0.0 else float(np.median(ms)),
                        "measured_range": [float(min(ms)), float(max(ms))], "n_pairs": len(us),
@@ -558,24 +586,31 @@ def tolerance(per_pair: list[dict], pipelines: list[str], *, seed: int, n_boot: 
                 if candidate:
                     row["ai_input_quality"] = level_ai(us)
                 rows.append(row)
-            curves[kind] = (rows, groups)
+            curves[(kind, axis)] = (rows, groups)
             out["curves"].extend(rows)
-        if candidate and "translation" in curves:
-            rows, groups = curves["translation"]
+        if candidate and ("translation", None) in curves:
+            rows, groups = curves[("translation", None)]
             units = [u for g in groups for u in g]
             lv = np.asarray([i for i, g in enumerate(groups) for _ in g], int)
             xs = [r["level_measured"] for r in rows]
             for t in tau_block(units, xs, lv, seed=seed, n_boot=n_boot):
                 out["tau_t"].append({"pipeline": code, "surface": surf, "lighting": light, "unit": "mm",
                                      "n_prints": len({u["_cluster"] for u in units}), **t})
-        if candidate and "rotation_synth" in curves:
-            rows, groups = curves["rotation_synth"]
-            for r, g in zip(rows[1:], groups[1:]):
-                for metric in ("far_out", "candidate_recall"):
-                    out["h2a_tost"].append({"pipeline": code, "surface": surf, "lighting": light,
-                                            "level_deg": r["level_nominal"], "level_measured_deg": r["level_measured"],
-                                            **tost(groups[0], g, metric, margin=TOST_MARGIN, seed=seed,
-                                                   n_boot=n_boot)})
+        tests = []
+        if candidate:
+            for axis in ROT_AXES + ("all",):
+                if ("rotation_synth", axis) not in curves:
+                    continue
+                rows, groups = curves[("rotation_synth", axis)]
+                for r, g in zip(rows[1:], groups[1:]):
+                    for metric in ("far_out", "candidate_recall"):
+                        tests.append({"pipeline": code, "surface": surf, "lighting": light, "axis": axis,
+                                      "primary": axis != "all", "exploratory": surf not in CONFIRMATORY_SURFACES,
+                                      "level_deg": r["level_nominal"], "level_measured_deg": r["level_measured"],
+                                      **tost(groups[0], g, metric, margin=TOST_MARGIN, seed=seed, n_boot=n_boot)})
+        if tests:
+            out["h2a_tost"].extend(tests)
+            out["h2a"].append(h2a_verdict(code, surf, light, tests))
         rep = [p for p in mine if p["offset_type"] == "replacement" and p["offset_R_norm_deg"] is not None
                and p["offset_t_norm_mm"] is not None]
         if rep:
@@ -611,14 +646,27 @@ def tolerance(per_pair: list[dict], pipelines: list[str], *, seed: int, n_boot: 
     return out
 
 
+def h2a_verdict(code: str, surf: str, light: str, tests: list[dict]) -> dict:
+    """Intersection-union over the primary tests (both axes, every level <= 4 deg, both metrics)."""
+    prim = [t for t in tests if t["primary"] and t["level_deg"] <= H2A_MAX_DEG]
+    present = {(t["axis"], t["level_deg"]) for t in prim}
+    missing = sorted(f"{a}{lv:g}" for a in ROT_AXES for lv in H2A_LEVELS_DEG if (a, lv) not in present)
+    failing = [f"{t['axis']}{t['level_deg']:g}:{t['metric']}" for t in prim if not t["equivalent"]]
+    return {"pipeline": code, "surface": surf, "lighting": light, "n_tests": len(prim),
+            "missing_levels": missing, "failing": failing,
+            "supported": bool(prim) and not missing and not failing,
+            "exploratory": surf not in CONFIRMATORY_SURFACES, "rule": DEFINITIONS["h2a"]}
+
+
 def replacement_check(code: str, surf: str, light: str, rep: list[dict], curves: dict) -> dict:
-    res = {"pipeline": code, "surface": surf, "lighting": light, "n_pairs": len(rep)}
+    res = {"pipeline": code, "surface": surf, "lighting": light, "n_pairs": len(rep), "exploratory": True,
+           "curves_from": {"surface": surf, "rotation": "rotation_synth pooled (yaw + pitch)"}}
     k = sum(p["n_out"] > 0 for p in rep)
     res.update(far_out=k / len(rep), far_out_wilson_ci95=wilson_ci(k, len(rep)))
-    if "translation" not in curves or "rotation_synth" not in curves:
+    if ("translation", None) not in curves or ("rotation_synth", "all") not in curves:
         return {**res, "band": None, "consistent": None,
                 "note": "needs both the translation and the rotation_synth curve of this surface / lighting"}
-    t_curve, r_curve = curves["translation"][0], curves["rotation_synth"][0]
+    t_curve, r_curve = curves[("translation", None)][0], curves[("rotation_synth", "all")][0]
     p0 = t_curve[0]["far_out"]
     lows, highs, extrap = [], [], 0
     for p in rep:
@@ -662,7 +710,7 @@ def main(argv=None) -> int:
                 "offset_deg", "roi_afd_px",
                 # v1.4 (K4), appended
                 "n_out", "n_covered", "time_ms", "schema", "offset_type", "surface", "lighting", "print_id",
-                "stage", "offset_t_norm_mm", "offset_R_norm_deg", "level_nominal", "level_measured"]
+                "stage", "offset_t_norm_mm", "offset_R_norm_deg", "level_nominal", "level_measured", "rotation_axis"]
         w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")
         w.writeheader()
         w.writerows(res["per_pair"])
@@ -681,8 +729,13 @@ def main(argv=None) -> int:
     tol = res["tolerance"]
     for t in tol["tau_t"]:
         if t["primary"]:
-            print(f"tau*_t {t['pipeline']} {t['surface']}/{t['lighting']}: "
-                  f"{'>= ' if t['censored'] else ''}{t['tau']} mm CI {t['ci95']} (binding {t['binding']})")
+            mark = {"right": "> ", "left": "< "}.get(t["censored"], "")
+            print(f"tau*_t {t['pipeline']} {t['surface']}/{t['lighting']}: {mark}{t['tau']} mm CI {t['ci95']} "
+                  f"(binding {t['binding']})")
+    for h in tol["h2a"]:
+        print(f"H2a {h['pipeline']} {h['surface']}/{h['lighting']}: supported={h['supported']} "
+              f"({h['n_tests']} tests, missing {h['missing_levels']}, failing {h['failing']})"
+              + (" [exploratory]" if h["exploratory"] else ""))
     if tol["skipped"]:
         print(f"tolerance: pairs skipped {tol['skipped']}")
     return 0

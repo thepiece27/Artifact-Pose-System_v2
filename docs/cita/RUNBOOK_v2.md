@@ -104,7 +104,7 @@ Gói `AIInputPackage` của test chỉ bàn giao **sau khi** mô hình AI đã �
 # 0) thử: ảo, rồi lệnh thật với phần cứng giả trên Pi
 python tools/experiments/run_replacement_trials.py --painting P101 --virtual --n-trials 2 --log-root /tmp/cita/logs
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
-    --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --dry-run --n-trials 1
+    --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --x-range-mm=<..> --z-range-mm=<..> --dry-run --n-trials 1
 # 1) thật: mỗi tranh 12 lượt, 2 người luân phiên (tool tự chạy `jog --at-mark` sau khi người vận hành xác nhận)
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
     --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --awb-from <$AWB trên Pi> \

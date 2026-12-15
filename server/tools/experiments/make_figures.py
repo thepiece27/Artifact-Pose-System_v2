@@ -18,8 +18,9 @@ matplotlib is NOT a server requirement.
   fit residual, eval ``gt_floor``) as a vertical line when present.
   CSV: ``F2_e1_et.csv`` (method, e_t_first_mm), ``F2_floor.csv``.
 * F3 (E3): FAR_out and candidate recall against the measured offset,
-  translation (mm) and rotation_synth (deg), one line per surface, for
-  ``--pipeline``; tau*_t (5 pp) marked. CSV: ``F3_tolerance.csv``, ``F3_tau.csv``.
+  translation (mm) and rotation_synth (deg; pooled yaw + pitch curve, the
+  per-axis curves are in the CSV), one line per surface, for ``--pipeline``;
+  tau*_t (5 pp) marked. CSV: ``F3_tolerance.csv``, ``F3_tau.csv``.
 * F4 (E2 replacement, K6): residual translation against residual rotation after
   steps a / b / c, from the eval's ``residuals`` list
   [{"trial", "step", "t_norm_mm", "R_norm_deg"}]; tau*_t of the glossy surface
@@ -38,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import add_log_args, log_tool_run  # noqa: E402
 
-F3_KEYS = ["pipeline", "offset_type", "surface", "lighting", "unit", "level_nominal", "level_measured", "n_pairs",
+F3_KEYS = ["pipeline", "offset_type", "axis", "surface", "lighting", "unit", "level_nominal", "level_measured", "n_pairs",
            "far_out", "far_out_lo", "far_out_hi", "candidate_recall", "fp_regions_per_image"]
 TAU_KEYS = ["pipeline", "surface", "lighting", "margin", "tau", "lo", "hi", "censored"]
 
@@ -146,6 +147,9 @@ def f2(d, plt, t, methods):
 
 def f3(d, plt, t, pipeline):
     rows = [r for r in read(d / "F3_tolerance.csv") if r["pipeline"] == pipeline]
+    # rotation panel: the pooled yaw + pitch curve (axis "all"; per-axis curves stay in the CSV)
+    if any(r.get("axis") == "all" for r in rows):
+        rows = [r for r in rows if r["offset_type"] != "rotation_synth" or r.get("axis") == "all"]
     taus = [r for r in read(d / "F3_tau.csv") if r["pipeline"] == pipeline and float(r["margin"]) == 0.05] \
         if (d / "F3_tau.csv").is_file() else []
     kinds = [k for k in ("translation", "rotation_synth") if any(r["offset_type"] == k for r in rows)]

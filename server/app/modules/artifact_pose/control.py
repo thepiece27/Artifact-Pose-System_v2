@@ -486,8 +486,9 @@ class TwoAxisController:
     frame); command u = (D^T D)^-1 D^T d [x_mm, z_mm] (x ``gain``), i.e.
     u = -(D^T D)^-1 D^T (dR c). The part of d outside span(D) (mostly camera Y)
     cannot be actuated: reported as ``uncontrollable_residual_mm``. No rotation
-    phase. A command leaving the travel range (cumulative from the start mark,
-    +-``control.travel``) stops the loop with ``out_of_range``."""
+    phase. A command leaving the travel range (cumulative from the start mark;
+    +-``control.travel``, or per-axis (min, max) from the mark measurements)
+    stops the loop with ``out_of_range``."""
 
     name = "two_axis"
     AXES2 = ("x_mm", "z_mm")
@@ -495,7 +496,9 @@ class TwoAxisController:
     def __init__(self, model: dict | None, *, travel_mm=(200.0, 200.0), gain: float = 1.0,
                  z_axis: str = "depth", model_error: str | None = None) -> None:
         self.model = model
-        self.travel = np.asarray(travel_mm, float)
+        t = np.asarray(travel_mm, float)
+        # (x, z) = symmetric +-travel; ((x_min, x_max), (z_min, z_max)) = range from the mark
+        self.lo, self.hi = (-np.abs(t), np.abs(t)) if t.ndim == 1 else (t[:, 0], t[:, 1])
         self.gain = float(gain)
         self.z_axis = z_axis
         self.model_error = model_error
@@ -534,9 +537,9 @@ class TwoAxisController:
         cmd = self.command(state.c_mm, state.theta_deg)
         u = self.gain * cmd["u_mm"]
         q_new = self.q + u
-        if np.any(np.abs(q_new) > self.travel):
+        if np.any(q_new < self.lo) or np.any(q_new > self.hi):
             self.events.append({"event": "out_of_range", "q_mm": self.q.tolist(), "u_mm": u.tolist(),
-                                "travel_mm": self.travel.tolist()})
+                                "travel_mm": np.column_stack([self.lo, self.hi]).tolist()})
             return Stop(False, "out_of_range")
         self.q = q_new
         return ActuatorCommand(dq=np.array([u[0], u[1], 0.0, 0.0]), kind="control", phase="translation",

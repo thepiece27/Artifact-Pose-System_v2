@@ -622,3 +622,27 @@ Quy ước chung:
 | R5-C2, R5-C3 | Sửa câu chữ "trên Pi"; số liệu lấy từ công cụ offline dùng cùng module | §1.7, §1.9, §6.1 |
 | R5-E1 | Lịch ba luồng + cổng; việc chụp không chờ code mới; khóa giao thức hai bước | §7.3, §7.4, §8 |
 | — | Tag mới: `cita-protocol-v2.1`, `cita-params-v2.1`, `cita-thresholds-v2.1`, `cita-capture-v1.4`, `cita-exp-v1.4` | §7, §8 |
+
+---
+
+## 13. Định nghĩa đã chốt (G3b, 16/12/2026)
+
+Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/experiments/eval_change.py`, `eval_replacement.py`, `app/modules/artifact_pose/control.py`, profile `C-2A`, `M4-T`/`M5-T`.
+
+1. **Khớp vùng (E3, một quy tắc cho mọi chỉ số):** vùng ứng viên **khớp** hộp GT ⇔ IoU ≥ 0,25 **hoặc** tâm ứng viên nằm trong hộp GT (§4 E3).
+   - "Ngoài hộp GT" = không khớp hộp nào → FAR_out, số vùng dương tính giả/ảnh.
+   - "Phủ" (recall vùng ứng viên) = hộp GT có ≥ 1 ứng viên khớp (không ghép 1–1).
+   - Không dùng chiều "tâm hộp GT nằm trong ứng viên".
+   - P/R/F1 vùng giữ ghép tham lam 1–1 theo cùng quy tắc khớp.
+2. **TOST cho H2a:** không gộp trục. Kiểm từng (bề mặt × trục yaw/pitch × mức 0,5/1/2/4°), cho FAR_out và recall ứng viên, so với lệch 0; biên ±5 điểm %; tương đương khi CI 90 % bootstrap (phân tầng bản in → cặp; cặp quay ghép với ảnh nguồn lệch 0) nằm trong (−5, +5) điểm %.
+   - H2a cho một bề mặt **chỉ được ủng hộ khi mọi mức ≤ 4°** của cả hai trục, cả hai chỉ số, đều đạt (intersection–union; thiếu mức nào cũng là không ủng hộ).
+   - Bản gộp yaw + pitch chỉ báo phụ. framed báo như thăm dò.
+3. **τ*_t:** điểm cắt **đầu tiên** của (FAR_out ≤ FAR_out,0 + biên **và** recall ứng viên ≥ recall_0 − biên), nội suy tuyến tính theo log(1 + d) giữa các mức đo; cặp lệch 0 có d = 0; mức = độ dịch đã ra lệnh, hoành độ = trung vị độ dịch đo được của mức.
+   - CI 95 % bằng bootstrap phân tầng print_id → cặp (cặp lấy lại trong từng ô bản in × mức).
+   - Kiểm duyệt: không cắt trong dải đo → "> d_max"; cắt trước mức nhỏ nhất → "< d_min".
+   - Biên chính 5 điểm %; phân tích độ nhạy với biên 2 và 10 điểm %.
+4. **Kiểm chéo `replacement` (thăm dò):** FAR_out quan sát (CI Wilson) so với dải dự đoán = trung bình theo cặp của [max(p_R, p_t), p_R + p_t − p_0] (kẹp về [0, 1]); p_R đọc từ đường quay bán tổng hợp (gộp yaw + pitch) của bề mặt glossy tại góc đo được của từng cặp, p_t từ đường tịnh tiến glossy tại độ dịch dư đo được, p_0 = FAR_out ở lệch 0.
+5. **Kiểm định χ² của khóa mềm (M4-T, M5-T):** bác khóa khi θᵀ(Σ_θ + σ_R² I)⁻¹θ > χ²₃(1 − α), α = 0,01; θ = log(R̂ R_refᵀ) của lời giải 6 bậc tự do. Báo trong G4 (dữ liệu tổng hợp): tỉ lệ bác nhầm trên vị trí chỉ tịnh tiến (mục tiêu ≈ α, ≤ 5 %) và tỉ lệ bác đúng trên khung quay K14 ≥ 0,5° (mục tiêu ≥ 80 %, §4 E1).
+6. **Bộ điều khiển 2 trục (K7a, E2 bước c):** d = ΔR·(−c) là độ dịch cần thiết trong hệ camera hiện tại; lệnh u = (DᵀD)⁻¹Dᵀ·d, D = [a_x a_z] từ `configs/rig/gt_odometry.yaml`.
+7. **Giá trị của E2:** `C-2A` dừng khi ‖c‖ ≤ 1,0 mm, tối đa 3 vòng (chốt; không thay bằng τ*_t). Dự trữ slider của bước (b) và hành trình của bộ điều khiển lấy từ số đo vạch (d₋, d₊) mà P cung cấp trước E2, truyền qua `--x-range-mm`/`--z-range-mm` (bắt buộc khi chạy trên rig; dự trữ = min(−MIN, MAX) mỗi trục); giá trị ghi vào `CHANGELOG_CITA.md`.
+

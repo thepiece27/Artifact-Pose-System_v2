@@ -162,9 +162,9 @@ def fake_e3_v14() -> dict:
                 "far_out": far_out, "roc_auc": auc, "precision": 0.8, "recall": 0.8, "f1": f1,
                 "recall_by_size": {"small": small, "medium": 0.9, "large": 1.0}, "class_macro_f1": mf1,
                 "has_classes": has_classes, "time_ms": _dist(t)}
-    def tau(pipe, surf, margin, value, ci=None, censored=False, binding="far_out", n_prints=2):
+    def tau(pipe, surf, margin, value, ci=None, censored=None, binding="far_out", n_prints=2):
         return {"pipeline": pipe, "surface": surf, "lighting": "L1", "margin": margin, "primary": margin == 0.05,
-                "tau": value, "ci95": ci, "censored": censored, "binding": None if censored else binding,
+                "tau": value, "ci95": ci, "censored": censored, "binding": None if censored == "right" else binding,
                 "n_prints": n_prints}
     return {"experiment": "E3", "summary": {  # deliberately NOT in table order
         "PN": p(0.15, [0.07, 0.29], 0.31, 0.844, 0.611, 0.4, None, False, 61.0),
@@ -178,11 +178,12 @@ def fake_e3_v14() -> dict:
         "PN": {"candidate_recall": 0.8, "candidates_per_image": 3.0}},
         "excluded": {"P3v": "YOLO-confirmed regions", "P4": "YOLO detections"}},
         "tolerance": {"tau_t": [
-            tau("PN", "glossy", 0.05, 4.1, [2.6, 6.0]), tau("PN", "glossy", 0.02, 3.0), tau("PN", "glossy", 0.1, 6.2),
+            tau("PN", "glossy", 0.05, 4.1, [2.6, 6.0]), tau("PN", "glossy", 0.02, 2.0, censored="left"),
+            tau("PN", "glossy", 0.1, 6.2),
             tau("P2", "glossy", 0.05, 7.12, [5.0, 9.8]), tau("P2", "glossy", 0.02, 5.5),
             tau("P2", "glossy", 0.1, 12.4, binding="candidate_recall"),
-            tau("P2", "matte", 0.05, 20.0, [14.2, 20.0], censored=True), tau("P2", "matte", 0.02, 14.2),
-            tau("P2", "matte", 0.1, 20.0, censored=True)]}}
+            tau("P2", "matte", 0.05, 20.0, [14.2, 20.0], censored="right"), tau("P2", "matte", 0.02, 14.2),
+            tau("P2", "matte", 0.1, 20.0, censored="right")]}}
 
 
 @pytest.mark.parametrize("lang", ["vi", "en"])
@@ -208,7 +209,8 @@ def test_e3_v14_columns_and_tolerance_table():
     head_t, rows_t = _table_rows(md, "E3 – ngưỡng chịu lệch")
     assert head_t[:4] == ["Pipeline", "Bề mặt", "Ánh sáng", "Số bản in"]
     assert [r[:2] for r in rows_t] == [["P2", "matte"], ["P2", "glossy"], ["PN", "glossy"]]
-    assert rows_t[0][4] == "≥ 20.00 [14.20, 20.00]" and rows_t[0][7] == NA          # censored
+    assert rows_t[0][4] == "> 20.00 [14.20, 20.00]" and rows_t[0][7] == NA          # "> d_max"
+    assert rows_t[2][5] == "< 2.00"                                                   # "< d_min"
     assert rows_t[1][4] == "7.12 [5.00, 9.80]" and rows_t[1][7] == "FAR_out"
     assert r"\label{tab:e3}" in tex and r"\label{tab:e3tol}" in tex and r"$\tau^*_t$" in tex
     # an eval without the v1.4 block keeps the v1.2 table

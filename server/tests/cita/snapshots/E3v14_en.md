@@ -8,10 +8,10 @@
 | P4 | 4.0 [1.0, 13.0] | 9.0 | 0.962 | 0.861 | 0.611 | — | — | 0.702 | 240 |
 | PN | 15.0 [7.0, 29.0] | 31.0 | 0.844 | 0.611 | 0.400 | 0.800 | 3.00 | — | 61 |
 
-**E3 – translation tolerance τ*_t (FAR_out ≤ FAR_out,0 + margin and candidate recall ≥ recall_0 − margin; stratified bootstrap CI print → pair; ≥ = still met at the largest level)**
+**E3 – translation tolerance τ*_t (FAR_out ≤ FAR_out,0 + margin and candidate recall ≥ recall_0 − margin; stratified bootstrap CI print → pair; > = no crossing in the measured range, < = crossing before the smallest level)**
 
 | Pipeline | Surface | Lighting | Prints | τ*_t (mm) [CI], margin 5 pp | Margin 2 pp | Margin 10 pp | Binding criterion |
 |---|---|---|---|---|---|---|---|
-| P2 | matte | L1 | 2 | ≥ 20.00 [14.20, 20.00] | 14.20 | ≥ 20.00 | — |
+| P2 | matte | L1 | 2 | > 20.00 [14.20, 20.00] | 14.20 | > 20.00 | — |
 | P2 | glossy | L1 | 2 | 7.12 [5.00, 9.80] | 5.50 | 12.40 | FAR_out |
-| PN | glossy | L1 | 2 | 4.10 [2.60, 6.00] | 3.00 | 6.20 | FAR_out |
+| PN | glossy | L1 | 2 | 4.10 [2.60, 6.00] | < 2.00 | 6.20 | FAR_out |

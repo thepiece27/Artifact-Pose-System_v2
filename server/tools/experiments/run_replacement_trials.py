@@ -4,7 +4,10 @@
     # real rig (Pi over SSH; servo always disabled)
     python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0> \
         --pi pi@raspberrypi.local --pi-embed /home/pi/artifact/embed --pi-python /home/pi/venv/bin/python \
-        --gt-odometry configs/rig/gt_odometry.yaml --operators A,B --n-trials 12 --run-id E2r_P101
+        --gt-odometry configs/rig/gt_odometry.yaml --x-range-mm=-60,60 --z-range-mm=-40,40 \
+        --operators A,B --n-trials 12 --run-id E2r_P101
+    # --x/z-range-mm = allowed travel from the start mark (mark measurements d-, d+): required on the rig;
+    # also the controller travel and the (b) reserve min(-MIN, MAX) per axis (PLAN_v2.1 §13)
     # same commands, fake hardware on the Pi:      ... --dry-run
     # no SSH at all (base translation + yaw model): ... --virtual
 
@@ -223,8 +226,34 @@ class PiBackend:
 
 
 # --------------------------------------------------------------------------- trial
+def parse_range(text: str | None, name: str) -> tuple[float, float] | None:
+    """``MIN,MAX`` slider range from the start mark (``MIN <= 0 <= MAX``), as capture_session takes it."""
+    if text is None:
+        return None
+    lo, hi = (float(v) for v in str(text).split(","))
+    if not lo <= 0.0 <= hi:
+        raise SystemExit(f"{name}={text}: must satisfy MIN <= 0 <= MAX (0 = start mark)")
+    return lo, hi
+
+
+def slider_limits(args) -> tuple[tuple, tuple]:
+    """(controller travel per axis, guidance reserve per axis), G3b: read from the mark measurements
+    d-, d+ given as --x-range-mm / --z-range-mm (required on the real rig). Reserve = what the slider
+    can still correct in either direction = min(-MIN, MAX); --reserve-* override it."""
+    ranges = [parse_range(args.x_range_mm, "--x-range-mm"), parse_range(args.z_range_mm, "--z-range-mm")]
+    if not args.virtual and None in ranges:
+        raise SystemExit("--x-range-mm and --z-range-mm are required on the rig: the allowed travel from the "
+                         "start mark (mark measurements d-, d+, CL4), e.g. --x-range-mm=-60,60")
+    virtual = [(-100.0, 100.0), (-100.0, 100.0)]
+    travel = tuple(r if r is not None else v for r, v in zip(ranges, virtual))
+    given = (args.reserve_x_mm, args.reserve_z_mm)
+    reserve = tuple(g if g is not None else min(-t[0], t[1]) if r is not None else 40.0
+                    for g, t, r in zip(given, travel, ranges))
+    return travel, reserve
+
+
 def axis_model(args, stereo) -> TwoAxisController:
-    prof_travel = (args.travel_x_mm, args.travel_z_mm)
+    prof_travel = args.travel
     if args.gt_odometry:
         return TwoAxisController(axes_from_gt_odometry(args.gt_odometry), travel_mm=prof_travel, gain=1.0)
     ctrl = TwoAxisController(None, travel_mm=prof_travel, gain=1.0, model_error="no --gt-odometry")
@@ -273,7 +302,7 @@ def run_trial(backend, offset: dict, args, log: TrialLogger, ctrl: TwoAxisContro
         st = _state(last, args.tol_t_mm)
         if st is None:
             break
-        g = guidance(st.c_mm, st.theta_deg, reserve_mm=(args.reserve_x_mm, args.reserve_z_mm))
+        g = guidance(st.c_mm, st.theta_deg, reserve_mm=args.reserve)
         if g["stop"]:
             break
         backend.follow(g["instructions"], "(b) " + "; ".join(s["text"] for s in g["instructions"]))
@@ -366,10 +395,9 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     p.add_argument("--frames", type=int, default=3)
     p.add_argument("--gt-odometry", default=None, help="K7a axis model (else: golden stereo pair)")
     p.add_argument("--tol-t-mm", type=float, default=1.0, help="(c) stops when ||c|| (M5) <= this")
-    p.add_argument("--reserve-x-mm", type=float, default=40.0)
-    p.add_argument("--reserve-z-mm", type=float, default=40.0)
-    p.add_argument("--travel-x-mm", type=float, default=100.0, help="slider travel used by the controller (+-)")
-    p.add_argument("--travel-z-mm", type=float, default=100.0)
+    p.add_argument("--reserve-x-mm", type=float, default=None,
+                   help="override of the (b) stop reserve; default min(-MIN, MAX) of --x-range-mm (virtual: 40)")
+    p.add_argument("--reserve-z-mm", type=float, default=None)
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--virtual", action="store_true", help="base translation + yaw model, no SSH")
     mode.add_argument("--dry-run", action="store_true", help="Pi commands with --dry-run (fake hardware)")
@@ -378,8 +406,10 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     p.add_argument("--pi-python", default="python3")
     p.add_argument("--pi-out", default="data/sessions", help="capture_session --out on the Pi (relative to embed)")
     p.add_argument("--awb-from", default=None, help="awb_gains.json on the Pi")
-    p.add_argument("--x-range-mm", default=None, help="MIN,MAX passed to capture_session (write --x-range-mm=-60,60)")
-    p.add_argument("--z-range-mm", default=None, help="MIN,MAX passed to capture_session (write --z-range-mm=-40,40)")
+    p.add_argument("--x-range-mm", default=None,
+                   help="MIN,MAX from the start mark (mark measurements d-, d+; write --x-range-mm=-60,60): "
+                        "passed to capture_session, controller travel and (b) reserve; required on the rig")
+    p.add_argument("--z-range-mm", default=None, help="MIN,MAX from the start mark, as --x-range-mm")
     p.add_argument("--sessions-out", default=str(SERVER / "data" / "sessions"))
     p.add_argument("--pairs-out", default=None, help="write the replacement pairs for E3 here")
     p.add_argument("--change-gt", default=None, help="cita.change_gt.v1 of the print (copied to every pair)")
@@ -388,6 +418,7 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     args.run_id = args.run_id or f"E2r_{args.painting}_{time.strftime('%Y%m%dT%H%M%S')}"
     if not args.virtual and not args.pi:
         p.error("--pi is required (or --virtual)")
+    args.travel, args.reserve = slider_limits(args)
     operators = [o.strip() for o in args.operators.split(",") if o.strip()]
     plan = initial_offsets(args.seed, args.n_trials, operators)
     if args.virtual:
@@ -408,7 +439,8 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     log.log(arm="plan", input={"painting": args.painting, "backend": backend.name, "argv": sys.argv[1:]},
             output={"offsets": plan, "axis_model": None if ctrl.model is None else
                     {"source": ctrl.model["source"], "sha256": ctrl.model.get("sha256"), "D": ctrl.D.tolist()},
-                    "rule": {"tol_t_mm": args.tol_t_mm, "reserve_mm": [args.reserve_x_mm, args.reserve_z_mm],
+                    "rule": {"tol_t_mm": args.tol_t_mm, "reserve_mm": list(args.reserve),
+                             "travel_mm": [list(t) for t in args.travel],
                              "max_rounds": MAX_ROUNDS}}, record_type="plan")
     at = backend.at_mark()
     if at.get("returncode"):
