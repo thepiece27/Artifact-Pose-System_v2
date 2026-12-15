@@ -228,6 +228,9 @@ class AppConfig:
     max_servo_delta_deg: float = field(
         default_factory=lambda: max(1.0, _env_float("MAX_SERVO_DELTA_DEG", 45.0))
     )
+    # D1: SERVO_ENABLED=0 when the pan-tilt is locked mechanically (no PWM is
+    # ever sent, the PCA9685 may be removed). Default 1 = old behaviour.
+    servo_enabled: bool = field(default_factory=lambda: _env_bool("SERVO_ENABLED", True))
     command_queue_size: int = field(
         default_factory=lambda: max(1, _env_int("COMMAND_QUEUE_SIZE", 32))
     )
@@ -252,12 +255,17 @@ class MainApp:
         )
         self._resolve_device_id()
 
-        self.hardware = HardwareController()
-        print(
-            "[APP] Servo home dang dung: "
-            f"Pan/Yaw={self.hardware.HOME_YAW}°  "
-            f"Tilt/Pitch={self.hardware.HOME_PITCH}°"
-        )
+        # Every servo command of the app goes through HardwareController,
+        # which ignores them when servo_enabled is False.
+        self.hardware = HardwareController(servo_enabled=config.servo_enabled)
+        if config.servo_enabled:
+            print(
+                "[APP] Servo home dang dung: "
+                f"Pan/Yaw={self.hardware.HOME_YAW}°  "
+                f"Tilt/Pitch={self.hardware.HOME_PITCH}°"
+            )
+        else:
+            print("[APP] SERVO_ENABLED=0: servo disabled, chi dieu khien slider X/Z")
         self.camera = CameraManager(output_dir=config.image_dir)
         self._processed_task_ids = ExpiringTaskIdStore(
             ttl_sec=self.config.task_id_ttl_sec,

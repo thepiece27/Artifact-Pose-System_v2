@@ -8,7 +8,7 @@ import types
 
 import pytest
 
-from test_c0_char_pi import PAN, TILT, X_DIR, X_PUL, RecordingGPIO, RecordingKit, motion  # noqa: F401
+from test_c0_char_pi import RecordingGPIO, RecordingKit, drain, motion, pi_app  # noqa: F401  (pi_app = fixture)
 
 from adapters.hardware_controller import HardwareController  # noqa: E402  (path set by test_c0_char_pi)
 
@@ -88,3 +88,42 @@ def test_sliders_and_reset_unchanged_without_servo():
     assert motion(log) == [["x", 1, 3], ["z", -1, 2], ["x", -1, 3], ["z", 1, 2]]
     assert sleeps == [0.0005] * 20
     assert (hw.current_x_steps, hw.current_z_steps) == (0, 0)
+
+
+# ---------------------------------------------------------------------------
+# H3 - runtime/main_app
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("value,expected", [(None, True), ("1", True), ("true", True), ("0", False), ("no", False)])
+def test_app_config_servo_enabled_from_env(pi_app, monkeypatch, value, expected):
+    from runtime import main_app
+    if value is None:
+        monkeypatch.delenv("SERVO_ENABLED", raising=False)
+    else:
+        monkeypatch.setenv("SERVO_ENABLED", value)
+    assert main_app.AppConfig().servo_enabled is expected
+
+
+def test_main_app_without_servo_sends_no_servo_command(pi_app):
+    import dataclasses
+    from runtime import main_app
+    app, rec = pi_app
+    drain(rec)
+    off = main_app.MainApp(dataclasses.replace(app.config, servo_enabled=False))
+    try:
+        assert off.hardware.servo_enabled is False
+        assert drain(rec)["servo"] == []                    # no homing at start-up
+        for cmd in ({"action": "pan_tilt", "direction": "left", "angle": 5},
+                    {"action": "capture", "artifact_id": "art"},
+                    {"action": "move", "yaw_delta": 1.0, "pitch_delta": -0.5, "alignment_phase": "rotation"},
+                    {"action": "move", "x_steps": 800, "yaw_delta": 1.0}):
+            assert off.execute_command(cmd)["status"] == "ok"
+            assert drain(rec)["servo"] == [], cmd
+        assert off.execute_command({"action": "reset"})["status"] == "ok"
+        d = drain(rec)
+        assert d["servo"] == [] and d["x"] == [["x", -1, 800]]   # reset = slider back only
+        assert (off.hardware.current_yaw, off.hardware.current_pitch) == (110.0, 35.0)
+    finally:
+        stop = getattr(off, "_command_worker_stop", None)
+        if stop is not None:
+            stop.set()
