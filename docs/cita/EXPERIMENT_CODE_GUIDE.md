@@ -399,3 +399,122 @@ python tools/experiments/run_reloc_trials.py --virtual --n-perturb 5 --log-root 
 
 * Chỉ sửa lỗi. Mỗi lần sửa thì tăng tag `cita-exp-v1.N` và ghi vào [CHANGELOG_CITA.md](CHANGELOG_CITA.md).
 * Vì E1/E3 đánh giá offline, sau khi sửa chỉ cần chạy lại replay và eval trên ảnh đã chụp. Log mới mang commit mới, log cũ vẫn giữ nguyên.
+
+## 7. Đợt v1.4 – lệnh mới (CODE_PLAN_v1.4; thứ tự chạy theo [RUNBOOK_v2.md](RUNBOOK_v2.md))
+
+Mọi tính năng mới nằm sau cờ hoặc profile; không truyền cờ = hành vi v1.2.
+
+### 7.1 Chụp trên Pi (K1, K15) – luôn kèm `--servo-disabled`
+
+```bash
+cd embed
+# đầu mỗi phiên, sau khi NHÌN THẤY bàn trượt đúng vạch (và sau mỗi lần tắt nguồn / đẩy bàn trượt bằng tay):
+python tools/capture_session.py --exp E2 --servo-disabled --operator R --i-know-hardware-moves jog --at-mark
+# dời slider tương đối (không chụp); vị trí so với vạch cộng dồn trong <out>/jog_log.jsonl
+python tools/capture_session.py --exp E2 --servo-disabled --x-range-mm=-60,60 --z-range-mm=-40,40 \
+    --operator R --i-know-hardware-moves jog --x 5 --z -2.5
+# chụp k khung tại chỗ, không di chuyển (E2): hiện lời nhắc, chờ Enter (hoặc --yes khi chạy qua SSH)
+python tools/capture_session.py --exp E2 --servo-disabled --awb-from $AWB --operator R --i-know-hardware-moves \
+    manual --label t03_a0 --frames 3 --prompt "đặt lại rig theo vạch"
+# lưới E1 / E0.6 với servo tắt: --pan/--tilt mặc định 0, tự về vạch cuối phiên
+python tools/capture_session.py --exp E0.6 --servo-disabled --x-range-mm=-40,140 --awb-from $AWB \
+    --i-know-hardware-moves grid --x -40,-20,0,20,40 --z 0 --with-stereo
+```
+
+* `--servo-disabled`: không gửi gì tới servo (không cần PCA9685). `--pan`/`--tilt` ≠ 0 hoặc `settle/repeat --axis pan|tilt` → mã thoát 6.
+* `--x-range-mm MIN,MAX` / `--z-range-mm MIN,MAX`: hành trình cho phép so với vạch (`MIN ≤ 0 ≤ MAX`; viết `--x-range-mm=-60,60` khi giá trị đầu âm). Cả đường đi (overshoot bù rơ, baseline stereo) được kiểm trước; vi phạm → mã 6, không động cơ nào chạy.
+* `--operator` ghi vào manifest và `jog_log.jsonl`. Manifest chỉ **thêm** `servo_enabled`, `travel_range_mm`, `operator`.
+* Mỗi lần `jog` in vị trí hiện tại so với vạch (X, Z) trước và sau khi chạy.
+* So cài đặt camera của hai phiên (vd. v1.2 và v1.4, cùng lệnh `burst --n 2`): `python tools/compare_manifests.py <phiên_A> <phiên_B>`.
+* **Cảnh báo:** rig không có công tắc hành trình. Lệnh `stereo` của app (`main_app.py`) có thể đâm đầu ray nếu bàn trượt không ở vạch.
+
+### 7.2 GT-A từ E0.6 (K13)
+
+```bash
+cd server
+python tools/experiments/fit_gt_odometry.py --session data/sessions/E0.6/<lưới X> data/sessions/E0.6/<lưới Z> \
+    --out configs/rig/gt_odometry.yaml --n-boot 500
+```
+
+* Huber lặp, CI bootstrap; ghi `a_x`, `a_z`, tỉ lệ, góc giữa hai trục, phần dư (cả phần dư không tính ngoại lai) và danh sách khung ngoại lai.
+* File bị **từ chối** ở mọi công cụ dùng nó nếu được ước lượng từ phiên thuộc tập đánh giá (mã 2).
+
+### 7.3 E1 (K2, K13)
+
+```bash
+python tools/experiments/replay_pose.py --session data/sessions/E1/<id> --methods M1,M2,M3,M4,M5,M4-T,M4-T-hard,M5-T \
+    --noise-model configs/noise_model.yaml --run-id E1_<id>
+python tools/experiments/eval_pose.py --logs "logs/experiments/E1/*.jsonl" --out results/E1/eval \
+    --gt both --gt-odometry configs/rig/gt_odometry.yaml
+python tools/experiments/make_tables.py --eval results/E1/eval.json --out results/tables/E1
+```
+
+* `M4-T` / `M5-T`: khóa hướng mềm về golden (σ_R = 0,05°), kiểm định χ²₃; `M4-T-hard`: ablation khóa cứng. Khóa bị bác → rơi về M4/M5 (ghi trong log).
+* Họ so sánh mặc định: chính `M4-M3, M4-M1, M4-T-M4, M4-M2`; phụ `M5-M4, M4-M4-jitter, M2-full-M2, M4-T-hard-M4-T, M5-T-M5` (Holm trong từng họ; bảng E1c, E1d).
+* `--gt board|odometry|both`: GT-B (bảng), GT-A (số bước, chỉ vị trí chỉ tịnh tiến), hoặc cả hai (`<out>_units_odometry.csv`, `gt_floor`).
+
+### 7.4 E3 (K3, K14, K5, K4)
+
+```bash
+# cặp quay bán tổng hợp từ mọi cặp lệch 0 (H2a), ghi "bán tổng hợp" -- chạy TRƯỚC lệnh đo
+python tools/experiments/make_rotation_pairs.py pairs --pairs data/E3/test_P101 --angles 0.5,1,2,4 --axes yaw,pitch
+# đo offset từng cặp (cả cặp quay: góc chính xác từ khối synthetic) -> pairs.json cita.pairs.v2 (bản cũ ở pairs.json.bak)
+python tools/experiments/measure_pair_offsets.py --pairs data/E3/test_P101 --gt-odometry configs/rig/gt_odometry.yaml \
+    --surface glossy --lighting L1 --print-id P101
+# ngưỡng trên val (mỗi pipeline một file), replay, đánh giá
+python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val --pipeline P2 --out configs/thresholds_P2.yaml
+python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val --pipeline PN --out configs/thresholds_PN.yaml
+python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val --pipeline PN+ --out configs/thresholds_PN+.yaml
+# mỗi pipeline lấy file có trường pipeline trùng tên (P3 dùng file của P2); P0 giữ ngưỡng Otsu của profile
+python tools/experiments/replay_change.py --pairs data/E3/test_* --pipelines P0,P2,PN,PN+ \
+    --thresholds configs/thresholds_P2.yaml configs/thresholds_PN.yaml configs/thresholds_PN+.yaml --run-id E3_test
+python tools/experiments/eval_change.py --logs logs/experiments/E3/E3_test.jsonl --pairs data/E3/test_* --out results/E3/eval
+python tools/experiments/make_tables.py --eval results/E3/eval.json --out results/tables/E3
+```
+
+* `PN` = Nishidate et al. 2023, **cài lại của nhóm** (Lab + CLAHE, ECC khởi tạo đơn vị, ngưỡng |ΔL|); `PN+` = ablation ECC khởi tạo từ SIFT-RANSAC.
+* `eval_change` (v1.4, chỉ thêm): `summary` có FAR + CI Wilson, FAR_out, vùng dương tính giả/ảnh, `image_score` + CI theo bản in, thời gian; khối `ai_input_quality` (recall ứng viên, ứng viên/ảnh; không tính cho P3v/P4); khối `tolerance` (đường chịu lệch theo offset **đo được**, τ*_t với biên 5/2/10 điểm %, TOST H2a, độ dốc H2b, kiểm chéo `replacement`) — chỉ với cặp `cita.pairs.v2` đã đo (cặp thêm sau lần đo, vd. cặp quay sinh sau, bị bỏ với lý do `no measured offset` trong `tolerance.skipped`: chạy lại `measure_pair_offsets`).
+* `make_tables`: eval v1.4 → bảng E3 theo T3 + bảng E3-tol; eval cũ giữ bảng v1.2.
+
+### 7.5 Hình (K4)
+
+```bash
+python tools/experiments/make_figures.py --e1 results/E1/eval.json --e1-gt odometry --e3 results/E3/eval.json \
+    --e2r results/E2/eval_replacement.json --out results/figures [--pipeline P2] [--lang vi]
+```
+
+Luôn ghi CSV (F2, F3, F4) + `plot_figures.py` độc lập; có matplotlib thì vẽ luôn (PDF + PNG), không có thì chạy `python results/figures/plot_figures.py results/figures` trên máy có matplotlib. matplotlib **không** nằm trong requirements của server.
+
+### 7.6 E2 đặt lại thiết bị (K6, K7a) – chạy trên laptop, không qua server/MQTT/DB
+
+```bash
+# thử trước: mô hình đế dịch + xoay, không SSH
+python tools/experiments/run_replacement_trials.py --painting P101 --virtual --n-trials 4 --log-root /tmp/cita/logs
+# lệnh thật trên Pi nhưng phần cứng giả (capture_session --dry-run)
+python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
+    --pi pi@<pi> --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --dry-run --n-trials 1
+# thật
+python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
+    --pi pi@<pi> --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --awb-from <awb trên Pi> \
+    --gt-odometry configs/rig/gt_odometry.yaml --noise-model configs/noise_model.yaml \
+    --x-range-mm=-60,60 --z-range-mm=-40,40 --operators A,B --n-trials 12 --seed 2027 \
+    --pairs-out data/E3/replacement_P101 --change-gt <cita.change_gt.v1 của P101> --run-id E2r_P101
+python tools/experiments/eval_replacement.py --logs "logs/experiments/E2r/*.jsonl" --e3-eval results/E3/eval.json \
+    --out results/E2/eval_replacement
+# hướng dẫn đặt đế bằng tay cho một lần chụp
+python tools/experiments/guide_placement.py --golden data/sessions/E3/<golden S0> --current data/sessions/E2/<phiên> \
+    --noise-model configs/noise_model.yaml --out guide.json
+```
+
+* Mỗi lượt: (a) đặt theo vạch → chụp 3 khung → GT-B; (b) hướng dẫn `guide_placement` (M5), ≤ 3 vòng; (c) bộ điều khiển 2 trục (`C-2A`, trục từ `gt_odometry.yaml`, dự phòng: cặp stereo golden) → `jog` → chụp, ≤ 3 vòng; cuối lượt slider tự `jog` về vạch.
+* Log `E2r`: một bản ghi mỗi lần chụp (arm `a`/`b`/`c`, vòng k) + một bản ghi `trial`; `--pairs-out` sinh cặp `replacement` cho E3.
+* `eval_replacement`: lệch còn lại sau a/b/c, tỉ lệ trong τ*_t (Wilson), McNemar chính xác + Wilcoxon (a vs c, b vs c; Holm trong họ), H4, `residuals` cho F4.
+
+### 7.7 Đóng băng (K11) – xem [FREEZE_PROTOCOL.md](FREEZE_PROTOCOL.md)
+
+```bash
+python tools/experiments/freeze_data.py --root data/sessions --out data/DATA_MANIFEST.json
+python tools/experiments/freeze_data.py --root data/sessions --verify data/DATA_MANIFEST.json
+python tools/experiments/freeze_results.py --results results --out results/RESULTS_MANIFEST.json --data-manifest data/DATA_MANIFEST.json
+python tools/experiments/freeze_results.py --results results --verify results/RESULTS_MANIFEST.json
+```

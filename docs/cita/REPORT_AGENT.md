@@ -276,3 +276,77 @@ Test bị bỏ qua là test parity với g2o, vì không build được module n
 3. Chạy E0.4: đo rơ và vùng chết của servo, rồi chốt τ_t, τ_R trong các file `C-*` (thay giá trị giữ chỗ 10 mm) trước E2. Lưu ý giới hạn τ_R ở §10.3.
 4. E2: mỗi điều kiện lắp (`aligned`, `yawed25`) khởi tạo golden riêng.
 5. Trước mỗi phiên trên rig: theo EXPERIMENT_CODE_GUIDE §0.6 (khoảng trống X, `--return-home`, thẻ nhớ, chạy `awb` khi đổi đèn).
+
+## 11. Đợt v1.4 (`cita-capture-v1.4`, `cita-exp-v1.4`)
+
+* Làm theo `CODE_PLAN_v1.4.md` và `agent/PROMPT_SUA_CODE_v1.4.md`, trên nhánh `cita/v1.4-dev` (tạo từ `cita/research-v2` tại `56456c9`). Thứ tự: C0 → G0 → C1 → G1 → C2a → G2a → C3a → G3a (phần code) → C2b → G2b → C3b → G3b.
+* **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào của v2.1.
+* Không push, không tạo tag. `cita-capture-v1.4` chờ P báo "G3a: Pi đạt A–G" (commit ứng viên `f9563eb`).
+
+### 11.1 Đã làm
+
+| Mục | Commit | Nội dung |
+|---|---|---|
+| C0 | `1c81f0f`, `be5bfaa`, `9c11b67` | Test đặc tả hóa H1–H6 (Pi: chuỗi lệnh servo/GPIO ghi lại bằng fake, snapshot JSON; server: hash 18 profile, payload; solver/covariance so với bản sao đóng băng C0). Không được sửa |
+| C1 | `3e4240e`, `a3b2ad4`, `74f70ea` | S3 `embed/requirements-pi.txt`; S4 `server/configs/rig/`; S5 README gốc. S1 không cần sửa; S2 chờ "xác nhận S2" |
+| C2a | `a65a5f6`, `4430491`, `3ad60db`, `65aca69` | Cô lập 2 file test khỏi `.env` thiết bị; H1 cờ servo trong `HardwareController`; H2 hành trình theo trục, `_capture_frames`; H3 `SERVO_ENABLED` |
+| C3a | `4712506`, `dbce0a6`, `2892c94`, `480477a`, `f9563eb` | K1 (số bước âm → `ValueError`; app không servo: bỏ quay, ACK `servo_enabled=false`; `--servo-disabled`, `--x/z-range-mm`, mã 6); K15 (`manual`, `jog`, `jog_log.jsonl`, `--at-mark`); `compare_manifests.py` |
+| C2b | `54fff13`, `0515a9d`, `76de050` | H4 section `rig`/`orientation_lock` (hash cũ giữ nguyên); H5 `active_axes`; H6 khóa hướng trong solver/covariance (đường mặc định trùng bit với C0) |
+| K13 | `debfc62` | `fit_gt_odometry.py` (Huber lặp, bootstrap) → `configs/rig/gt_odometry.yaml`; `eval_pose --gt board|odometry|both`, `gt_floor`, từ chối file "rò" |
+| K3 | `3ad96fa` | `measure_pair_offsets.py` → `cita.pairs.v2` (offset đo được, `gt_source`, bề mặt, đèn, bản in) |
+| K14 | `44d120f` | `make_rotation_pairs.py`: quay thuần tâm camera bán tổng hợp (cặp E3, phiên E1) |
+| K2 | `161a71d`, `6544179`, `c537f4b` | Đạo hàm θ chính xác gần golden (covariance); M4-T/M5-T (+ M4-T-hard) với χ²₃; họ so sánh chính/phụ; test 3 danh sách phương thức khớp nhau |
+| K5 | `39008a4` | PN (Nishidate 2023, cài lại của nhóm), PN+ (ECC từ SIFT-RANSAC) |
+| K4 | `ec81f8d` | `eval_change`: FAR Wilson, FAR_out, vùng DT giả/ảnh, `image_score` + CI bản in, khối `ai_input_quality`, khối `tolerance` (đường chịu lệch, τ*_t, TOST H2a, độ dốc H2b, kiểm chéo `replacement`); bảng E3 (T3) + E3-tol; `make_figures.py` |
+| K11 | `0e50805` | `freeze_data.py`, `freeze_results.py` (+ `--verify`) |
+| K7a | `8934a2f` | `TwoAxisController`, profile `C-2A`; chế độ servo tắt phía server (lệnh không quay, không pha quay, luật dừng bỏ θ) |
+| K6 | `1887192` | `guide_placement.py`, `run_replacement_trials.py` (`--virtual`, `--dry-run`, SSH), `eval_replacement.py` |
+| K12 | (commit tài liệu) | `RUNBOOK_v2.md`, `FREEZE_PROTOCOL.md`, `FRAMES_AND_UNITS` §5.1–5.2, `EXPERIMENT_CODE_GUIDE` §7, CHANGELOG, mục này; PLAN_v2.1 §7.1 |
+
+### 11.2 Quyết định của P tại các cổng (đã làm theo)
+
+1. G0: snapshot C0 theo luật "giá trị/kiểu đã ghi giữ nguyên, dict được thêm khóa, list phải khớp"; H6 so với bản sao đóng băng trên cùng máy. Test không phụ thuộc `embed/device_agent/.env`.
+2. G1: `noise_model*.yaml` **vẫn ở `server/configs/`**; `configs/rig/` chỉ chứa `gt_odometry.yaml`. Số bước âm: `ValueError` ở K1; `jog` dùng trị tuyệt đối + chiều như `Rig._slider`.
+3. G2a: giữ nhánh `servo_enabled=False` ở tầng phần cứng; manifest chỉ **thêm** trường.
+4. G3a: `jog_log` + `--at-mark`; mã thoát 6. Không sửa `embed/` cho tới khi Pi thử xong.
+5. G2b: chỉ sửa đạo hàm θ trong `covariance.py` (log map scipy), không đổi `motion.rotvec`/`_pose_vec`; test C0 H6 qua không sửa; test ngoài vùng |θ| < 1e-4 rad trùng bản cũ (rtol 1e-12).
+
+### 11.3 Sai khác so với đặc tả
+
+1. **S4 (CODE_PLAN §3):** đặc tả đặt cả `noise_model.yaml` vào `server/configs/rig/`; theo quyết định G1, `noise_model*.yaml` vẫn ở `server/configs/` (profile M4, M4-jitter, proposed trỏ tới đó; `profile_hash` không được đổi). PLAN_v2.1 §7.1 đã sửa thành `configs/rig/gt_odometry.yaml`.
+2. **K7a, công thức lệnh:** CODE_PLAN ghi `u = −(DᵀD)⁻¹Dᵀ·d` với `d = ΔR·(−c)`; hai dấu trừ triệt nhau và đẩy slider sai chiều. Đã cài `u = (DᵀD)⁻¹Dᵀ·d` (= `−(DᵀD)⁻¹Dᵀ·ΔR·c`); test kiểm công thức và hội tụ.
+3. **K2, kiểm định χ² của khóa mềm:** dùng Mahalanobis `θᵀ(Σ_θ + σ_R² I)⁻¹θ` thay cho `‖θ‖/σ_R` của đặc tả; công thức của đặc tả bác sai 3/11 vị trí chỉ tịnh tiến trong phép thử tổng hợp.
+4. **K2, họ so sánh mặc định của `eval_pose`:** đổi theo PLAN_v2.1 §4 E1; một assert trong `test_eval_pose_r5.py` (không phải C0) được cập nhật theo.
+5. **K4, các định nghĩa đặc tả chưa nói rõ** (agent chọn, cần P chốt trong `cita-protocol-v2.1`): vùng "ngoài hộp GT" = IoU < 0,25 và tâm không nằm trong hộp nào (không ghép 1–1); "phủ" của recall ứng viên = IoU ≥ 0,25 hoặc tâm của hộp này nằm trong hộp kia; τ*_t = điểm cắt **đầu tiên**, nội suy tuyến tính theo `log(1 + d)`; cặp `none` có d = 0; TOST theo CI 90 % bootstrap phân tầng (bản in → cặp), cặp quay ghép với cặp nguồn; dải dự đoán của kiểm chéo `replacement` = `[max(p_R, p_t), p_R + p_t − p_0]`.
+6. **Test không phải C0 được sửa theo thay đổi có chủ đích:** `test_pair_offsets` (bỏ `time_ms` trước khi so hai summary), `test_profiles_v14` (C-2A là profile có rig riêng; dict rig có thêm 2 trường K7a).
+
+### 11.4 Phát hiện và nợ kỹ thuật (cần nhóm biết)
+
+1. `cv2.Rodrigues` (ma trận → vector) trả 0 dưới ~1e-5 rad: mọi code mới dùng log map của scipy; `motion.rotvec`/`_pose_vec` (đường cũ) giữ nguyên theo G2b.
+2. `pose_covariance` hạng 5 khi phép quay đúng 180° (có từ trước; không gặp trong dữ liệu thật).
+3. GT bảng trên ảnh **tổng hợp** chỉ chính xác ~1,7 mm @960 px (~0,7 mm @1920 px): giới hạn độ phân giải, không phải lỗi code; test tổng hợp chỉ kiểm đường ống (khung, dấu, đơn vị).
+4. PN (ECC từ đơn vị) hội tụ tới ~30 mm + 3° trên dữ liệu tổng hợp, hỏng ở 80 mm + [2, 8, 0]° và lăn 15°; PN+ căn được.
+5. Nợ giữ nguyên (theo G1): `capture_stereo_pair` của app không giới hạn hành trình (RUNBOOK §0 luật 4); `_bounded_steps` kẹp lặng lẽ; ACK pha tịnh tiến của `main_app` báo `yaw_delta_applied ≠ 0` (có từ trước, đã ghim bằng test); làm tròn kiểu ngân hàng khi đổi góc servo.
+6. Nhỏ: `jog` vẫn đòi `--exp`; nhánh ablation tắt Huber chưa có trong registry; danh sách phương thức lặp ở 3 nơi (đã có test khớp nhau).
+7. `guide_placement` cho xoay đế **trước** (một mình) khi |yaw| ≥ 0,5°, vì xoay đế quanh tâm của nó làm dời camera; dịch được đo lại ở vòng sau. Bước (b) dừng ngay khi |yaw| < 0,5° và |X|, |Z| nằm trong dự trữ slider (mặc định 40 mm, giữ chỗ).
+
+### 11.5 Việc nhóm cần làm tiếp
+
+1. Thử Pi theo danh sách A–G của báo cáo G3a; báo "G3a: Pi đạt A–G" → agent tạo tag `cita-capture-v1.4` đúng trên commit đã thử, rồi thêm commit nhỏ in vị trí `jog` trước mọi thông báo lỗi (R thử lại bước F).
+2. S2: đổi khóa + sao lưu `.env`, rồi viết "xác nhận S2".
+3. E0: `fit_gt_odometry` → `configs/rig/gt_odometry.yaml`; ghi trục Z thật vào `FRAMES_AND_UNITS` §5.1.
+4. Chốt các định nghĩa ở §11.3 mục 5 và giá trị giữ chỗ (`C-2A`: `tol_translation_mm` = τ*_t glossy, `travel`; dự trữ slider của `guide_placement`) trước tag `cita-protocol-v2.1` / `cita-params-v2.1`.
+
+### 11.6 Kết quả test tại G3b (code ở `1887192`; sau đó chỉ có commit tài liệu K12)
+
+| Bước | Kết quả |
+|---|---|
+| `pytest -q` Windows (Python 3.11, `.venv`) | 438 passed, 2 skipped |
+| `pytest -q` Linux (WSL Ubuntu 22.04, Python 3.11.18) | 438 passed, 2 skipped |
+| `pytest -q` với mọi biến môi trường mà code Pi đọc đặt giá trị KHÁC mặc định (giả lập `.env` thiết bị bất kỳ; không đọc `.env` thật) | 438 passed, 2 skipped |
+| `compileall -q app tools/experiments` | sạch |
+| Smoke offline trên dữ liệu tổng hợp: E1 (`replay_pose` M1, M3, M4, M5, M4-T, M4-T-hard, M5-T → `eval_pose` → `make_tables`), E3 (`make_rotation_pairs` → `measure_pair_offsets` → `calibrate_thresholds` P2/PN/PN+ → `replay_change` P0/P2/PN/PN+ → `eval_change` → `make_tables`), E2 ảo (`run_replacement_trials --virtual` → `eval_replacement`), `make_figures` F2–F4, `freeze_data`/`freeze_results` + `--verify` | chạy hết |
+| Test đặc tả hóa C0 | không sửa (không có diff từ `9c11b67`), xanh |
+| `embed/` từ commit ứng viên Pi `f9563eb` | không đổi |
+
+2 test bị bỏ qua: parity g2o (không build được module native) và test vẽ hình khi có matplotlib (`.venv` không có matplotlib; script vẽ đã chạy thử bằng Python hệ thống có matplotlib, hình đã xem).

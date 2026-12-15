@@ -13,16 +13,25 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
-## Đợt v1.4 (đang làm; tag `cita-capture-v1.4` sau G3a, `cita-exp-v1.4` sau G4)
+## Đợt v1.4 (nhánh `cita/v1.4-dev`; tag `cita-capture-v1.4` sau G3a, `cita-exp-v1.4` sau G4)
 
-Chỉ ghi các thay đổi hành vi **không** nằm sau cờ hoặc profile. Commit và phần còn lại được bổ sung ở K12.
+### Tag
 
-| Mục | Nội dung | Ảnh hưởng tới dữ liệu | File |
-|---|---|---|---|
-| K1 | `HardwareController.move_slider_x/z` (và bản `_with_delay`) báo `ValueError` khi số bước < 0, trước mọi xung GPIO. Trước v1.4: không phát xung nhưng vẫn cộng số âm vào odometry | Không đường gọi nào hiện có truyền số bước âm (phân tích trong báo cáo G1). Dữ liệu chụp bằng v1.2 không bị ảnh hưởng | `embed/device_agent/adapters/hardware_controller.py` |
-| K2 | `pose_covariance`: phần đạo hàm theo θ dùng log map của scipy khi \|θ\| < 1e-4 rad (so với golden). Trước v1.4: `motion.rotvec` (`cv2.Rodrigues`) trả về 0 dưới ~1e-5 rad nên `sigma_rot_deg` = 0 ở gần hướng golden (lỗi lộ ra với khóa cứng M4-T, nơi ΔR = I). Ngoài vùng đó kết quả trùng bản cũ (test, rtol 1e-12); `motion.rotvec` và `_pose_vec` không đổi | Chưa có dữ liệu thật nào bị ảnh hưởng | `server/app/modules/artifact_pose/covariance.py` |
-| K2 | `eval_pose`: họ so sánh định trước mặc định theo PLAN_v2.1 §4 E1: họ chính `M4-M3, M4-M1, M4-T-M4, M4-M2`; họ phụ `M5-M4, M4-M4-jitter, M2-full-M2, M4-T-hard-M4-T, M5-T-M5` (`--contrasts-secondary`, Holm trong từng họ; `make_tables` thêm bảng E1d). Trước v1.4: một họ `M3-M1, M4-M3, M5-M4, M4-M2, M4-M4-jitter` (vẫn chọn được bằng `--contrasts`) | Chưa có kết quả E1 nào | `server/tools/experiments/eval_pose.py`, `make_tables.py` |
-| K4 | `eval_change` chỉ **thêm**: khóa mới trong `summary` (FAR + CI Wilson, FAR_out, vùng dương tính giả/ảnh, `image_score` trung vị + CI theo bản in, `time_ms`), khối `ai_input_quality`, khối `tolerance` (đường chịu lệch, τ*_t, TOST H2a, độ dốc H2b, kiểm chéo `replacement`; chỉ với cặp `cita.pairs.v2`), cột mới ở cuối `_pairs.csv`. Mọi giá trị cũ trùng bản trước (kiểm trên 630 bản ghi giả). `make_tables`: eval có `ai_input_quality` → bảng E3 theo T3 + bảng E3-tol; eval cũ giữ bảng v1.2 | Chưa có kết quả E3 nào | `server/tools/experiments/eval_change.py`, `make_tables.py`, `app/experiments/stats.py` |
+| Tag | Trạng thái | Nội dung |
+|---|---|---|
+| `cita-capture-v1.4` | **Chưa tạo.** Commit ứng viên `f9563eb`; chỉ tạo khi P báo "G3a: Pi đạt A–G", đúng trên commit đã thử trên Pi | Phía Pi: C0 (test đặc tả hóa), S3 `requirements-pi.txt`, H1–H3 (cờ servo, hành trình theo trục, `_capture_frames`), K1 (`--servo-disabled`, `--x/z-range-mm`, mã 6, ACK `servo_enabled=false`, số bước âm → `ValueError`), K15 (`manual`, `jog`, `jog_log.jsonl`, `--at-mark`), `compare_manifests.py` |
+| `cita-exp-v1.4` | Sau G4 | Toàn bộ nhánh: H4–H6 (profile `rig`/`orientation_lock`, `active_axes`, khóa hướng trong solver), K13 (GT-A), K3 (`cita.pairs.v2`), K14 (quay bán tổng hợp), K2 (M4-T/M5-T, họ so sánh), K5 (PN/PN+), K4 (đường chịu lệch, τ*_t, `make_figures`), K11 (đóng băng), K7a (C-2A), K6 (E2 trên laptop), K12 (tài liệu); thêm commit nhỏ in vị trí `jog` trước mọi thông báo lỗi (sau tag `cita-capture-v1.4`, R thử lại bước F) |
+
+### Thay đổi hành vi không nằm sau cờ / profile
+
+Mọi tính năng khác của đợt nằm sau cờ hoặc profile (mặc định = hành vi v1.2). Danh sách commit: `git log --oneline 56456c9..cita/v1.4-dev`.
+
+| Mục | Commit | Nội dung | Ảnh hưởng tới dữ liệu | File |
+|---|---|---|---|---|
+| K1 | `4712506` | `HardwareController.move_slider_x/z` (và bản `_with_delay`) báo `ValueError` khi số bước < 0, trước mọi xung GPIO. Trước v1.4: không phát xung nhưng vẫn cộng số âm vào odometry | Không đường gọi nào hiện có truyền số bước âm (phân tích trong báo cáo G1). Dữ liệu chụp bằng v1.2 không bị ảnh hưởng | `embed/device_agent/adapters/hardware_controller.py` |
+| K2 | `161a71d` | `pose_covariance`: phần đạo hàm theo θ dùng log map của scipy khi \|θ\| < 1e-4 rad (so với golden). Trước v1.4: `motion.rotvec` (`cv2.Rodrigues`) trả về 0 dưới ~1e-5 rad nên `sigma_rot_deg` = 0 ở gần hướng golden (lỗi lộ ra với khóa cứng M4-T, nơi ΔR = I). Ngoài vùng đó kết quả trùng bản cũ (test, rtol 1e-12); `motion.rotvec` và `_pose_vec` không đổi | Chưa có dữ liệu thật nào bị ảnh hưởng | `server/app/modules/artifact_pose/covariance.py` |
+| K2 | `c537f4b` | `eval_pose`: họ so sánh định trước mặc định theo PLAN_v2.1 §4 E1: họ chính `M4-M3, M4-M1, M4-T-M4, M4-M2`; họ phụ `M5-M4, M4-M4-jitter, M2-full-M2, M4-T-hard-M4-T, M5-T-M5` (`--contrasts-secondary`, Holm trong từng họ; `make_tables` thêm bảng E1d). Trước v1.4: một họ `M3-M1, M4-M3, M5-M4, M4-M2, M4-M4-jitter` (vẫn chọn được bằng `--contrasts`) | Chưa có kết quả E1 nào | `server/tools/experiments/eval_pose.py`, `make_tables.py` |
+| K4 | `ec81f8d` | `eval_change` chỉ **thêm**: khóa mới trong `summary` (FAR + CI Wilson, FAR_out, vùng dương tính giả/ảnh, `image_score` trung vị + CI theo bản in, `time_ms`), khối `ai_input_quality`, khối `tolerance` (đường chịu lệch, τ*_t, TOST H2a, độ dốc H2b, kiểm chéo `replacement`; chỉ với cặp `cita.pairs.v2`), cột mới ở cuối `_pairs.csv`. Mọi giá trị cũ trùng bản trước (kiểm trên 630 bản ghi giả). `make_tables`: eval có `ai_input_quality` → bảng E3 theo T3 + bảng E3-tol; eval cũ giữ bảng v1.2 | Chưa có kết quả E3 nào | `server/tools/experiments/eval_change.py`, `make_tables.py`, `app/experiments/stats.py` |
 
 ## `cita-exp-v1.2` (18/11/2026)
 

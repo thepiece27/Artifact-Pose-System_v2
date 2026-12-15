@@ -27,7 +27,8 @@
 | `checklists/CL0`–`CL7` | Chuẩn bị · thẻ nhớ + Pi · phần cứng + nguồn · tích hợp · E0 · mỗi phiên + cuối ngày · cổng code · đóng băng + nộp bài |
 | `agent/` | Prompt cho agent sửa code và cách dựng môi trường cho agent |
 | `research/` | R0–R5 (hiện trạng, bài gốc, liên quan, benchmark + tính mới + quy định CITA, tự phản biện, rà soát lần 2), LOG, mô hình Fisher |
-| `EXPERIMENT_CODE_GUIDE.md` | Lệnh chạy thí nghiệm. Từ G4 dùng thêm `RUNBOOK_v2.md` |
+| `EXPERIMENT_CODE_GUIDE.md` | Lệnh chạy thí nghiệm (§7: lệnh mới v1.4). Từ G4 dùng thêm `RUNBOOK_v2.md` |
+| `RUNBOOK_v2.md`, `FREEZE_PROTOCOL.md` | Lệnh từng bước theo ngày + luật cố định của rig; quy trình ghi và đóng băng (K11) |
 | `CODE_MAP.md`, `FRAMES_AND_UNITS.md` | Bản đồ code; hệ trục và đơn vị |
 | `CHANGELOG_CITA.md`, `REPORT_AGENT.md` | Lịch sử tag và các đợt sửa |
 | `archive/` | `PLAN_v2.md`, `CODE_PLAN_v1.3.md` (đã thay thế; chỉ để tra cứu) |

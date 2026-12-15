@@ -110,6 +110,24 @@ Tài liệu `docs/01–07` không mô tả hướng lắp. **Nhóm cần đo tr�
 
 Servo quay quanh trục của chính nó, **không** đi qua tâm quang. Ánh xạ cố định bỏ qua độ lệch này (một lỗi mô hình mà I3 xử lý). Rig ảo mô phỏng độ lệch 20–40 mm.
 
+### 5.1 Rig 2 trục, servo tắt (v1.4, D1)
+
+* **Servo tắt** (`capture_session --servo-disabled`, `SERVO_ENABLED=false` ở thiết bị, profile `rig.servo_enabled: false`): không có lệnh nào tới servo; camera gắn cứng trên bàn trượt. Hệ quả: hướng camera chỉ đổi khi **đế** rig bị xoay; trục slider là **hằng số trong hệ camera**.
+* **Mô hình trục slider (GT-A, K13):** `c = x_cmd · a_x + z_cmd · a_z (+ b_phiên)`; `c` = tâm camera trong hệ camera golden (mm), `x_cmd`, `z_cmd` = mm đã ra lệnh. `a_x`, `a_z` (mm tâm camera / mm lệnh, đã gồm sai số tỉ lệ bước) nằm trong `server/configs/rig/gt_odometry.yaml` (`cita.gt_odometry.v1`), ước lượng từ phiên E0.6 bằng `fit_gt_odometry.py`.
+* **Trục Z:** hướng thật lấy từ kết quả E0.4 / `gt_odometry.yaml` (thành phần lớn nhất của `a_z`): **điền sau E0** — `a_z ≈ ±z` (tiến–lùi) hay `±y` (lên–xuống). Code v1.4 không giả định: bộ điều khiển 2 trục dùng thẳng `a_x`, `a_z`; chỉ phương án dự phòng (không có `gt_odometry.yaml`) dùng `rig.z_axis: depth | vertical` của profile.
+* **Vạch xuất phát:** vị trí 0 của slider = bàn trượt nằm đúng vạch dán trên ray. `capture_session` đo mọi đích so với chỗ bàn trượt đứng **lúc khởi động**; `jog` cộng dồn vị trí so với vạch trong `<out>/jog_log.jsonl` (`cita.jog.v1`). `jog --at-mark` ghi nhận "đang ở vạch" (vị trí := 0), không di chuyển. Không có công tắc hành trình: vị trí chỉ đúng nếu bàn trượt thật sự ở vạch lúc `--at-mark`.
+* **Hành trình cho phép:** `--x-range-mm MIN,MAX`, `--z-range-mm MIN,MAX` (so với vạch, `MIN ≤ 0 ≤ MAX`); toàn bộ đường đi (kể cả overshoot bù rơ, baseline stereo) được kiểm trước khi chạy, vi phạm → mã thoát 6.
+* **Bộ điều khiển 2 trục (K7a, profile `C-2A`):** độ dịch cần thiết trong hệ camera hiện tại `d = ΔR · (−c)`; lệnh `u = (DᵀD)⁻¹Dᵀ d`, `D = [a_x a_z]` (tương đương `u = −(DᵀD)⁻¹Dᵀ ΔR c`). Phần của `d` ngoài mặt phẳng `span(D)` (chủ yếu theo Y camera) không chỉnh được: ghi vào `uncontrollable_residual_mm`. Quay không được chỉnh (để homography bù).
+
+### 5.2 Quy ước offset của cặp ảnh E3 (`cita.pairs.v2`, K3)
+
+* `offset_t_mm` = tâm camera của ảnh hiện tại trong hệ camera golden (mm) = `c` ở §4; `offset_t_norm_mm` = chuẩn.
+* `offset_R_deg` = `rotvec(ΔR)` (độ) theo §4 (ngược dấu với phép quay vật lý); `offset_R_norm_deg` = chuẩn. Tính bằng log map của scipy (`cv2.Rodrigues` trả 0 dưới ~1e-5 rad).
+* `gt_source`: `odometry` (GT-A, cặp tịnh tiến có `command`), `board` (GT-B), `synthetic` (cặp `rotation_synth`, phép quay chính xác K14), `none` (không đo được, `gt_status` nói lý do).
+* Cặp `rotation_synth` (K14): `ΔR = R_phys^T`; `pan_deg`/`tilt_deg` của target = yaw/pitch **vật lý** của camera (bán tổng hợp).
+* Đường chịu lệch (K4) dùng **giá trị đo được**: mức = độ dịch đã ra lệnh `|(x, z)|` hoặc góc tổng hợp; hoành độ = trung vị của offset đo được trong mức; cặp `none` = 0.
+* Hướng dẫn đặt đế (K6, `guide_placement`): hệ đế = hệ camera hiện tại (x phải, y xuống, z vào tranh); `yaw = θ_y`, `θ_y > 0` → "xoay đế theo chiều kim đồng hồ (nhìn từ trên)".
+
 ## 6. Hệ ảnh tham chiếu (kiểm tra hư hại)
 
 * ROI tranh (`roi.json`) và mọi hộp GT/kết quả (`bbox_ref_xyxy`) nằm trong **hệ pixel của ảnh golden (tham chiếu)**.

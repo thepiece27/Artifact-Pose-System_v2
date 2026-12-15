@@ -431,7 +431,7 @@ Quy ước chung:
 ## 7. GT, đối chứng, đóng băng số liệu (đặc tả §7)
 
 ### 7.1 Ground truth
-- **GT-A (số bước slider):** c_gt = x_cmd · a_x + z_cmd · a_z (+ hằng số), a_x, a_z ước lượng bằng bình phương tối thiểu từ GT-B trên **phiên E0.6** (không dùng E1), đóng băng trong `configs/gt_odometry.yaml`. Độ bất định: sai số bước vít me + sai số hướng; báo từ phần dư E0.5.
+- **GT-A (số bước slider):** c_gt = x_cmd · a_x + z_cmd · a_z (+ hằng số), a_x, a_z ước lượng bằng bình phương tối thiểu từ GT-B trên **phiên E0.6** (không dùng E1), đóng băng trong `configs/rig/gt_odometry.yaml`. Độ bất định: sai số bước vít me + sai số hướng; báo từ phần dư E0.5.
 - **GT-B (bảng ChArUco):**
   - Bảng nằm cùng mặt phẳng với tranh, dán chắc lên tấm cứng; cạnh ô đo bằng thước kẹp (E0.1).
   - `board_mask` loại vùng bảng khỏi đặc trưng của mọi phương pháp.
