@@ -27,6 +27,16 @@ from typing import Any
 import numpy as np
 
 AXES = ("x_mm", "z_mm", "yaw_deg", "pitch_deg")
+# MQTT move fields of each axis.
+PAYLOAD_KEYS = {"x_mm": ("x_steps", "x_dir"), "z_mm": ("z_steps", "z_dir"), "yaw_deg": ("yaw_delta",),
+                "pitch_deg": ("pitch_delta",)}
+
+
+def active_axes_of(profile) -> tuple | None:
+    """Actuated axes from the profile ``rig`` section; None = all four (old payload)."""
+    rig = getattr(profile, "rig", None)
+    axes = tuple(rig.active_axes) if rig is not None else AXES
+    return None if axes == AXES else axes
 
 
 @dataclass
@@ -36,22 +46,34 @@ class ActuatorCommand:
     phase: str | None = None            # translation | rotation | None (all axes)
     meta: dict = field(default_factory=dict)
     legacy_fields: dict | None = None   # exact legacy move fields (fixed mapping)
+    axes: tuple | None = None           # actuated axes (profile rig); None = all four
 
     def to_move_payload(self, steps_per_mm: float) -> dict:
+        """MQTT move fields. With ``axes`` set, only the fields of those axes are sent."""
         if self.legacy_fields is not None:
-            return dict(self.legacy_fields)
+            return self._only_active(dict(self.legacy_fields))
         raw_x = float(self.dq[0]) * steps_per_mm
         raw_z = float(self.dq[1]) * steps_per_mm
         out = {"x_steps": abs(int(round(raw_x))), "x_dir": 1 if raw_x >= 0 else -1,
                "z_steps": abs(int(round(raw_z))), "z_dir": 1 if raw_z >= 0 else -1,
                "yaw_delta": float(self.dq[2]), "pitch_delta": float(self.dq[3])}
+        out = self._only_active(out)
         if self.phase:
             out["alignment_phase"] = self.phase
         return out
 
+    def _only_active(self, payload: dict) -> dict:
+        if self.axes is None:
+            return payload
+        dropped = {k for axis in AXES if axis not in self.axes for k in PAYLOAD_KEYS[axis]}
+        return {k: v for k, v in payload.items() if k not in dropped}
+
     def to_json(self) -> dict:
-        return {"dq": [float(v) for v in self.dq], "kind": self.kind, "phase": self.phase,
-                "meta": self.meta, "legacy_fields": self.legacy_fields}
+        out = {"dq": [float(v) for v in self.dq], "kind": self.kind, "phase": self.phase,
+               "meta": self.meta, "legacy_fields": self.legacy_fields}
+        if self.axes is not None:
+            out["axes"] = list(self.axes)
+        return out
 
 
 @dataclass
@@ -102,9 +124,12 @@ class FixedMappingController:
 
     name = "fixed_mapping"
 
-    def __init__(self, *, steps_per_mm: float, sign_x: int, sign_z: int, sign_pan: int, sign_tilt: int) -> None:
+    def __init__(self, *, steps_per_mm: float, sign_x: int, sign_z: int, sign_pan: int, sign_tilt: int,
+                 active_axes: tuple | None = None) -> None:
+        """``active_axes`` (profile rig): None = all four axes, the cita-baseline payload."""
         self.steps_per_mm = steps_per_mm
         self.sign_x, self.sign_z, self.sign_pan, self.sign_tilt = sign_x, sign_z, sign_pan, sign_tilt
+        self.active_axes = active_axes
         self.phase = 0
 
     def reset(self, context: dict | None = None) -> None:
@@ -147,7 +172,8 @@ class FixedMappingController:
         dq = np.array([f["x_steps"] * f["x_dir"] / self.steps_per_mm, f["z_steps"] * f["z_dir"] / self.steps_per_mm,
                        f["yaw_delta"], f["pitch_delta"]], dtype=float)
         return ActuatorCommand(dq=dq, kind="legacy", phase=f["alignment_phase"], legacy_fields=f,
-                               meta={"motor_cmd": out["motor_cmd"], "smart_skip": out["smart_skip"]})
+                               meta={"motor_cmd": out["motor_cmd"], "smart_skip": out["smart_skip"]},
+                               axes=self.active_axes)
 
     def to_state(self) -> dict:
         return {"type": self.name, "phase": self.phase}
@@ -164,9 +190,13 @@ class JacobianController:
     name = "jacobian"
 
     def __init__(self, cfg, *, store_path: str | Path | None = None, clock=time.time, meta: dict | None = None,
-                 probe_reuse: str | None = None) -> None:
+                 probe_reuse: str | None = None, active_axes: tuple | None = None) -> None:
         """``meta`` = {arm, pose_method, profile_hash} written into / checked against
-        the J file; ``probe_reuse`` overrides ``cfg.probe.reuse`` (ttl | per_block | never)."""
+        the J file; ``probe_reuse`` overrides ``cfg.probe.reuse`` (ttl | per_block | never).
+        The Jacobian controller drives all four axes (a 2-axis Jacobian, K7b, was cut):
+        ``active_axes`` must be None or all four."""
+        if active_axes is not None and tuple(active_axes) != AXES:
+            raise ValueError(f"JacobianController needs the four axes {AXES}, got {tuple(active_axes)}")
         self.cfg = cfg
         self.store_path = Path(store_path) if store_path else None
         self.clock = clock
@@ -396,6 +426,7 @@ def make_controller(profile, settings=None, *, device_id: str = "dev", artifact_
                     server_root: str | Path | None = None, clock=time.time, probe_reuse: str | None = None):
     """Controller of a profile; None fields of ``control`` fall back to Settings."""
     c = profile.control
+    axes = active_axes_of(profile)
     if c.controller == "fixed_mapping":
         signs = c.signs
         spm = c.steps_per_mm or getattr(settings, "steps_per_mm", 800.0)
@@ -404,10 +435,11 @@ def make_controller(profile, settings=None, *, device_id: str = "dev", artifact_
             sign_x=signs.x if signs else getattr(settings, "sign_move_x", -1),
             sign_z=signs.z if signs else getattr(settings, "sign_move_z", -1),
             sign_pan=signs.pan if signs else getattr(settings, "sign_rotate_pan", -1),
-            sign_tilt=signs.tilt if signs else getattr(settings, "sign_rotate_tilt", -1))
+            sign_tilt=signs.tilt if signs else getattr(settings, "sign_rotate_tilt", -1),
+            active_axes=axes)
     store = jacobian_store_dir(c.jacobian_dir, settings, server_root) / \
         f"jacobian_{_safe(device_id)}_{_safe(artifact_id)}_{_safe(profile.name)}.json"
-    return JacobianController(c, store_path=store, clock=clock, probe_reuse=probe_reuse,
+    return JacobianController(c, store_path=store, clock=clock, probe_reuse=probe_reuse, active_axes=axes,
                               meta={"arm": profile.name, "pose_method": profile.pose.method,
                                     "profile_hash": profile.profile_hash})
 
