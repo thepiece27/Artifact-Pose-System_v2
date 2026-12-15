@@ -16,7 +16,20 @@ stereo  M2 golden  left, slider X +baseline, right, back
 Safety: ``--dry-run`` uses fake servo/GPIO/camera drivers (synthetic grey
 images). Without ``--dry-run`` you must also pass ``--i-know-hardware-moves``.
 All servo/slider limits of HardwareController and the travel limits below are
-enforced. Copy sessions to the server with e.g.::
+enforced.
+
+v1.4 (CODE_PLAN K1):
+* ``--servo-disabled`` (D1, pan-tilt locked): nothing is ever sent to the
+  servos (no PCA9685 needed); ``grid`` defaults to ``--pan 0 --tilt 0`` and
+  returns to the start mark; a non-zero ``--pan``/``--tilt`` or
+  ``settle``/``repeat --axis pan|tilt`` is refused.
+* ``--x-range-mm MIN,MAX`` / ``--z-range-mm MIN,MAX``: allowed slider travel
+  relative to the start mark; the whole motion envelope (backlash overshoot
+  and stereo baseline included) is checked before anything moves.
+* Exit codes: 2 no ``--i-know-hardware-moves``, 3 not confirmed, 4 no AWB,
+  5 disk, 6 invalid motion request (servo mode / travel range).
+
+Copy sessions to the server with e.g.::
 
     rsync -av --ignore-existing data/sessions/ user@server:artifact/server/data/sessions/
 """
@@ -436,8 +449,71 @@ CAPTURE_S = 1.5                          # rough per-frame capture + save time o
 SERVO_MOVE_S = 0.5
 
 
+def resolve_mode_defaults(args) -> None:
+    """Fill the defaults that depend on --servo-disabled (idempotent).
+
+    grid: --pan -4,0,4 / --tilt 0 / no return home (old defaults); with
+    --servo-disabled: --pan 0 / --tilt 0 / return to the start mark.
+    """
+    if getattr(args, "command", None) != "grid":
+        return
+    off = bool(getattr(args, "servo_disabled", False))
+    if args.pan is None:
+        args.pan = "0" if off else "-4,0,4"
+    if args.tilt is None:
+        args.tilt = "0"
+    if args.return_home is None:
+        args.return_home = off
+
+
+def servo_mode_errors(args) -> list[str]:
+    """Requests that need the servo while --servo-disabled is set (checked before the defaults)."""
+    if not getattr(args, "servo_disabled", False):
+        return []
+    errors = []
+    if args.command == "grid":
+        for name in ("pan", "tilt"):
+            value = getattr(args, name)
+            if value is not None and any(v != 0 for v in _floats(value)):
+                errors.append(f"--{name} {value} can tuong servo, khong dung voi --servo-disabled")
+    if args.command in ("settle", "repeat") and args.axis in ("pan", "tilt"):
+        errors.append(f"{args.command} --axis {args.axis} can tuong servo, khong dung voi --servo-disabled")
+    return errors
+
+
+def travel_ranges(args) -> tuple[tuple[float, float], tuple[float, float]]:
+    """(x, z) allowed (min, max) relative to the start mark; default +-max_travel_mm (as Rig)."""
+    lim = int(args.max_travel_mm * args.steps_per_mm) / args.steps_per_mm
+    out = []
+    for text in (args.x_range_mm, args.z_range_mm):
+        if text is None:
+            out.append((-lim, lim))
+            continue
+        values = _floats(text)
+        if len(values) != 2:
+            raise ValueError(f"range '{text}' must be MIN,MAX (mm)")
+        out.append((values[0], values[1]))
+    return out[0], out[1]
+
+
+def range_errors(plan: dict, ranges, origin_mm=(0.0, 0.0)) -> list[str]:
+    """Envelope (overshoot and stereo baseline included) outside the allowed ranges."""
+    errors = []
+    for axis, key, (lo, hi), origin in (("X", "x_mm", ranges[0], origin_mm[0]), ("Z", "z_mm", ranges[1], origin_mm[1])):
+        if not lo <= 0.0 <= hi:
+            errors.append(f"gioi han {axis} [{lo:+.1f}, {hi:+.1f}] mm phai chua 0 (vach xuat phat)")
+            continue
+        a, b = origin + plan["envelope"][key][0], origin + plan["envelope"][key][1]
+        if a < lo - 1e-9 or b > hi + 1e-9:
+            errors.append(f"{axis} di toi {a:+.1f} .. {b:+.1f} mm, vuot gioi han [{lo:+.1f}, {hi:+.1f}] mm "
+                          "so voi vach xuat phat")
+    return errors
+
+
 def planned_targets(args) -> tuple[list[dict], int]:
     """Targets in visiting order (relative to the start position) and frame count."""
+    resolve_mode_defaults(args)
+
     def t(x=0.0, z=0.0, pan=0.0, tilt=0.0):
         return {"x_mm": x, "z_mm": z, "pan_deg": pan, "tilt_deg": tilt}
     cmd = args.command
@@ -592,6 +668,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--steps-per-mm", type=float, default=STEPS_PER_MM)
     p.add_argument("--max-travel-mm", type=float, default=120.0)
     p.add_argument("--max-servo-offset-deg", type=float, default=15.0)
+    p.add_argument("--servo-disabled", action="store_true",
+                   help="D1: pan-tilt locked; never send anything to the servos (no PCA9685 needed)")
+    p.add_argument("--x-range-mm", default=None,
+                   help="MIN,MAX allowed X travel relative to the start mark (default +-max-travel-mm)")
+    p.add_argument("--z-range-mm", default=None,
+                   help="MIN,MAX allowed Z travel relative to the start mark (default +-max-travel-mm)")
     # Motion profile (I2); unspecified = legacy device behaviour + env vars.
     p.add_argument("--settle-s", type=float, default=None)
     p.add_argument("--float-angles", action="store_true")
@@ -634,11 +716,12 @@ def build_parser() -> argparse.ArgumentParser:
     g = sub.add_parser("grid")
     g.add_argument("--x", default="-40,-20,-10,-5,0,5,10,20,40")
     g.add_argument("--z", default="-20,0,20")
-    g.add_argument("--pan", default="-4,0,4")
-    g.add_argument("--tilt", default="0")
+    g.add_argument("--pan", default=None, help="default -4,0,4 (0 with --servo-disabled)")
+    g.add_argument("--tilt", default=None, help="default 0")
     g.add_argument("--frames", type=int, default=3)
     g.add_argument("--golden-frames", type=int, default=3)
-    g.add_argument("--return-home", action="store_true")
+    g.add_argument("--return-home", action=argparse.BooleanOptionalAction, default=None,
+                   help="go back to the start mark at the end (default: off; on with --servo-disabled)")
     g.add_argument("--with-stereo", action="store_true", help="also capture the golden stereo-right frame")
     g.add_argument("--baseline-mm", type=float, default=100.0)
     st = sub.add_parser("stereo")
@@ -661,7 +744,7 @@ def motion_profile_from_args(args) -> MotionProfile:
     return MotionProfile.resolve({k: v for k, v in data.items() if v is not None})
 
 
-_LIST_FLAGS = ("--x", "--z", "--pan", "--tilt", "--levels", "--delta")
+_LIST_FLAGS = ("--x", "--z", "--pan", "--tilt", "--levels", "--delta", "--x-range-mm", "--z-range-mm")
 
 
 def _join_negative_values(argv: list[str]) -> list[str]:
@@ -678,6 +761,12 @@ def _join_negative_values(argv: list[str]) -> list[str]:
     return out
 
 
+def _print_errors(errors: list[str]) -> None:
+    for e in errors:
+        print(f"[ERROR] {e}", file=sys.stderr)
+    print("[ERROR] Khong chay lenh nao (ma thoat 6).", file=sys.stderr)
+
+
 def main(argv=None) -> int:
     argv = _join_negative_values(list(sys.argv[1:] if argv is None else argv))
     args = build_parser().parse_args(argv)
@@ -687,6 +776,16 @@ def main(argv=None) -> int:
         print("Refusing to move real hardware without --i-know-hardware-moves (use --dry-run to test).",
               file=sys.stderr)
         return 2
+    errors = servo_mode_errors(args)
+    if not errors:
+        resolve_mode_defaults(args)
+        try:
+            ranges = travel_ranges(args)
+        except ValueError as exc:
+            errors = [str(exc)]
+    if errors:
+        _print_errors(errors)
+        return 6
     try:
         colour_gains, awb_info = load_awb(args)
     except SystemExit as exc:
@@ -694,8 +793,15 @@ def main(argv=None) -> int:
         return 4
     profile = motion_profile_from_args(args)
     plan = plan_session(args, profile)
+    if args.x_range_mm is not None or args.z_range_mm is not None:
+        errors = range_errors(plan, ranges)
+        if errors:
+            _print_errors(errors)
+            return 6
     disk = check_disk(Path(args.out), plan["estimated_mb"])
     print_plan(plan, disk)
+    if args.servo_disabled:
+        print("[SERVO] --servo-disabled: khong gui lenh nao toi servo")
     if not disk["ok"]:
         print(f"Not enough free disk space: {disk['free_mb']:.0f} MB < {disk['factor']} x {disk['needed_mb']:.0f} MB",
               file=sys.stderr)
@@ -704,12 +810,15 @@ def main(argv=None) -> int:
         print("Cancelled: motion envelope not confirmed (type 'yes' or pass --confirm-envelope).", file=sys.stderr)
         return 3
     slider_cfg = SliderConfig(pulse_delay=args.pulse_delay_us / 1e6)
+    servo_on = not args.servo_disabled
     if args.dry_run:
-        hw = HardwareController(slider_config=slider_cfg, kit=FakeKit(), gpio=FakeGPIO(), sleep=lambda s: None)
+        hw = HardwareController(slider_config=slider_cfg, kit=FakeKit(), gpio=FakeGPIO(), sleep=lambda s: None,
+                                servo_enabled=servo_on)
     else:  # pragma: no cover - real rig only
-        hw = HardwareController(slider_config=slider_cfg)
+        hw = HardwareController(slider_config=slider_cfg, servo_enabled=servo_on)
     rig = Rig(hw, profile, steps_per_mm=args.steps_per_mm, max_travel_mm=args.max_travel_mm,
-              max_servo_offset_deg=args.max_servo_offset_deg, dry_run=args.dry_run)
+              max_servo_offset_deg=args.max_servo_offset_deg, dry_run=args.dry_run,
+              x_range_mm=ranges[0], z_range_mm=ranges[1])
     session_id = args.session_id or (
         f"{args.exp}_{args.painting_id}_{args.lighting}_{datetime.now().strftime('%Y%m%dT%H%M%S')}")
     header = {"split": args.split, "painting_id": args.painting_id, "lighting": args.lighting,
@@ -719,6 +828,9 @@ def main(argv=None) -> int:
               "dry_run": bool(args.dry_run), "seed": args.seed, "steps_per_mm": args.steps_per_mm,
               "pulse_delay_us": args.pulse_delay_us, "motion_profile": profile.to_dict(),
               "plan": plan, "disk_check": disk,
+              # v1.4 (added fields only)
+              "servo_enabled": servo_on,
+              "travel_range_mm": {"x_mm": list(ranges[0]), "z_mm": list(ranges[1])},
               "camera": {"width": args.width, "height": args.height, "lens_position": args.lens_position,
                          "exposure_time_us": args.exposure_us, "analogue_gain": args.gain,
                          "colour_gains": colour_gains, "awb": awb_info,
