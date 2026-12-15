@@ -12,6 +12,10 @@ settle  E0.4 t_s   move one axis, then capture continuously with timestamps
 repeat  E0.4       go-and-return around the start point, capture after settle
 grid    E1         visit a grid of offsets around golden (seeded order)
 stereo  M2 golden  left, slider X +baseline, right, back
+manual  E2 (K15)   show an instruction, wait for Enter (or --yes), capture k frames; no motion
+jog     E2 (K15)   move the sliders by --x/--z mm from where they are, no capture; the position
+                   relative to the start mark is kept in <out>/jog_log.jsonl (``jog --at-mark``
+                   records that the carriage is on the mark)
 
 Safety: ``--dry-run`` uses fake servo/GPIO/camera drivers (synthetic grey
 images). Without ``--dry-run`` you must also pass ``--i-know-hardware-moves``.
@@ -437,7 +441,120 @@ def cmd_stereo(args, rig: Rig, cam, writer: SessionWriter) -> None:
     rig.goto()
 
 
-COMMANDS = {"burst": cmd_burst, "settle": cmd_settle, "repeat": cmd_repeat, "grid": cmd_grid, "stereo": cmd_stereo}
+def cmd_manual(args, rig: Rig, cam, writer: SessionWriter) -> None:
+    """K15: capture k frames where the rig stands; nothing is moved."""
+    _capture_frames(writer, cam, rig, args.frames, pose_label="m", role="manual",
+                    extra={"pose_index": 0, "target": None, "label": args.label, "note": args.prompt})
+
+
+def confirm_manual(args) -> dict | None:
+    """Show what the operator must do, wait for Enter (or --yes). None = cancelled."""
+    print(f"[MANUAL] {args.label}: {args.prompt or 'chuan bi xong thi bam Enter'}")
+    if args.yes:
+        return {"confirmed_by": "--yes", "t_confirmed": _now()}
+    try:
+        input("[MANUAL] Bam Enter de chup (Ctrl+C de huy): ")
+    except EOFError:
+        return None
+    return {"confirmed_by": "enter", "t_confirmed": _now()}
+
+
+COMMANDS = {"burst": cmd_burst, "settle": cmd_settle, "repeat": cmd_repeat, "grid": cmd_grid, "stereo": cmd_stereo,
+            "manual": cmd_manual}
+
+
+# ---------------------------------------------------------------------------
+# jog (K15): relative slider move, no capture; position kept in jog_log.jsonl
+# ---------------------------------------------------------------------------
+
+JOG_LOG = "jog_log.jsonl"
+JOG_SCHEMA = "cita.jog.v1"
+
+
+def jog_position(path: Path, dry_run: bool) -> tuple[int, int]:
+    """Slider position (steps, relative to the start mark) after the last record of the same mode
+    (dry-run and real jogs are kept apart); (0, 0) without a log."""
+    pos = (0, 0)
+    if not path.exists():
+        return pos
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+            if bool(rec["dry_run"]) == bool(dry_run):
+                pos = (int(rec["position_after_steps"]["x"]), int(rec["position_after_steps"]["z"]))
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ValueError(f"{path} dong {n} hong ({exc}); dua ban truot ve vach roi chay 'jog --at-mark'") from exc
+    return pos
+
+
+def _append_jsonl(path: Path, record: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def cmd_jog(args, ranges) -> int:
+    spm = args.steps_per_mm
+    log_path = Path(args.out) / JOG_LOG
+    servo_on = not args.servo_disabled
+    record = {"schema": JOG_SCHEMA, "t": _now(), "dry_run": bool(args.dry_run), "operator": args.operator,
+              "steps_per_mm": spm, "servo_enabled": servo_on, "tool_version": _git_commit()}
+    if args.at_mark:
+        if args.x or args.z:
+            _print_errors(["--at-mark chi ghi nhan vi tri = vach xuat phat, khong di chuyen; bo --x/--z"])
+            return 6
+        record.update(event="at_mark", position_after_steps={"x": 0, "z": 0}, position_after_mm={"x": 0.0, "z": 0.0})
+        _append_jsonl(log_path, record)
+        print(f"[JOG] Ghi nhan: ban truot dang o vach xuat phat (vi tri = 0) -> {log_path}")
+        return 0
+    try:
+        before = jog_position(log_path, args.dry_run)
+    except ValueError as exc:
+        _print_errors([str(exc)])
+        return 6
+    dx, dz = int(round(args.x * spm)), int(round(args.z * spm))
+    profile = motion_profile_from_args(args)
+    plan = plan_session(args, profile)
+    errors = range_errors(plan, ranges, origin_mm=(before[0] / spm, before[1] / spm))
+    if errors:
+        _print_errors(errors)
+        return 6
+    print(f"[PLAN] jog X {args.x:+.2f} mm ({dx:+d} buoc), Z {args.z:+.2f} mm ({dz:+d} buoc); vi tri so voi vach: "
+          f"X {before[0] / spm:+.2f} -> {(before[0] + dx) / spm:+.2f} mm, Z {before[1] / spm:+.2f} -> "
+          f"{(before[1] + dz) / spm:+.2f} mm; gioi han X [{ranges[0][0]:+.1f}, {ranges[0][1]:+.1f}], "
+          f"Z [{ranges[1][0]:+.1f}, {ranges[1][1]:+.1f}] mm")
+    if not args.dry_run and not confirm_envelope(args):
+        print("Cancelled: jog not confirmed (type 'yes' or pass --confirm-envelope).", file=sys.stderr)
+        return 3
+    slider_cfg = SliderConfig(pulse_delay=args.pulse_delay_us / 1e6)
+    if args.dry_run:
+        hw = HardwareController(slider_config=slider_cfg, kit=FakeKit(), gpio=FakeGPIO(), sleep=lambda s: None,
+                                servo_enabled=servo_on)
+    else:  # pragma: no cover - real rig only
+        hw = HardwareController(slider_config=slider_cfg, servo_enabled=servo_on)
+    rig = Rig(hw, profile, steps_per_mm=spm, max_travel_mm=args.max_travel_mm,
+              max_servo_offset_deg=args.max_servo_offset_deg, dry_run=args.dry_run)
+    try:
+        # Rig._slider: abs(steps) + direction, with the unidirectional backlash of the profile.
+        rig._slider("x", rig.home_x + dx)
+        rig._slider("z", rig.home_z + dz)
+    finally:
+        moved = (hw.current_x_steps - rig.home_x, hw.current_z_steps - rig.home_z)
+        after = (before[0] + moved[0], before[1] + moved[1])
+        record.update(event="jog", requested_mm={"x": args.x, "z": args.z}, requested_steps={"x": dx, "z": dz},
+                      steps={"x": moved[0], "z": moved[1]}, complete=moved == (dx, dz),
+                      position_before_steps={"x": before[0], "z": before[1]},
+                      position_after_steps={"x": after[0], "z": after[1]},
+                      position_after_mm={"x": after[0] / spm, "z": after[1] / spm},
+                      motion_profile=profile.to_dict())
+        _append_jsonl(log_path, record)
+        if not args.dry_run:  # pragma: no cover
+            hw.cleanup()
+    print(f"[JOG] Da chay X {moved[0]:+d} buoc, Z {moved[1]:+d} buoc -> vi tri so voi vach: "
+          f"X {after[0] / spm:+.2f} mm, Z {after[1] / spm:+.2f} mm ({log_path})")
+    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -546,6 +663,10 @@ def planned_targets(args) -> tuple[list[dict], int]:
         return out, args.golden_frames + (1 if args.with_stereo else 0) + len(combos) * args.frames
     if cmd == "stereo":
         return [t(), t(x=args.baseline_mm), t()], 2
+    if cmd == "manual":
+        return [], args.frames
+    if cmd == "jog":                        # relative to the current position
+        return [t(x=args.x, z=args.z)], 0
     return [], 0
 
 
@@ -674,6 +795,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="MIN,MAX allowed X travel relative to the start mark (default +-max-travel-mm)")
     p.add_argument("--z-range-mm", default=None,
                    help="MIN,MAX allowed Z travel relative to the start mark (default +-max-travel-mm)")
+    p.add_argument("--operator", default=None, help="who operates the rig (written to the manifest / jog log)")
     # Motion profile (I2); unspecified = legacy device behaviour + env vars.
     p.add_argument("--settle-s", type=float, default=None)
     p.add_argument("--float-angles", action="store_true")
@@ -726,6 +848,16 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--baseline-mm", type=float, default=100.0)
     st = sub.add_parser("stereo")
     st.add_argument("--baseline-mm", type=float, default=100.0)
+    m = sub.add_parser("manual", help="K15: show an instruction, wait for Enter, capture k frames; no motion")
+    m.add_argument("--label", required=True, help="step name, e.g. E2_t07_a")
+    m.add_argument("--frames", type=int, default=3)
+    m.add_argument("--prompt", default=None, help="what the operator must do before the capture")
+    m.add_argument("--yes", action="store_true", help="do not wait for Enter (laptop / SSH)")
+    j = sub.add_parser("jog", help="K15: move the sliders by --x/--z mm from where they are; no capture")
+    j.add_argument("--x", type=float, default=0.0, help="mm, relative")
+    j.add_argument("--z", type=float, default=0.0, help="mm, relative")
+    j.add_argument("--at-mark", action="store_true",
+                   help="record that the carriage is on the start mark now (position := 0); no motion")
     a = sub.add_parser("awb", help="measure ColourGains once under the session lighting (auto AWB)")
     a.add_argument("--seconds", type=float, default=3.0)
     a.add_argument("--awb-out", default=None, help="default: <out>/awb_gains.json")
@@ -786,6 +918,8 @@ def main(argv=None) -> int:
     if errors:
         _print_errors(errors)
         return 6
+    if args.command == "jog":
+        return cmd_jog(args, ranges)
     try:
         colour_gains, awb_info = load_awb(args)
     except SystemExit as exc:
@@ -809,6 +943,12 @@ def main(argv=None) -> int:
     if not args.dry_run and not confirm_envelope(args):
         print("Cancelled: motion envelope not confirmed (type 'yes' or pass --confirm-envelope).", file=sys.stderr)
         return 3
+    manual_info = None
+    if args.command == "manual":
+        manual_info = confirm_manual(args)
+        if manual_info is None:
+            print("Cancelled: manual capture not confirmed (press Enter or pass --yes).", file=sys.stderr)
+            return 3
     slider_cfg = SliderConfig(pulse_delay=args.pulse_delay_us / 1e6)
     servo_on = not args.servo_disabled
     if args.dry_run:
@@ -831,12 +971,15 @@ def main(argv=None) -> int:
               # v1.4 (added fields only)
               "servo_enabled": servo_on,
               "travel_range_mm": {"x_mm": list(ranges[0]), "z_mm": list(ranges[1])},
+              "operator": args.operator,
               "camera": {"width": args.width, "height": args.height, "lens_position": args.lens_position,
                          "exposure_time_us": args.exposure_us, "analogue_gain": args.gain,
                          "colour_gains": colour_gains, "awb": awb_info,
                          "calibration_file": f"camera_params_lens_{args.lens_position:.1f}.yaml",
                          "calibration_sha256": None},
               "t_start": _now()}
+    if manual_info is not None:
+        header["manual"] = {"label": args.label, "prompt": args.prompt, **manual_info}
     writer = SessionWriter(Path(args.out), args.exp, session_id, header)
 
     def first_frame_disk_check(path: Path) -> None:

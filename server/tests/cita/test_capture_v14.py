@@ -156,3 +156,103 @@ def test_default_manifest_only_gains_fields(monkeypatch, tmp_path):
     log, m = run_session(monkeypatch, tmp_path, ["burst", "--n", "1"])
     assert m["servo_enabled"] is True
     assert m["travel_range_mm"] == {"x_mm": [-120.0, 120.0], "z_mm": [-120.0, 120.0]}
+
+
+# ---------------------------------------------------------------------------
+# K15 - manual
+# ---------------------------------------------------------------------------
+
+def test_manual_waits_for_enter_moves_nothing_and_records_fields(monkeypatch, tmp_path):
+    prompts = []
+    monkeypatch.setattr("builtins.input", lambda prompt="": prompts.append(prompt) or "")
+    log, m = run_session(monkeypatch, tmp_path, ["--servo-disabled", "--operator", "R", "manual", "--label",
+                                                 "E2_t01_a", "--frames", "3", "--prompt", "dat lai de theo vach"])
+    assert len(prompts) == 1
+    assert motion(log) == []                        # no slider pulse, no servo command
+    assert [f["role"] for f in m["frames"]] == ["manual"] * 3
+    f = m["frames"][0]
+    assert (f["label"], f["note"], f["target"], f["rep"]) == ("E2_t01_a", "dat lai de theo vach", None, 0)
+    assert m["operator"] == "R" and m["servo_enabled"] is False
+    assert m["manual"]["label"] == "E2_t01_a" and m["manual"]["confirmed_by"] == "enter" and m["manual"]["t_confirmed"]
+    assert m["plan"]["n_frames"] == 3 and m["plan"]["slider_steps_total"] == 0
+    from app.experiments.session import load_session
+    s = load_session(tmp_path / "C0" / "s", verify=True)
+    assert len(s.evaluation_frames()) == 3 and s.golden_frames() == []
+
+
+def test_manual_yes_skips_the_wait_and_eof_cancels(monkeypatch, tmp_path):
+    monkeypatch.setattr("builtins.input", lambda prompt="": pytest.fail("must not wait with --yes"))
+    log, m = run_session(monkeypatch, tmp_path, ["manual", "--label", "x", "--frames", "1", "--yes"])
+    assert m["manual"]["confirmed_by"] == "--yes"
+    assert motion(log) == [["servo", 0, 110], ["servo", 1, 35]]     # servo enabled: start-up homing only
+
+    def eof(prompt=""):
+        raise EOFError
+    monkeypatch.setattr("builtins.input", eof)
+    rc, log, session = run_rc(monkeypatch, tmp_path / "c", ["--servo-disabled", "manual", "--label", "x"])
+    assert rc == 3 and not session.exists() and log == []
+
+
+# ---------------------------------------------------------------------------
+# K15 - jog
+# ---------------------------------------------------------------------------
+
+def jog_records(out):
+    return [json.loads(line) for line in (out / "jog_log.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def test_jog_pulses_direction_and_log(monkeypatch, tmp_path, capsys):
+    rc, log, session = run_rc(monkeypatch, tmp_path, ["--servo-disabled", "--operator", "R", "jog", "--x", "5",
+                                                      "--z", "-1.25"])
+    assert rc == 0 and not session.exists()        # no capture, no session directory
+    assert motion(log) == [["x", 1, 4000], ["z", -1, 1000]]
+    rc, log, _ = run_rc(monkeypatch, tmp_path, ["--servo-disabled", "jog", "--x", "-2.5"])
+    assert rc == 0 and motion(log) == [["x", -1, 2000]]    # abs + direction, never a negative count
+    recs = jog_records(tmp_path)
+    assert [r["position_after_steps"] for r in recs] == [{"x": 4000, "z": -1000}, {"x": 2000, "z": -1000}]
+    assert recs[1]["position_before_steps"] == {"x": 4000, "z": -1000}
+    assert recs[0]["schema"] == "cita.jog.v1" and recs[0]["event"] == "jog" and recs[0]["dry_run"] is True
+    assert recs[0]["complete"] is True and recs[0]["operator"] == "R" and recs[0]["steps"] == {"x": 4000, "z": -1000}
+    assert "X +2.50 mm, Z -1.25 mm" in capsys.readouterr().out
+
+
+def test_jog_respects_ranges_relative_to_the_mark(monkeypatch, tmp_path):
+    base = ["--servo-disabled", "--x-range-mm", "-60,130", "--z-range-mm", "-20,20", "jog"]
+    assert run_rc(monkeypatch, tmp_path, base + ["--x", "100"])[0] == 0
+    rc, log, _ = run_rc(monkeypatch, tmp_path, base + ["--x", "40"])          # would end at +140 mm
+    assert rc == 6 and log == []
+    assert run_rc(monkeypatch, tmp_path, base + ["--x", "30"])[0] == 0        # +130 mm: on the limit
+    rc, log, _ = run_rc(monkeypatch, tmp_path, base + ["--z", "-25"])
+    assert rc == 6 and log == []
+    assert len(jog_records(tmp_path)) == 2                                   # refused jogs are not logged
+    # Default range (+-max_travel_mm) applies to jog too; backlash overshoot counts.
+    assert run_rc(monkeypatch, tmp_path / "d", ["--servo-disabled", "jog", "--x", "121"])[0] == 6
+    assert run_rc(monkeypatch, tmp_path / "e", ["--servo-disabled", "--unidirectional", "--backlash-steps", "800",
+                                                "--x-range-mm", "-1.5,10", "jog", "--x", "-1"])[0] == 6
+
+
+def test_jog_at_mark_separate_modes_and_corrupt_log(monkeypatch, tmp_path):
+    assert run_rc(monkeypatch, tmp_path, ["--servo-disabled", "jog", "--x", "3"])[0] == 0
+    rc, log, _ = run_rc(monkeypatch, tmp_path, ["--servo-disabled", "jog", "--at-mark"])
+    assert rc == 0 and log == []                                             # nothing built, nothing moved
+    assert jog_records(tmp_path)[-1]["event"] == "at_mark"
+    assert jog_records(tmp_path)[-1]["position_after_steps"] == {"x": 0, "z": 0}
+    # A record of the real rig does not change the dry-run position (and vice versa).
+    with open(tmp_path / "jog_log.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps({"dry_run": False, "position_after_steps": {"x": 50000, "z": 0}}) + "\n")
+    assert run_rc(monkeypatch, tmp_path, ["--servo-disabled", "jog", "--x", "1"])[0] == 0
+    assert jog_records(tmp_path)[-1]["position_after_steps"] == {"x": 800, "z": 0}
+    assert capture_session.jog_position(tmp_path / "jog_log.jsonl", dry_run=False) == (50000, 0)
+    assert run_rc(monkeypatch, tmp_path, ["--servo-disabled", "jog", "--at-mark", "--x", "1"])[0] == 6
+    # A damaged log stops jog until the carriage is put back on the mark.
+    (tmp_path / "jog_log.jsonl").write_text("not json\n", encoding="utf-8")
+    rc, log, _ = run_rc(monkeypatch, tmp_path, ["--servo-disabled", "jog", "--x", "1"])
+    assert rc == 6 and log == []
+    assert run_rc(monkeypatch, tmp_path, ["--servo-disabled", "jog", "--at-mark"])[0] == 0
+
+
+def test_jog_on_the_real_rig_needs_the_hardware_flag(tmp_path, monkeypatch):
+    monkeypatch.setattr(capture_session, "HardwareController",
+                        lambda *a, **k: pytest.fail("hardware must not be constructed"))
+    assert capture_session.main(["--out", str(tmp_path), "--exp", "K15", "jog", "--x", "1"]) == 2
+    assert not (tmp_path / "jog_log.jsonl").exists()
