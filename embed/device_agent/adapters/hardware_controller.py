@@ -52,10 +52,18 @@ class HardwareController:
         kit: Any = None,
         gpio: Any = None,
         sleep=time.sleep,
+        servo_enabled: bool = True,
     ) -> None:
-        """``kit``/``gpio`` inject drivers (tests, dry-run); default = real hardware."""
+        """``kit``/``gpio`` inject drivers (tests, dry-run); default = real hardware.
+
+        ``servo_enabled=False`` (D1: pan-tilt locked mechanically): no PCA9685
+        driver is created, nothing is sent to the servos (not even the homing
+        at start-up) and the servo methods are no-ops; yaw/pitch keep their
+        nominal HOME values. The sliders are not affected.
+        """
         self.servo_config = servo_config or ServoConfig()
         self.slider_config = slider_config or SliderConfig()
+        self.servo_enabled = bool(servo_enabled)
 
         # Float typed (I2); in legacy mode the stored values stay integral.
         self.current_yaw: float = float(self.HOME_YAW)
@@ -71,29 +79,28 @@ class HardwareController:
         self._kit = kit
         self._gpio = gpio
 
-        if self._kit is None:
+        if self.servo_enabled:
             self._init_servo_driver()
-        if self._gpio is None:
-            self._init_stepper_driver()
-        else:
-            self._gpio.setmode(self._gpio.BCM)
-            self._gpio.setup(
-                [
-                    self.slider_config.x_pul_pin,
-                    self.slider_config.x_dir_pin,
-                    self.slider_config.z_pul_pin,
-                    self.slider_config.z_dir_pin,
-                ],
-                self._gpio.OUT,
-            )
+        self._init_stepper_driver()
 
-        # Gui lenh vat ly ngay khi khoi dong de dong bo trang thai RAM voi phan cung.
-        # Servo co the o bat ky vi tri nao sau khi Pi restart.
-        print(f"[HW] Khoi dong: dua servo ve home (Yaw={self.HOME_YAW}° Pitch={self.HOME_PITCH}°)")
-        self.go_home()
+        if self.servo_enabled:
+            # Gui lenh vat ly ngay khi khoi dong de dong bo trang thai RAM voi phan cung.
+            # Servo co the o bat ky vi tri nao sau khi Pi restart.
+            print(f"[HW] Khoi dong: dua servo ve home (Yaw={self.HOME_YAW}° Pitch={self.HOME_PITCH}°)")
+            self.go_home()
+        else:
+            print("[HW] Khoi dong: servo disabled (khong tao PCA9685, khong gui lenh servo)")
+
+    @property
+    def slider_pins(self) -> tuple[int, int, int, int]:
+        """The 4 BCM output pins of the slider drivers: X PUL, X DIR, Z PUL, Z DIR."""
+        c = self.slider_config
+        return (c.x_pul_pin, c.x_dir_pin, c.z_pul_pin, c.z_dir_pin)
 
     def _init_servo_driver(self) -> None:
-        """Khoi tao PCA9685 qua ServoKit."""
+        """Khoi tao PCA9685 qua ServoKit (bo qua neu da inject ``kit``)."""
+        if self._kit is not None:
+            return
         try:
             from adafruit_servokit import ServoKit
 
@@ -103,24 +110,34 @@ class HardwareController:
             raise
 
     def _init_stepper_driver(self) -> None:
-        """Khoi tao GPIO cho stepper slider."""
+        """Khoi tao GPIO cho stepper slider (RPi.GPIO neu khong inject ``gpio``)."""
+        if self._gpio is not None:
+            self._setup_slider_pins()
+            return
         try:
             import RPi.GPIO as GPIO
 
             self._gpio = GPIO
-            self._gpio.setmode(GPIO.BCM)
-            self._gpio.setup(
-                [
-                    self.slider_config.x_pul_pin,
-                    self.slider_config.x_dir_pin,
-                    self.slider_config.z_pul_pin,
-                    self.slider_config.z_dir_pin,
-                ],
-                GPIO.OUT,
-            )
+            self._setup_slider_pins()
         except Exception as exc:
             print(f"[HW] Loi khoi tao GPIO stepper: {exc}")
             raise
+
+    def _setup_slider_pins(self) -> None:
+        self._gpio.setmode(self._gpio.BCM)
+        self._gpio.setup(list(self.slider_pins), self._gpio.OUT)
+
+    def _servo_disabled(self, what: str) -> bool:
+        """True (and a log line) when servo commands must be ignored."""
+        if self.servo_enabled:
+            return False
+        print(f"[SERVO] disabled: bo qua {what}")
+        return True
+
+    def _write_servos(self, pan: Any, tilt: Any) -> None:
+        """Write the pan and tilt angles to the PCA9685 (release_servos writes pan=None itself)."""
+        self._kit.servo[self.servo_config.pan_channel].angle = pan
+        self._kit.servo[self.servo_config.tilt_channel].angle = tilt
 
     def set_pan_tilt(self, yaw_deg: float, pitch_deg: float, *, float_angles: bool = False) -> None:
         """Dat truc tiep goc Yaw/Pitch nhan duoc tu lenh.
@@ -128,6 +145,8 @@ class HardwareController:
         ``float_angles=False`` (mac dinh, hanh vi cu): lam tron ve so nguyen.
         ``float_angles=True`` (I2): giu goc so thuc, PCA9685 nhan float.
         """
+        if self._servo_disabled(f"set_pan_tilt({yaw_deg}, {pitch_deg})"):
+            return
         if self._kit is None:
             raise RuntimeError("PCA9685 chua duoc khoi tao")
 
@@ -151,8 +170,7 @@ class HardwareController:
                 + clamp_note
             )
 
-            self._kit.servo[self.servo_config.pan_channel].angle = pan_target
-            self._kit.servo[self.servo_config.tilt_channel].angle = tilt_target
+            self._write_servos(pan_target, tilt_target)
             with self._state_lock:
                 self.current_yaw = float(pan_target)
                 self.current_pitch = float(tilt_target)
@@ -165,8 +183,10 @@ class HardwareController:
         """I2: set servos, approaching each target from the same side.
 
         With the legacy profile this is exactly ``set_pan_tilt`` (one command).
-        Returns the list of (yaw, pitch) waypoints commanded.
+        Returns the list of (yaw, pitch) waypoints commanded ([] when the servo is disabled).
         """
+        if self._servo_disabled(f"approach_pan_tilt({yaw_deg}, {pitch_deg})"):
+            return []
         profile = (profile or MotionProfile()).sanitized()
         yaw_wp = unidirectional_waypoints(
             self.current_yaw, float(yaw_deg), enabled=profile.unidirectional,
@@ -193,7 +213,7 @@ class HardwareController:
         KHONG BAO GIO ngat servo tilt: tilt dang chiu tai trong luong camera, ngat
         PWM se lam camera guc xuong. Ap dung cho ca capture_session va main_app.
         """
-        if self._kit is None:
+        if self._servo_disabled("release_servos") or self._kit is None:
             return
         self._kit.servo[self.servo_config.pan_channel].angle = None
         print("[SERVO] Da ngat PWM servo PAN (servo_release_after_move); TILT van giu PWM (chiu tai camera)")
@@ -264,11 +284,14 @@ class HardwareController:
 
     def go_home(self) -> None:
         """Dua servo ve vi tri home (HOME_YAW, HOME_PITCH). Khong anh huong slider."""
+        if self._servo_disabled("go_home"):
+            return
         self.set_pan_tilt(float(self.HOME_YAW), float(self.HOME_PITCH))
 
     def reset_position(self) -> None:
         """Dua servo ve home va slider ve vi tri luc khoi dong."""
-        print(f"[HW] reset_position: servo -> home ({self.HOME_YAW}°, {self.HOME_PITCH}°), slider -> vi tri khoi dong")
+        servo_part = f"servo -> home ({self.HOME_YAW}°, {self.HOME_PITCH}°)" if self.servo_enabled else "servo disabled"
+        print(f"[HW] reset_position: {servo_part}, slider -> vi tri khoi dong")
         self.clear_emergency_stop()
         self.go_home()
 
