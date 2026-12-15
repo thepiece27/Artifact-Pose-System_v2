@@ -317,8 +317,14 @@ class HardwareController:
         dir_pin: int,
         pulse_delay: Optional[float],
     ) -> None:
-        """Phat xung stepper cho 1 truc."""
-        if steps <= 0:
+        """Phat xung stepper cho 1 truc.
+
+        ``steps`` < 0 raises ValueError before any output: before v1.4 it sent
+        no pulse but still added the negative count to the odometry.
+        """
+        if steps < 0:
+            raise ValueError(f"steps must be >= 0 (direction gives the sign), got {steps}")
+        if steps == 0:
             return
 
         effective_pulse_delay = (

@@ -13,6 +13,14 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## Đợt v1.4 (đang làm; tag `cita-capture-v1.4` sau G3a, `cita-exp-v1.4` sau G4)
+
+Chỉ ghi các thay đổi hành vi **không** nằm sau cờ hoặc profile. Commit và phần còn lại được bổ sung ở K12.
+
+| Mục | Nội dung | Ảnh hưởng tới dữ liệu | File |
+|---|---|---|---|
+| K1 | `HardwareController.move_slider_x/z` (và bản `_with_delay`) báo `ValueError` khi số bước < 0, trước mọi xung GPIO. Trước v1.4: không phát xung nhưng vẫn cộng số âm vào odometry | Không đường gọi nào hiện có truyền số bước âm (phân tích trong báo cáo G1). Dữ liệu chụp bằng v1.2 không bị ảnh hưởng | `embed/device_agent/adapters/hardware_controller.py` |
+
 ## `cita-exp-v1.2` (18/11/2026)
 
 **Ảnh hưởng tới dữ liệu.** Chưa có dữ liệu thật nào bị ảnh hưởng, vì đợt này diễn ra trước mọi phiên thật.

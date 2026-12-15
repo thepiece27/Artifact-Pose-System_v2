@@ -1,4 +1,4 @@
-"""capture_session additions of CODE_PLAN_v1.4 (H2 travel ranges; K1/K15 later). Dry-run / fakes only."""
+"""Pi-side additions of CODE_PLAN_v1.4: H2 travel ranges, K1, K15. Dry-run / fakes only."""
 import pytest
 
 from test_c0_char_pi import make_hw  # also puts embed/ on sys.path
@@ -36,3 +36,23 @@ def test_asymmetric_ranges_relative_to_the_start_mark():
 def test_range_must_contain_the_start_mark(bad):
     with pytest.raises(ValueError):
         make(x_range=bad)
+
+
+# ---------------------------------------------------------------------------
+# K1 - negative step counts are refused (decision at G1)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("call", ["move_slider_x", "move_slider_z", "move_slider_x_with_delay",
+                                  "move_slider_z_with_delay"])
+def test_negative_steps_raise_before_any_output(call):
+    hw, log, _ = make_hw()
+    hw.move_slider_x(5, 1)
+    hw.move_slider_z(5, 1)
+    log.clear()
+    args = (-3, 1, 0.001) if call.endswith("_with_delay") else (-3, 1)
+    with pytest.raises(ValueError):
+        getattr(hw, call)(*args)
+    assert log == []
+    assert (hw.current_x_steps, hw.current_z_steps) == (5, 5)
+    getattr(hw, call)(*((0,) + args[1:]))              # zero steps: still a no-op
+    assert log == [] and (hw.current_x_steps, hw.current_z_steps) == (5, 5)
