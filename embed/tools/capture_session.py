@@ -155,10 +155,20 @@ def _write_gray(path: Path, img) -> None:
 
 class Rig:
     def __init__(self, hw: HardwareController, profile: MotionProfile, *, steps_per_mm: float,
-                 max_travel_mm: float, max_servo_offset_deg: float, dry_run: bool) -> None:
+                 max_travel_mm: float, max_servo_offset_deg: float, dry_run: bool,
+                 x_range_mm: tuple[float, float] | None = None,
+                 z_range_mm: tuple[float, float] | None = None) -> None:
+        """Targets are relative to where the slider stood at start-up (the start mark).
+
+        ``x_range_mm`` / ``z_range_mm`` = allowed (min, max) target of each
+        slider axis; default = +-``max_travel_mm`` (the old symmetric limit).
+        """
         self.hw, self.profile = hw, profile
         self.steps_per_mm = steps_per_mm
         self.max_travel_steps = int(max_travel_mm * steps_per_mm)
+        lim = self.max_travel_steps / steps_per_mm
+        self.x_range_mm = self._range("x_range_mm", x_range_mm, lim)
+        self.z_range_mm = self._range("z_range_mm", z_range_mm, lim)
         self.max_servo_offset_deg = max_servo_offset_deg
         self.dry_run = dry_run
         self.home_x, self.home_z = hw.current_x_steps, hw.current_z_steps
@@ -179,25 +189,39 @@ class Rig:
         else:
             move(abs(delta), direction)
 
+    @staticmethod
+    def _range(name: str, value: tuple[float, float] | None, lim: float) -> tuple[float, float]:
+        if value is None:
+            return (-lim, lim)
+        lo, hi = float(value[0]), float(value[1])
+        if not lo <= 0.0 <= hi:
+            raise ValueError(f"{name}={value}: must satisfy min <= 0 <= max (0 = start mark)")
+        return (lo, hi)
+
     def goto(self, *, x_mm: float = 0.0, z_mm: float = 0.0, pan_deg: float = 0.0, tilt_deg: float = 0.0) -> dict:
-        for name, v, lim in (("x_mm", x_mm, self.max_travel_steps / self.steps_per_mm),
-                             ("z_mm", z_mm, self.max_travel_steps / self.steps_per_mm),
-                             ("pan_deg", pan_deg, self.max_servo_offset_deg),
-                             ("tilt_deg", tilt_deg, self.max_servo_offset_deg)):
-            if abs(v) > lim:
-                raise ValueError(f"{name}={v} exceeds safety limit {lim}")
+        servo = (-self.max_servo_offset_deg, self.max_servo_offset_deg)
+        for name, v, (lo, hi) in (("x_mm", x_mm, self.x_range_mm), ("z_mm", z_mm, self.z_range_mm),
+                                  ("pan_deg", pan_deg, servo), ("tilt_deg", tilt_deg, servo)):
+            if not lo <= v <= hi:
+                raise ValueError(f"{name}={v} outside the safety range [{lo:g}, {hi:g}]")
         self._slider("x", self.home_x + int(round(x_mm * self.steps_per_mm)))
         self._slider("z", self.home_z + int(round(z_mm * self.steps_per_mm)))
-        waypoints = self.hw.approach_pan_tilt(self.home_yaw + pan_deg, self.home_pitch + tilt_deg, self.profile)
+        waypoints = self._servo(pan_deg, tilt_deg)
         if self.on_move:
             self.on_move()
         return {"servo_waypoints": [list(w) for w in waypoints]}
+
+    def _servo(self, pan_deg: float, tilt_deg: float) -> list:
+        """Servo part of a move; nothing is sent when the servo is disabled."""
+        if not self.hw.servo_enabled:
+            return []
+        return self.hw.approach_pan_tilt(self.home_yaw + pan_deg, self.home_pitch + tilt_deg, self.profile)
 
     def settle(self, seconds: float | None = None) -> float:
         s = self.profile.settle_s if seconds is None else seconds
         if s > 0:
             time.sleep(s)
-        if self.profile.servo_release_after_move:
+        if self.profile.servo_release_after_move and self.hw.servo_enabled:
             self.hw.release_servos()
         return s
 
@@ -276,14 +300,31 @@ def _floats(text: str) -> list[float]:
     return [float(v) for v in text.split(",") if v.strip() != ""]
 
 
+def _capture_frames(writer: SessionWriter, cam, rig: Rig, n: int, *, pose_label: str, role: str, extra: dict,
+                    first_role: str | None = None, interval_s: float = 0.0, after_each=None) -> list[dict]:
+    """Capture ``n`` frames where the rig stands (no motion); frame ``rep`` = 0..n-1.
+
+    ``first_role`` replaces ``role`` for the first frame; ``after_each(frame)``
+    runs right after each frame is written, before the ``interval_s`` pause.
+    """
+    frames = []
+    for rep in range(n):
+        frame = writer.add(cam, pose_label=pose_label, rep=rep, rig=rig,
+                           role=first_role if rep == 0 and first_role else role, extra=extra)
+        if after_each is not None:
+            after_each(frame)
+        if interval_s > 0:
+            time.sleep(interval_s)
+        frames.append(frame)
+    return frames
+
+
 def cmd_burst(args, rig: Rig, cam, writer: SessionWriter) -> None:
     rig.settle()
-    for rep in range(args.n):
-        writer.add(cam, pose_label="b", rep=rep, rig=rig, role="golden" if rep == 0 and args.first_is_golden else "burst",
-                   extra={"pose_index": 0, "target": {"x_mm": 0, "z_mm": 0, "pan_deg": 0, "tilt_deg": 0},
-                          "settle_s": rig.profile.settle_s})
-        if args.interval_s > 0:
-            time.sleep(args.interval_s)
+    _capture_frames(writer, cam, rig, args.n, pose_label="b", role="burst",
+                    first_role="golden" if args.first_is_golden else None, interval_s=args.interval_s,
+                    extra={"pose_index": 0, "target": {"x_mm": 0, "z_mm": 0, "pan_deg": 0, "tilt_deg": 0},
+                           "settle_s": rig.profile.settle_s})
 
 
 def _axis_target(axis: str, value: float) -> dict:
@@ -305,14 +346,14 @@ def cmd_settle(args, rig: Rig, cam, writer: SessionWriter) -> None:
         t_move = time.monotonic()
         rig.goto(**target)
         t_done = time.monotonic()
-        for k in range(args.n_frames):
-            frame = writer.add(cam, pose_label=f"s{trial:03d}", rep=k, rig=rig, role="settle",
-                               extra={"pose_index": trial, "trial": trial, "target": target,
-                                      "t_move_start_mono_s": t_move, "t_move_end_mono_s": t_done})
+
+        def stamp(frame, t_done=t_done):
             frame["t_since_move_s"] = frame["t_mono_s"] - t_done
             writer.flush()
-            if args.interval_s > 0:
-                time.sleep(args.interval_s)
+        _capture_frames(writer, cam, rig, args.n_frames, pose_label=f"s{trial:03d}", role="settle",
+                        interval_s=args.interval_s, after_each=stamp,
+                        extra={"pose_index": trial, "trial": trial, "target": target,
+                               "t_move_start_mono_s": t_move, "t_move_end_mono_s": t_done})
         rig.settle(args.rest_s)
 
 
@@ -347,9 +388,8 @@ def cmd_grid(args, rig: Rig, cam, writer: SessionWriter) -> None:
                                "tilt_deg": _floats(args.tilt), "order": order, "seed": args.seed}
     rig.goto()
     rig.settle()
-    for rep in range(args.golden_frames):
-        writer.add(cam, pose_label="g", rep=rep, rig=rig, role="golden",
-                   extra={"pose_index": -1, "target": _axis_target("x", 0.0), "settle_s": rig.profile.settle_s})
+    _capture_frames(writer, cam, rig, args.golden_frames, pose_label="g", role="golden",
+                    extra={"pose_index": -1, "target": _axis_target("x", 0.0), "settle_s": rig.profile.settle_s})
     if args.with_stereo:
         # Golden stereo pair in the same session (needed by replay_pose / M2).
         rig.goto(x_mm=args.baseline_mm)
@@ -364,10 +404,9 @@ def cmd_grid(args, rig: Rig, cam, writer: SessionWriter) -> None:
         target = {"x_mm": x, "z_mm": z, "pan_deg": pan, "tilt_deg": tilt}
         info = rig.goto(**target)
         rig.settle()
-        for rep in range(args.frames):
-            writer.add(cam, pose_label=f"p{pose_index:03d}", rep=rep, rig=rig, role="grid",
-                       extra={"pose_index": pose_index, "target": target, "settle_s": rig.profile.settle_s,
-                              "offset_mm": None, "offset_deg": None, "stage": None, **info})
+        _capture_frames(writer, cam, rig, args.frames, pose_label=f"p{pose_index:03d}", role="grid",
+                        extra={"pose_index": pose_index, "target": target, "settle_s": rig.profile.settle_s,
+                               "offset_mm": None, "offset_deg": None, "stage": None, **info})
     if args.return_home:
         rig.goto()
 

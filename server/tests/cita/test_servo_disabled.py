@@ -63,6 +63,22 @@ def test_servo_methods_are_noops_with_a_log_line(capsys):
     assert out.count("[SERVO] disabled") == 4
 
 
+def test_rig_goto_sends_no_servo_command():
+    import capture_session
+    from adapters.motion_profile import MotionProfile
+    hw, log, _ = make_hw()
+    prof = MotionProfile(servo_release_after_move=True)
+    rig = capture_session.Rig(hw, prof, steps_per_mm=10.0, max_travel_mm=50.0, max_servo_offset_deg=15.0,
+                              dry_run=True)
+    log.clear()
+    info = rig.goto(x_mm=2.0, z_mm=-1.0)
+    rig.settle(0.0)
+    rig.goto()
+    assert info == {"servo_waypoints": []}
+    assert motion(log) == [["x", 1, 20], ["z", -1, 10], ["x", -1, 20], ["z", 1, 10]]
+    assert rig.odometry() == {"x_steps": 0, "z_steps": 0, "yaw_deg": 110.0, "pitch_deg": 35.0}
+
+
 def test_sliders_and_reset_unchanged_without_servo():
     hw, log, sleeps = make_hw()
     log.clear()
