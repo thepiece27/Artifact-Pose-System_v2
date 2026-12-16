@@ -504,7 +504,7 @@ python tools/experiments/run_replacement_trials.py --painting P101 --golden data
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
     --pi pi@<pi> --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --awb-from <awb trên Pi> \
     --gt-odometry configs/rig/gt_odometry.yaml --noise-model configs/noise_model.yaml \
-    --x-range-mm=-60,60 --z-range-mm=-40,40 --operators A,B --n-trials 12 --seed 2027 \
+    --x-range-mm=-60,60 --z-range-mm=-40,40 --operators A,B --steps a,c --n-trials 8 --seed 2027 \
     --pairs-out data/E3/replacement_P101 --change-gt <cita.change_gt.v1 của P101> --run-id E2r_P101
 python tools/experiments/eval_replacement.py --logs "logs/experiments/E2r/*.jsonl" --e3-eval results/E3/eval.json \
     --out results/E2/eval_replacement

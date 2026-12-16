@@ -50,16 +50,27 @@ from app.modules.artifact_pose.control import (ControlState, Stop, TwoAxisContro
                                                axes_from_gt_odometry)
 
 MAX_ROUNDS = 3
+PLAN_SIZE = 12          # PLAN_v2.1 §4 E2: 12 seeded offsets per print; §14.3 uses the first 8
+STEPS = ("a", "b", "c")
 
 
 def initial_offsets(seed: int, n: int, operators: list[str]) -> list[dict]:
     """Seeded list (shift 5-30 cm in a random direction on the table, yaw +-5-20 deg), shuffled;
-    operators alternate."""
+    operators alternate. Always drawn for max(n, PLAN_SIZE) entries, then the first n are kept, so
+    --n-trials 8 gives exactly the first 8 entries of the locked 12-entry list (PLAN §14.3)."""
+    size = max(n, PLAN_SIZE)
     rng = np.random.default_rng(seed)
     out = [{"shift_cm": float(rng.uniform(5, 30)), "direction_deg": float(rng.uniform(0, 360)),
-            "yaw_deg": float(rng.uniform(5, 20) * rng.choice([-1, 1]))} for _ in range(n)]
-    order = rng.permutation(n)
+            "yaw_deg": float(rng.uniform(5, 20) * rng.choice([-1, 1]))} for _ in range(size)]
+    order = rng.permutation(size)[:n]
     return [{"trial": i, **out[k], "operator": operators[i % len(operators)]} for i, k in enumerate(order)]
+
+
+def parse_steps(text: str) -> tuple:
+    steps = tuple(x.strip() for x in str(text).split(",") if x.strip())
+    if steps not in (("a", "b", "c"), ("a", "c")):
+        raise SystemExit(f"--steps {text}: must be a,b,c or a,c")
+    return steps
 
 
 def offsets_of(gt: dict) -> dict:
@@ -296,9 +307,10 @@ def run_trial(backend, offset: dict, args, log: TrialLogger, ctrl: TwoAxisContro
                          f"{offset['direction_deg']:.0f}°), xoay {offset['yaw_deg']:+.0f}°")
     backend.place_on_marks(f"(a) {op}: đặt lại rig theo vạch")
     last = capture("a", 0, {})
-    # (b)
+    # (b) -- skipped with --steps a,c (PLAN §14: step b cut)
+    steps = getattr(args, "steps", STEPS)
     rounds_b, g = 0, None
-    for k in range(1, MAX_ROUNDS + 1):
+    for k in (range(1, MAX_ROUNDS + 1) if "b" in steps else ()):
         st = _state(last, args.tol_t_mm)
         if st is None:
             break
@@ -308,7 +320,7 @@ def run_trial(backend, offset: dict, args, log: TrialLogger, ctrl: TwoAxisContro
         backend.follow(g["instructions"], "(b) " + "; ".join(s["text"] for s in g["instructions"]))
         rounds_b = k
         last = capture("b", k, {"guidance": g})
-    if rounds_b == 0:
+    if rounds_b == 0 and "b" in steps:
         caps["b"] = [caps["a"][-1]]                   # nothing to do: b = a
     # (c)
     ctrl.q = np.zeros(2)
@@ -333,18 +345,19 @@ def run_trial(backend, offset: dict, args, log: TrialLogger, ctrl: TwoAxisContro
     else:
         stop_c = "max_rounds"
     if "c" not in caps:
-        caps["c"] = [caps["b"][-1]]
+        caps["c"] = [caps["b" if "b" in steps else "a"][-1]]
     # slider back to the mark for the next trial
     if np.any(ctrl.q != 0):
         if isinstance(backend, PiBackend):
             backend.jog(float(-ctrl.q[0]), float(-ctrl.q[1]), operator=op)
         else:
             backend.jog(float(-ctrl.q[0]), float(-ctrl.q[1]))
-    final = {s: caps[s][-1]["residual"] for s in ("a", "b", "c")}
+    final = {s: caps[s][-1]["residual"] for s in steps}
     summary = {"trial": trial, "operator": op, "initial_offset": offset, "final": final,
                "rounds_b": rounds_b, "rounds_c": n_cmd, "n_slider_commands": n_cmd, "stop_c": stop_c,
                "slider_q_mm": ctrl.q.tolist(), "time_s": time.time() - t0,
-               "last_images": {s: (caps[s][-1].get("images") or [None])[-1] for s in ("a", "b", "c")}}
+               "steps": list(steps),
+               "last_images": {s: (caps[s][-1].get("images") or [None])[-1] for s in steps}}
     log.log(arm="trial", input={"trial": trial, "painting": args.painting, "backend": backend.name},
             output=summary, status="ok", record_type="trial")
     return summary
@@ -407,7 +420,7 @@ def write_pairs(out: Path, golden_image: Path, trials: list[dict], args) -> Path
         shutil.copy2(args.change_gt, out / gt_name)
     pairs = []
     for t in trials:
-        for step in ("a", "b", "c"):
+        for step in t["final"]:
             src, res = t["last_images"].get(step), t["final"][step]
             if not src:
                 continue
@@ -434,7 +447,8 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     p.add_argument("--golden", default=None, help="golden capture session (E3 golden S0 of this print)")
     p.add_argument("--calib", default=None)
     p.add_argument("--noise-model", default=None, help="override pose.noise_model of M5 (E0 noise_model.yaml)")
-    p.add_argument("--n-trials", type=int, default=12)
+    p.add_argument("--n-trials", type=int, default=12, help="first N entries of the seeded 12-entry list")
+    p.add_argument("--steps", default="a,b,c", help="a,b,c (default) or a,c (PLAN §14: step b cut)")
     p.add_argument("--seed", type=int, default=2027)
     p.add_argument("--operators", default="A,B")
     p.add_argument("--lighting", default="L1")
@@ -469,6 +483,7 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     if not args.virtual and not args.pi:
         p.error("--pi is required (or --virtual)")
     args.travel, args.reserve = slider_limits(args)
+    args.steps = parse_steps(args.steps)
     operators = [o.strip() for o in args.operators.split(",") if o.strip()]
     plan = initial_offsets(args.seed, args.n_trials, operators)
     if args.virtual:
@@ -489,6 +504,7 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     log.log(arm="plan", input={"painting": args.painting, "backend": backend.name, "argv": sys.argv[1:]},
             output={"offsets": plan, "axis_model": None if ctrl.model is None else
                     {"source": ctrl.model["source"], "sha256": ctrl.model.get("sha256"), "D": ctrl.D.tolist()},
+                    "steps": list(args.steps),
                     "rule": {"tol_t_mm": args.tol_t_mm, "reserve_mm": list(args.reserve),
                              "travel_mm": [list(t) for t in args.travel],
                              "max_rounds": MAX_ROUNDS}}, record_type="plan")
@@ -511,7 +527,7 @@ def main(argv=None, *, runner=None, ask=None) -> int:
         trials.append(t)
         f = t["final"]
         print(f"t{t['trial']:02d} {t['operator']}: " + "  ".join(
-            f"{s}={f[s]['t_norm_mm']:.1f}mm/{f[s]['R_norm_deg']:.2f}deg" if f[s]["ok"] else f"{s}=-" for s in "abc")
+            f"{s}={f[s]['t_norm_mm']:.1f}mm/{f[s]['R_norm_deg']:.2f}deg" if f[s]["ok"] else f"{s}=-" for s in f)
             + f"  (b {t['rounds_b']} rounds, c {t['n_slider_commands']} jogs, {t['stop_c']})")
     if args.pairs_out and not args.virtual:
         g = backend.golden.session.golden_frames()[0].path if backend.golden is not None else None

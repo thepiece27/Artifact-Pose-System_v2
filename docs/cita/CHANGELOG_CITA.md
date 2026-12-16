@@ -28,6 +28,8 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 - Thu gọn phạm vi (PLAN §14.2–§14.3): E0 rút gọn (bỏ E0.7, khóa servo, E0.8); E1 3 tranh × 2 phiên, chỉ L0, M1/M2/M2-full/M3/M4/M4-T (+M5 cho E2); E3 val 2 bản, test 4 bản (matte, glossy), chỉ L1, P0/P2/PN; E2 2 tranh × 8 lần, a → c. Code của các mục bị cắt giữ nguyên.
 - `26b3a35`: `jog` in vị trí hiện tại so với vạch trước mọi thông báo lỗi (quyết định G2b). Pi cập nhật một lần lên commit này; tag `cita-capture-v1.4` đặt trên nó khi `RUNBOOK_v2` §1.1 A đạt.
 - G3a = `RUNBOOK_v2` §1.1 A (bỏ burst v1.2 và `compare_manifests`). Seed giữ nguyên, không tạo seed mới.
+- `run_replacement_trials`: cờ `--steps` (mặc định `a,b,c`; E2 chạy `--steps a,c`); danh sách lệch luôn sinh đủ 12 mục theo seed rồi lấy N mục đầu theo `--n-trials` (N = 12 cho kết quả như trước; N < 12 trước đây cho danh sách khác). `eval_replacement` chạy được khi không có b: chỉ so a với c. Chưa có dữ liệu E2 nào.
+- `calibrate_thresholds` (quyết định P, 16/12): bộ cặp đưa vào chỉ gồm cặp không đổi S0 lệch 0 và 2 mm + cặp quay bán tổng hợp ≤ 1° (`data/E3/val_<bản>_calib`, `RUNBOOK_v2` §4); dự kiến 32 cặp (22 nếu golden là một trong 3 ảnh lệch 0).
 - Phiên chụp khi camera còn trên pan-tilt: `excluded`. Số đo vạch d₋, d₊ và giá trị dự trữ/hành trình của E2 sẽ ghi ở đây khi P cung cấp.
 
 ### Thay đổi hành vi không nằm sau cờ / profile

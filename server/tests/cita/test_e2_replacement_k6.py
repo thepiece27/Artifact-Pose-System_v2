@@ -277,3 +277,24 @@ def _gt_odometry(tmp_path, a_x=(1.0, 0.0, 0.0), a_z=(0.0, 0.0, 1.0)) -> Path:
     p.write_text(yaml.safe_dump({"schema": "cita.gt_odometry.v1", "a_x": list(a_x), "a_z": list(a_z)}),
                  encoding="utf-8")
     return p
+
+
+# ------------------------------------------------------------------ E2 per PLAN §14: a -> c, first 8 of the 12-entry list
+def test_steps_a_c_first_8_of_the_locked_list_and_eval(tmp_path):
+    assert R.initial_offsets(2027, 8, ["A", "B"]) == R.initial_offsets(2027, 12, ["A", "B"])[:8]
+    assert R.main(["--painting", "P101", "--virtual", "--steps", "a,c", "--n-trials", "8", "--seed", "2027",
+                   "--log-root", str(tmp_path / "logs"), "--run-id", "ac"]) == 0
+    rows = read_jsonl(tmp_path / "logs" / "E2r" / "ac.jsonl")
+    (plan,) = [r for r in rows if r["arm"] == "plan"]
+    assert plan["output"]["steps"] == ["a", "c"]
+    assert plan["output"]["offsets"] == R.initial_offsets(2027, 12, ["A", "B"])[:8]
+    assert {r["arm"] for r in rows if r.get("record_type") == "capture"} <= {"a", "c"}
+    trials = [r["output"] for r in rows if r["arm"] == "trial"]
+    assert len(trials) == 8 and all(set(t["final"]) == {"a", "c"} and t["rounds_b"] == 0 for t in trials)
+    res = eval_replacement.evaluate(rows, {"tau_t_mm": 3.0})
+    assert res["steps"] == ["a", "c"] and set(res["summary"]) == {"a", "c"}
+    assert [x["contrast"] for x in res["paired_tests"]["within_tau"]] == ["a-c"]
+    assert [x["contrast"] for x in res["paired_tests"]["residual_t"]] == ["a-c"]
+    assert {x["step"] for x in res["residuals"]} == {"a", "c"} and res["h4"]["p_holm_a_vs_c"] is not None
+    with pytest.raises(SystemExit, match="a,b,c or a,c"):
+        R.main(["--painting", "P101", "--virtual", "--steps", "a,b", "--log-root", str(tmp_path / "logs")])

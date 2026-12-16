@@ -71,7 +71,7 @@ $PY tools/capture_session.py --exp CHK --servo-disabled --awb-from $AWB --operat
 ```bash
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
     --pi $PI --pi-embed /home/cita/<repo>/embed --pi-python /home/cita/venvs/cita/bin/python \
-    --x-range-mm=<..> --z-range-mm=<..> --dry-run --n-trials 1 --run-id E2r_dryrun
+    --x-range-mm=<..> --z-range-mm=<..> --steps a,c --dry-run --n-trials 1 --run-id E2r_dryrun
 ```
 
 Đạt khi: chạy hết 1 lượt; các phiên `E2r_dryrun_t00_*` được chép về `data/sessions/E2/`; log `logs/experiments/E2r/E2r_dryrun.jsonl` có bản ghi `plan`, `a`, `trial`. Ảnh dry-run là ảnh xám nên pose/GT-B báo lỗi — đó là bình thường ở bước này.
@@ -187,8 +187,18 @@ python tools/experiments/make_rotation_pairs.py pairs --pairs data/E3/test_P101 
 python tools/experiments/measure_pair_offsets.py --pairs data/E3/test_P101 --gt-odometry configs/rig/gt_odometry.yaml \
     --surface glossy --lighting L1 --print-id P101
 # ngưỡng (chỉ val) -> tag cita-thresholds-v2.1 -> test MỘT lần
-python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val --pipeline P2 --out configs/thresholds_P2.yaml
-python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val --pipeline PN --out configs/thresholds_PN.yaml
+# Bộ cặp đưa vào calibrate_thresholds (PLAN §4 E3, §14.3): CHỈ cặp không đổi của S0 ở lệch 0 và 2 mm, cộng cặp quay
+# bán tổng hợp <= 1° sinh từ chính các cặp lệch 0 đó. Dựng riêng cho mỗi bản val một thư mục data/E3/val_<bản>_calib
+# (golden S0 + ảnh S0 lệch 0 và 2 mm, GT rỗng). Các cặp val khác (5, 10 mm; S1) vẫn giữ ở data/E3/val_<bản>,
+# không dùng để chọn ngưỡng.
+python tools/experiments/make_rotation_pairs.py pairs --pairs data/E3/val_<bản>_calib --angles 0.5,1 --axes yaw,pitch
+python tools/experiments/measure_pair_offsets.py --pairs data/E3/val_<bản>_calib --gt-odometry configs/rig/gt_odometry.yaml \
+    --surface <matte|glossy> --lighting L1 --print-id <bản>
+# Dự kiến với 2 bản val: mỗi bản 4 cặp thật (3 lệch 0 + 1 lệch 2 mm) + 12 cặp quay (3 nguồn x yaw/pitch x 0,5°/1°)
+# = 32 cặp không đổi; nếu golden là một trong 3 ảnh lệch 0 thì 2 x (3 + 8) = 22. calibrate_thresholds in số này (n_unchanged_val);
+# < 20 -> DỪNG, báo P.
+python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_*_calib --split val --pipeline P2 --out configs/thresholds_P2.yaml
+python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_*_calib --split val --pipeline PN --out configs/thresholds_PN.yaml
 # PLAN §14.2: P0 (ngưỡng Otsu gốc), P2, PN; bỏ P1, PN+
 python tools/experiments/replay_change.py --pairs data/E3/test_* --pipelines P0,P2,PN \
     --thresholds configs/thresholds_P2.yaml configs/thresholds_PN.yaml --run-id E3_test
@@ -201,18 +211,18 @@ Gói `AIInputPackage` của test chỉ bàn giao **sau khi** mô hình AI đã �
 ## 5. E2 (19/12; laptop điều phối, không server/MQTT/DB; PLAN §14.3: 2 tranh × 8 lần, a → c)
 
 - Nhánh (c) tính lệnh từ **M5** (3 khung mỗi lần chụp, mô hình nhiễu `configs/noise_model.yaml`; profile `C-2A`, trục slider từ `configs/rig/gt_odometry.yaml`). GT-B (tấm mốc) **chỉ để đo**, không đi vào lệnh. M5 có một dòng mô tả trong T2.
-- (16/12) Nhánh (b) đã cắt và E2 dùng 8 mục đầu của danh sách lệch 12 mục có seed: `run_replacement_trials` hiện vẫn chạy a → b → c và sinh danh sách theo `--n-trials` — chờ P quyết (báo cáo Việc 2).
+- (16/12) Nhánh (b) đã cắt: chạy `--steps a,c`. `--n-trials 8` lấy đúng 8 mục đầu của danh sách 12 mục đã khóa (seed 2027; cùng danh sách cho cả hai tranh). `eval_replacement` khi không có b chỉ so a với c (McNemar, Wilcoxon).
 
 ```bash
 # 0) thử: ảo, rồi lệnh thật với phần cứng giả trên Pi
 python tools/experiments/run_replacement_trials.py --painting P101 --virtual --n-trials 2 --log-root /tmp/cita/logs
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
-    --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --x-range-mm=<..> --z-range-mm=<..> --dry-run --n-trials 1
-# 1) thật: mỗi tranh 12 lượt, 2 người luân phiên (tool tự chạy `jog --at-mark` sau khi người vận hành xác nhận)
+    --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --x-range-mm=<..> --z-range-mm=<..> --steps a,c --dry-run --n-trials 1
+# 1) thật: mỗi tranh 8 lượt (a -> c), 2 người luân phiên (tool tự chạy `jog --at-mark` sau khi người vận hành xác nhận)
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
     --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --awb-from <$AWB trên Pi> \
     --gt-odometry configs/rig/gt_odometry.yaml --noise-model configs/noise_model.yaml \
-    --x-range-mm=<..> --z-range-mm=<..> --operators A,B --n-trials 12 --seed 2027 \
+    --x-range-mm=<..> --z-range-mm=<..> --operators A,B --steps a,c --n-trials 8 --seed 2027 \
     --pairs-out data/E3/replacement_P101 --change-gt <cita.change_gt.v1 của P101> --run-id E2r_P101
 # 2) đánh giá (τ*_t lấy từ eval E3: P2, glossy, L1)
 python tools/experiments/eval_replacement.py --logs "logs/experiments/E2r/E2r_*.jsonl" --e3-eval results/E3/eval.json \

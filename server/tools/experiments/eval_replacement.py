@@ -7,7 +7,8 @@
 
 Per step a / b / c (final capture of every trial, GT-B): residual translation (norm and
 X / Y / Z) and rotation (norm and yaw / pitch / roll), share of trials within tau*_t
-(translation norm <= tau*_t, Wilson CI); time, guidance rounds, slider commands.
+(translation norm <= tau*_t, Wilson CI); time, guidance rounds, slider commands. Steps = those present
+in every trial (``--steps a,c`` of the runner: no b; then the paired tests compare a with c only).
 Paired tests over the trials with GT-B at all three steps: exact McNemar on "within
 tau*_t" (a vs c, b vs c) and Wilcoxon signed-rank on the residual translation
 (a vs c, b vs c), Holm inside each family. H4 supported when rate(c) >= 0.8 and
@@ -54,6 +55,11 @@ def trials_of(rows: list[dict]) -> list[dict]:
     return out
 
 
+def steps_of(trials: list[dict]) -> list[str]:
+    """Steps logged for every trial (a, c without b when the runner ran --steps a,c)."""
+    return [s for s in STEPS if all(s in t["final"] for t in trials)] if trials else list(STEPS)
+
+
 def step_summary(trials: list[dict], step: str, tau: float) -> dict:
     res = [t["final"][step] for t in trials if t["final"][step].get("ok")]
     within = [r["t_norm_mm"] <= tau for r in res]
@@ -66,8 +72,9 @@ def step_summary(trials: list[dict], step: str, tau: float) -> dict:
             "abs_yaw_deg": absv("yaw_deg"), "abs_pitch_deg": absv("pitch_deg"), "abs_roll_deg": absv("roll_deg")}
 
 
-def paired_tests(trials: list[dict], tau: float) -> dict:
+def paired_tests(trials: list[dict], tau: float, steps: list[str] | None = None) -> dict:
     from scipy import stats
+    STEPS = steps or steps_of(trials)          # noqa: N806 (local: the steps present)
     units = [t for t in trials if all(t["final"][s].get("ok") for s in STEPS)]
     out = {"n_units": len(units), "within_tau": [], "residual_t": []}
     if not units:
@@ -75,7 +82,7 @@ def paired_tests(trials: list[dict], tau: float) -> dict:
     within = {s: [t["final"][s]["t_norm_mm"] <= tau for t in units] for s in STEPS}
     t_norm = {s: np.asarray([t["final"][s]["t_norm_mm"] for t in units]) for s in STEPS}
     raw_m, raw_w = {}, {}
-    for a in ("a", "b"):
+    for a in [s for s in ("a", "b") if s in STEPS]:
         m = mcnemar(within[a], within["c"])
         raw_m[f"{a}-c"] = {"only_first": m["a_only"], "only_c": m["b_only"], "p_exact": m["p_exact"],
                            "rate_first": float(np.mean(within[a])), "rate_c": float(np.mean(within["c"]))}
@@ -92,23 +99,25 @@ def paired_tests(trials: list[dict], tau: float) -> dict:
 def evaluate(rows: list[dict], tau: dict) -> dict:
     trials = trials_of(rows)
     t = float(tau["tau_t_mm"])
-    summary = {s: step_summary(trials, s, t) for s in STEPS}
-    paired = paired_tests(trials, t)
+    steps = steps_of(trials)
+    summary = {s: step_summary(trials, s, t) for s in steps}
+    paired = paired_tests(trials, t, steps)
     ac = next((x for x in paired["within_tau"] if x["contrast"] == "a-c"), None)
     rc = summary["c"]["within_tau"]
     h4 = {"rate_c": rc, "rate_a": summary["a"]["within_tau"], "threshold": H4_RATE,
           "p_holm_a_vs_c": None if ac is None else ac["p_holm"],
           "supported": bool(ac is not None and rc is not None and rc >= H4_RATE and ac["rate_c"] > ac["rate_first"]
                             and ac["p_holm"] < 0.05)}
-    by_painting = {p: {s: step_summary([x for x in trials if x["painting"] == p], s, t) for s in STEPS}
+    by_painting = {p: {s: step_summary([x for x in trials if x["painting"] == p], s, t) for s in steps}
                    for p in sorted({x["painting"] for x in trials})}
     residuals = [{"trial": x["trial"], "painting": x["painting"], "step": s, "t_norm_mm": x["final"][s]["t_norm_mm"],
-                  "R_norm_deg": x["final"][s]["R_norm_deg"]} for x in trials for s in STEPS if x["final"][s].get("ok")]
+                  "R_norm_deg": x["final"][s]["R_norm_deg"]} for x in trials for s in steps if x["final"][s].get("ok")]
     effort = {"time_s": describe([x["time_s"] for x in trials]), "rounds_b": describe([x["rounds_b"] for x in trials]),
               "slider_commands": describe([x["n_slider_commands"] for x in trials]),
               "stop_c": {k: sum(1 for x in trials if str(x.get("stop_c")) == k)
                          for k in sorted({str(x.get("stop_c")) for x in trials})}}
-    return {"experiment": "E2r", "tau": tau, "n_trials": len(trials), "summary": summary, "paired_tests": paired,
+    return {"experiment": "E2r", "tau": tau, "n_trials": len(trials), "steps": steps, "summary": summary,
+            "paired_tests": paired,
             "h4": h4, "by_painting": by_painting, "effort": effort, "residuals": residuals, "trials": trials}
 
 
@@ -136,7 +145,7 @@ def main(argv=None) -> int:
         w.writerow(["painting", "trial", "operator", "step", "ok", "t_norm_mm", "x_mm", "y_mm", "z_mm", "R_norm_deg",
                     "yaw_deg", "pitch_deg", "roll_deg", "rounds_b", "slider_commands", "time_s"])
         for x in res["trials"]:
-            for s in STEPS:
+            for s in res["steps"]:
                 r = x["final"][s]
                 t = r.get("t_mm") or [None] * 3
                 w.writerow([x["painting"], x["trial"], x.get("operator"), s, r.get("ok"), r.get("t_norm_mm"), *t,
@@ -144,8 +153,8 @@ def main(argv=None) -> int:
                             x["rounds_b"], x["n_slider_commands"], x["time_s"]])
     log_tool_run("E2r", "eval_replacement", inputs=files, log_root=args.log_root, run_id=args.run_id,
                  outputs={"result": str(output_file(out, ".json")), "h4": res["h4"],
-                          "within_tau": {s: res["summary"][s]["within_tau"] for s in STEPS}})
-    for s in STEPS:
+                          "within_tau": {s: res["summary"][s]["within_tau"] for s in res["steps"]}})
+    for s in res["steps"]:
         m = res["summary"][s]
         print(f"{s}: within tau*_t {m['within_tau']} (n={m['n_with_gt']}), t median {m['t_norm_mm']['median']} mm")
     print(f"H4 supported: {res['h4']['supported']}")
