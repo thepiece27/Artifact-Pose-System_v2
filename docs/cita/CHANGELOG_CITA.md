@@ -29,7 +29,9 @@ Tra SHA đầy đủ của các commit trong tài liệu và manifest cũ bằng
 
 **Pi và G3a.** Theo xác nhận của người phụ trách, Pi đang chạy `26b3a35`. Cây tệp giống hệt `31fc3e3` nên không cần cập nhật Pi. Khi người phụ trách báo đạt G3a, đặt tag `cita-capture-v1.4` trên commit mới `31fc3e3406c034622a81d966b70cbd93db338e23`. Mốc này thay cho các mã ứng viên ghi trước ngày 17/12. Chưa tạo tag trong lần viết lại này.
 
-Bảy tag sau đã được đặt lại ở local, giữ nguyên tên và trỏ đến các commit mới tương ứng. Hai tag có chú thích giữ nguyên thông điệp, người gắn tag và thời gian. Bảng ghi SHA của **commit đích**.
+Bảy tag đầu trong bảng đã được đặt lại cùng tên trên các commit mới tương ứng. Trong số đó, hai tag có chú thích giữ nguyên thông điệp, người gắn tag và thời gian. Bảng ghi SHA của **commit đích**.
+
+Lúc **06:53:35 ngày 17/12/2026 (UTC+7)**, nhóm tạo mới tag có chú thích `cita-protocol-v2.2` trên `d4f1941` để đánh dấu PLAN §15. Commit này có cùng tree hash `bc84349ecdb8a69de8ecb5d8ce3ba682a09189d3` với `4ed0f75` trong lịch sử cũ. Trước đó chưa có tag `cita-protocol-v2.2`.
 
 | Tag | Commit cũ | Commit mới |
 |---|---|---|
@@ -40,6 +42,7 @@ Bảy tag sau đã được đặt lại ở local, giữ nguyên tên và trỏ
 | `cita-exp-v1.1` | `7016514` | `54d2e9ac8b38231e184df29e3397550f6c1d3ba6` |
 | `cita-exp-v1.2` | `61b14e3` | `5751257e4ee9c82c1e76d8bf041dbbe9355acb43` |
 | `cita-protocol-v2.1` | `87387d7` | `4367e419c02947b7a5663a1c4ed6029ab211fd85` |
+| `cita-protocol-v2.2` | `4ed0f75` | `d4f194154d183927eaef0b4113da1623edb46dce` |
 
 ## Đợt v1.4 (nhánh `cita/v1.4-dev`; tag `cita-capture-v1.4` sau G3a, `cita-exp-v1.4` sau G4)
 
