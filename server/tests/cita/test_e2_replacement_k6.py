@@ -237,3 +237,43 @@ def test_golden_context_pose_and_gt_agree_on_a_synthetic_session(tmp_path):
         assert np.linalg.norm(c - [10.0, 0.0, 0.0]) < 3.0 and abs(c[0]) > 3 * max(abs(c[1]), abs(c[2]))
     g = G.guidance(c_pose, pose["estimate"]["rotvec_deg"], reserve_mm=(2.0, 2.0))
     assert g["instructions"][0]["action"] == "shift_x" and "sang trái" in g["instructions"][0]["text"]
+
+
+# ------------------------------------------------------------------ slider-direction check (G3b item 9)
+def test_slider_check_virtual_passes_and_returns_to_the_mark(tmp_path):
+    assert R.main(["--painting", "P101", "--virtual", "--slider-check", "10", "--gt-odometry",
+                   str(_gt_odometry(tmp_path)), "--log-root", str(tmp_path / "logs"), "--run-id", "chk"]) == 0
+    (rec,) = [r for r in read_jsonl(tmp_path / "logs" / "E2r" / "chk.jsonl") if r["arm"] == "slider_check"]
+    o = rec["output"]
+    assert o["ok"] and o["sign_ok"] and o["scale_ok"] and o["residual_ok"]
+    assert o["command_mm"][0] == pytest.approx(-10.0 / 1.02, abs=1.5)                # back along -X
+    assert np.sum(o["back_to_mark_mm"]) + 10 + np.sum(o["command_mm"]) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_slider_check_fails_when_the_axis_sign_is_wrong(tmp_path):
+    bad = _gt_odometry(tmp_path, a_x=(-1.0, 0.0, 0.0))                              # model says X moves -x
+    assert R.main(["--painting", "P101", "--virtual", "--slider-check", "10", "--gt-odometry", str(bad),
+                   "--log-root", str(tmp_path / "logs"), "--run-id", "bad"]) == 1
+    (rec,) = [r for r in read_jsonl(tmp_path / "logs" / "E2r" / "bad.jsonl") if r["arm"] == "slider_check"]
+    assert not rec["output"]["ok"] and not rec["output"]["sign_ok"]
+
+
+def test_slider_check_ssh_commands(tmp_path):
+    cmds = []
+    ok = type("Res", (), {"returncode": 0})()
+    assert R.main(pi_args(tmp_path, "--dry-run", "--slider-check", "10"), runner=lambda c: cmds.append(c) or ok,
+                  ask=lambda text: "") == 1                                         # fake SSH: no images, no pose
+    jogs = [remote_argv(c) for c in cmds if c[0] == "ssh" and "jog" in remote_argv(c)]
+    assert jogs[0][-2:] == ["jog", "--at-mark"] and jogs[1][-5:] == ["jog", "--x", "10.000", "--z", "0.000"]
+    assert jogs[-1][-5:] == ["jog", "--x", "-10.000", "--z", "-0.000"]               # no pose (fake): undo the offset
+    labels = [remote_argv(c)[remote_argv(c).index("--label") + 1] for c in cmds if c[0] == "ssh"
+              and "manual" in remote_argv(c)]
+    assert labels == ["chk_mark", "chk_offset"]
+
+
+def _gt_odometry(tmp_path, a_x=(1.0, 0.0, 0.0), a_z=(0.0, 0.0, 1.0)) -> Path:
+    import yaml
+    p = tmp_path / f"gt_{a_x[0]:+g}.yaml"
+    p.write_text(yaml.safe_dump({"schema": "cita.gt_odometry.v1", "a_x": list(a_x), "a_z": list(a_z)}),
+                 encoding="utf-8")
+    return p

@@ -350,6 +350,53 @@ def run_trial(backend, offset: dict, args, log: TrialLogger, ctrl: TwoAxisContro
     return summary
 
 
+def _cap(backend, label: str, op: str | None) -> dict:
+    return backend.capture(label, operator=op) if isinstance(backend, PiBackend) else backend.capture(label)
+
+
+def _jog(backend, x: float, z: float, op: str | None) -> dict:
+    return backend.jog(x, z, operator=op) if isinstance(backend, PiBackend) else backend.jog(x, z)
+
+
+def slider_check(backend, args, log: TrialLogger, ctrl: TwoAxisController) -> dict:
+    """One step-(c) round from a KNOWN slider offset (G3b item 9, before E2): with the rig on its
+    marks, ``jog --x X`` -> capture -> C-2A command -> jog -> capture -> back to the mark.
+    Passes when the X command opposes the offset, |u_x + X| <= 30 % of |X| (axis scale) and the
+    GT-B residual after the round is < 1 mm."""
+    op = (args.operators.split(",") or [None])[0]
+    X = float(args.slider_check)
+    out: dict = {"x_offset_mm": X}
+    out["at_mark"] = offsets_of(_cap(backend, "chk_mark", op)["gt"])
+    _jog(backend, X, 0.0, op)
+    pos = np.array([X, 0.0])                # slider position from the mark (commanded mm)
+    c0 = _cap(backend, "chk_offset", op)
+    out["offset_gt_b"] = offsets_of(c0["gt"])
+    st = _state(c0, args.tol_t_mm)
+    cmd = None
+    if st is None:
+        out.update(ok=False, reason="no M5 pose at the offset position")
+    else:
+        ctrl.q = np.zeros(2)
+        cmd = ctrl.step(st)
+        if isinstance(cmd, Stop):
+            out.update(ok=False, reason=cmd.reason)
+            cmd = None
+    if cmd is not None:
+        u = [float(v) for v in cmd.dq[:2]]
+        _jog(backend, u[0], u[1], op)
+        pos += u
+        res = offsets_of(_cap(backend, "chk_after", op)["gt"])
+        out.update(command_mm=u, pose_c_mm=st.c_mm.tolist(), after_gt_b=res,
+                   sign_ok=bool(u[0] * X < 0), scale_ok=bool(abs(u[0] + X) <= 0.3 * abs(X)),
+                   residual_ok=bool(res["ok"] and res["t_norm_mm"] < 1.0))
+        out["ok"] = out["sign_ok"] and out["scale_ok"] and out["residual_ok"]
+    out["back_to_mark_mm"] = (-pos).tolist()
+    _jog(backend, float(-pos[0]), float(-pos[1]), op)
+    log.log(arm="slider_check", input={"painting": args.painting, "backend": backend.name},
+            output=out, status="ok" if out.get("ok") else "fail", record_type="slider_check")
+    return out
+
+
 def write_pairs(out: Path, golden_image: Path, trials: list[dict], args) -> Path:
     """golden + last image of every step -> cita.pairs.v2 ``replacement`` pairs (images copied)."""
     out.mkdir(parents=True, exist_ok=True)
@@ -412,6 +459,9 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     p.add_argument("--z-range-mm", default=None, help="MIN,MAX from the start mark, as --x-range-mm")
     p.add_argument("--sessions-out", default=str(SERVER / "data" / "sessions"))
     p.add_argument("--pairs-out", default=None, help="write the replacement pairs for E3 here")
+    p.add_argument("--slider-check", type=float, default=None, metavar="X_MM",
+                   help="instead of the trials: one step-(c) round from a known slider offset of X_MM along X "
+                        "(rig on its marks), to check the slider direction; exit 1 if it fails")
     p.add_argument("--change-gt", default=None, help="cita.change_gt.v1 of the print (copied to every pair)")
     add_log_args(p)
     args = p.parse_args(argv)
@@ -446,6 +496,15 @@ def main(argv=None, *, runner=None, ask=None) -> int:
     if at.get("returncode"):
         print(f"jog --at-mark failed (rc {at['returncode']}): stop", file=sys.stderr)
         return 1
+    if args.slider_check is not None:
+        chk = slider_check(backend, args, log, ctrl)
+        u = chk.get("command_mm")
+        print(f"slider check: offset X {chk['x_offset_mm']:+.1f} mm -> command "
+              + (f"X {u[0]:+.2f} Z {u[1]:+.2f} mm, residual after "
+                 f"{(chk['after_gt_b'] or {}).get('t_norm_mm')} mm" if u else f"none ({chk.get('reason')})")
+              + f" -> {'OK' if chk.get('ok') else 'KIEM LAI (xem log)'}")
+        print(f"E2r log: {log.path} ({log.count} records)")
+        return 0 if chk.get("ok") else 1
     trials = []
     for off in plan:
         t = run_trial(backend, off, args, log, ctrl)
