@@ -242,3 +242,27 @@ def test_output_file_keeps_dots_in_prefixes():
     assert output_file("r/ev_aligned_0.586_1", ".json") == Path("r/ev_aligned_0.586_1.json")
     assert output_file("r/eval.json", "_trials.json") == Path("r/eval_trials.json")
     assert output_file("r/all.md", ".tex") == Path("r/all.tex")
+
+
+def test_t4_e2_and_e0_parts():
+    """T4 (16/12): E2 steps a and c from eval_replacement + E0 slider / wobble summary; BOM is typed by hand."""
+    e2r = {"experiment": "E2r", "tau": {"tau_t_mm": 6.5},
+           "summary": {s: {"within_tau": r, "within_tau_wilson_ci95": ci, "t_norm_mm": _dist(t), "R_norm_deg": _dist(rr)}
+                       for s, r, ci, t, rr in (("a", 0.25, [0.1, 0.49], 9.4, 1.234), ("b", 0.5, [0.3, 0.7], 5.0, 0.2),
+                                               ("c", 0.9375, [0.72, 0.99], 1.1, 1.201))},
+           "effort": {"slider_commands": _dist(2.0), "time_s": _dist(312.0)}}
+    e0 = {"experiment": "E0", "slider": {"x": {"repeat_sigma_mm": 0.042, "backlash_mm": 0.31},
+                                         "z": {"repeat_sigma_mm": 0.057, "backlash_mm": None}},
+          "wobble_p95_deg": 0.0123}
+    md, tex = make_tables.render([e2r, e0], "vi")
+    head, rows = _table_rows(md, "E2 – đặt lại thiết bị")
+    assert head == ["Bước", "Trong τ*_t (%) [CI]", "t còn lại, trung vị (mm)", "R còn lại, trung vị (°)",
+                    "Số vòng slider (trung vị)", "Thời gian/lượt (s)"]
+    assert rows == [["a", "25.0 [10.0, 49.0]", "9.40", "1.234", NA, NA],
+                    ["c", "93.8 [72.0, 99.0]", "1.10", "1.201", "2.0", "312"]]          # step b is cut (PLAN §14)
+    assert "τ*_t = 6.50 mm" in md
+    head, rows = _table_rows(md, "E0 – slider")
+    assert head == ["Đại lượng", "Giá trị"]
+    assert rows == [["σ lặp lại slider X (mm)", "0.042"], ["σ lặp lại slider Z (mm)", "0.057"], ["Rơ X (mm)", "0.310"],
+                    ["Rơ Z (mm)", NA], ["p95 độ lắc xe trượt (°)", "0.0123"]]
+    assert r"\label{tab:e2r}" in tex and r"\label{tab:e0}" in tex and "servo" not in md.lower()

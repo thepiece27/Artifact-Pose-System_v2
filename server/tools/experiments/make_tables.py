@@ -20,6 +20,11 @@ v1.4 (K4), only for an eval_change output that has the ``ai_input_quality`` bloc
 (older evals keep the table above):
 * E3 (PLAN_v2.1 T3): pipeline | FAR [Wilson CI] | FAR_out | image AUC | region F1 | recall < 5 mm |
   candidate recall | candidates / image | class macro-F1 | time (ms);
+* T4 (16/12, PLAN §14.5; BOM is typed by hand, not here):
+  - E2r (eval_replacement.py): rows a and c: within tau*_t (%) [Wilson CI] | residual t median (mm) |
+    residual R median (deg) | slider rounds (median) | time per trial (s, median);
+  - E0 (results/E0/summary.json, ``experiment: E0``): slider repeatability sigma X / Z (mm),
+    backlash X / Z (mm), p95 carriage wobble (deg).
 * E3-tol: tau*_t per pipeline x surface x lighting: margin 5 pp [CI] | 2 pp | 10 pp | binding criterion
   ("> d_max": no crossing in the measured range; "< d_min": crossing before the smallest level).
 """
@@ -52,6 +57,9 @@ HEADERS = {
                   "Recall vùng nhỏ < 5 mm", "Recall ứng viên", "Ứng viên/ảnh", "Macro-F1 lớp", "Thời gian (ms)"],
         "E3tol": ["Pipeline", "Bề mặt", "Ánh sáng", "Số bản in", "τ*_t (mm) [CI], biên 5 điểm %", "Biên 2 điểm %",
                   "Biên 10 điểm %", "Tiêu chí ràng buộc"],
+        "E2r": ["Bước", "Trong τ*_t (%) [CI]", "t còn lại, trung vị (mm)", "R còn lại, trung vị (°)",
+                "Số vòng slider (trung vị)", "Thời gian/lượt (s)"],
+        "E0": ["Đại lượng", "Giá trị"],
     },
     "en": {
         "E1": ["Method", "e_t median (mm) [CI]", "e_t p95 (mm)", "e_R median (°)", "Failure (%)",
@@ -66,6 +74,9 @@ HEADERS = {
                   "Recall small < 5 mm", "Candidate recall", "Candidates/image", "Class macro-F1", "Time (ms)"],
         "E3tol": ["Pipeline", "Surface", "Lighting", "Prints", "τ*_t (mm) [CI], margin 5 pp", "Margin 2 pp",
                   "Margin 10 pp", "Binding criterion"],
+        "E2r": ["Step", "Within τ*_t (%) [CI]", "Residual t, median (mm)", "Residual R, median (°)",
+                "Slider rounds (median)", "Time per trial (s)"],
+        "E0": ["Quantity", "Value"],
     },
 }
 CAPTIONS = {
@@ -78,7 +89,9 @@ CAPTIONS = {
                     "ứng viên và ứng viên/ảnh = chất lượng đầu vào AI (không tính cho P3v, P4); P3 = vùng SSIM; "
                     "P3v = vùng SSIM được YOLO xác nhận",
            "E3tol": "E3 – ngưỡng chịu lệch tịnh tiến τ*_t (FAR_out ≤ FAR_out,0 + biên và recall ứng viên ≥ "
-                    "recall_0 − biên; CI bootstrap phân tầng bản in → cặp; > = chưa cắt trong dải đo, < = cắt trước mức nhỏ nhất)"},
+                    "recall_0 − biên; CI bootstrap phân tầng bản in → cặp; > = chưa cắt trong dải đo, < = cắt trước mức nhỏ nhất)",
+           "E2r": "E2 – đặt lại thiết bị: (a) theo vạch, (c) slider 2 trục; lệch còn lại đo bằng GT-B; τ*_t = {tau}",
+           "E0": "E0 – slider và độ lắc xe trượt (lặp lại, rơ: E0.4; độ lắc: E0.6)"},
     "en": {"E1": "E1 – pose accuracy against the independent ChArUco GT (unit = position, first frame; session-cluster bootstrap CI)",
            "E1c": "E1 – pre-registered contrasts (paired Wilcoxon over positions, Holm-adjusted)",
            "E1d": "E1 – secondary contrast family (paired Wilcoxon over positions, Holm within the family)",
@@ -89,7 +102,9 @@ CAPTIONS = {
                     "P3 = SSIM regions; P3v = SSIM regions confirmed by YOLO",
            "E3tol": "E3 – translation tolerance τ*_t (FAR_out ≤ FAR_out,0 + margin and candidate recall ≥ "
                     "recall_0 − margin; stratified bootstrap CI print → pair; > = no crossing in the measured range, < = crossing "
-                    "before the smallest level)"},
+                    "before the smallest level)",
+           "E2r": "E2 – re-placement: (a) by the marks, (c) 2-axis slider; residuals measured with GT-B; τ*_t = {tau}",
+           "E0": "E0 – slider and carriage wobble (repeatability, backlash: E0.4; wobble: E0.6)"},
 }
 
 
@@ -199,7 +214,44 @@ def e3_tables(ev: dict, lang: str) -> list[tuple]:
     return [("E3", HEADERS[lang]["E3"], rows)]
 
 
-BUILDERS = {"E1": e1_tables, "E2": e2_tables, "E3": e3_tables}
+def e2r_tables(ev: dict, lang: str) -> list[tuple]:
+    """T4, E2 part (eval_replacement.py): steps a and c."""
+    rows, eff = [], ev.get("effort") or {}
+    for step in ("a", "c"):
+        s = (ev.get("summary") or {}).get(step)
+        if not s:
+            continue
+        last = step == "c"
+        rows.append([step, pct(s.get("within_tau"), s.get("within_tau_wilson_ci95")),
+                     fmt((s.get("t_norm_mm") or {}).get("median")), fmt((s.get("R_norm_deg") or {}).get("median"), 3),
+                     fmt((eff.get("slider_commands") or {}).get("median"), 1) if last else NA,
+                     fmt((eff.get("time_s") or {}).get("median"), 0) if last else NA])
+    return [("E2r", HEADERS[lang]["E2r"], rows)]
+
+
+E0_ROWS = {"vi": (("σ lặp lại slider X (mm)", ("slider", "x", "repeat_sigma_mm"), 3),
+                  ("σ lặp lại slider Z (mm)", ("slider", "z", "repeat_sigma_mm"), 3),
+                  ("Rơ X (mm)", ("slider", "x", "backlash_mm"), 3), ("Rơ Z (mm)", ("slider", "z", "backlash_mm"), 3),
+                  ("p95 độ lắc xe trượt (°)", ("wobble_p95_deg",), 4)),
+           "en": (("Slider repeatability σ X (mm)", ("slider", "x", "repeat_sigma_mm"), 3),
+                  ("Slider repeatability σ Z (mm)", ("slider", "z", "repeat_sigma_mm"), 3),
+                  ("Backlash X (mm)", ("slider", "x", "backlash_mm"), 3),
+                  ("Backlash Z (mm)", ("slider", "z", "backlash_mm"), 3),
+                  ("Carriage wobble p95 (°)", ("wobble_p95_deg",), 4))}
+
+
+def e0_tables(ev: dict, lang: str) -> list[tuple]:
+    """T4, E0 part (results/E0/summary.json)."""
+    rows = []
+    for label, path, nd in E0_ROWS[lang]:
+        v = ev
+        for k in path:
+            v = (v or {}).get(k) if isinstance(v, dict) else None
+        rows.append([label, fmt(v, nd)])
+    return [("E0", HEADERS[lang]["E0"], rows)]
+
+
+BUILDERS = {"E1": e1_tables, "E2": e2_tables, "E3": e3_tables, "E2r": e2r_tables, "E0": e0_tables}
 
 
 def markdown(head, rows, caption) -> str:
@@ -231,6 +283,8 @@ def render(evals: list[dict], lang: str = "vi") -> tuple[str, str]:
             raise SystemExit(f"unknown experiment {exp!r}")
         for key, head, rows, *cap in BUILDERS[exp](ev, lang):
             caption = CAPTIONS[lang][cap[0] if cap else key]
+            if key == "E2r":
+                caption = caption.format(tau=fmt((ev.get("tau") or {}).get("tau_t_mm")) + " mm")
             md.append(markdown(head, rows, caption))
             tex.append(latex(head, rows, caption, f"tab:{key.lower()}"))
     return "\n".join(md), "\n".join(tex)
