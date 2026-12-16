@@ -13,6 +13,34 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## 17/12/2026 – Đối chiếu SHA sau khi xóa dòng `Co-Authored-By`
+
+Đã viết lại 77 commit từ `910907aa` đến `4ed0f75` để xóa các dòng `Co-Authored-By`. Có 72 commit chứa dòng này. Năm commit còn lại đổi SHA do SHA của commit cha thay đổi. **Tree hash trùng khớp 77/77 cặp**. Nội dung tệp, tác giả, người tạo commit và các mốc thời gian đều giữ nguyên. Không cần chạy lại thí nghiệm do lần viết lại này.
+
+Tra SHA đầy đủ của các commit trong tài liệu và manifest cũ bằng [SHA_MAP_20261217.tsv](SHA_MAP_20261217.tsv). Tìm mã hoặc tiền tố ở cột `sha_cu`, đọc mã tương ứng ở `sha_moi` và kiểm tra cây tệp ở cột `tree`. Giữ nguyên mã đã ghi trong hồ sơ gốc.
+
+| Commit cũ | Commit mới | Mốc đối chiếu |
+|---|---|---|
+| `87387d7` | `4367e419c02947b7a5663a1c4ed6029ab211fd85` | Giao thức `cita-protocol-v2.1` |
+| `26b3a35` | `31fc3e3406c034622a81d966b70cbd93db338e23` | Bản đang chạy trên Pi |
+| `48311d8` | `7200c179e32ecf0aa3d60a770a8e44fbe052db2e` | Đầu nhánh `origin/cita/v1.4-dev` trước khi đồng bộ |
+| `291d37a` | `36eaba90b7e842e43ed1df5387d0b0db2b882ab1` | Tài liệu PLAN §15 |
+| `4ed0f75` | `d4f194154d183927eaef0b4113da1623edb46dce` | Đầu nhánh `cita/v1.4-dev` trước khi viết lại |
+
+**Pi và G3a.** Theo xác nhận của người phụ trách, Pi đang chạy `26b3a35`. Cây tệp giống hệt `31fc3e3` nên không cần cập nhật Pi. Khi người phụ trách báo đạt G3a, đặt tag `cita-capture-v1.4` trên commit mới `31fc3e3406c034622a81d966b70cbd93db338e23`. Mốc này thay cho các mã ứng viên ghi trước ngày 17/12. Chưa tạo tag trong lần viết lại này.
+
+Bảy tag sau đã được đặt lại ở local, giữ nguyên tên và trỏ đến các commit mới tương ứng. Hai tag có chú thích giữ nguyên thông điệp, người gắn tag và thời gian. Bảng ghi SHA của **commit đích**.
+
+| Tag | Commit cũ | Commit mới |
+|---|---|---|
+| `cita-freezeA` | `745bfcd` | `d5e8ee710f167d0eda664e18b07cd81d40908841` |
+| `cita-freezeB` | `83b7e34` | `025a1897d74e1fee6b10234e51cc49121fe18bac` |
+| `cita-freezeC` | `322a72c` | `917cb140446135d73bee44e0e05645988f6e8004` |
+| `cita-exp-v1.0` | `ace780b` | `6c5220a12333cb3727b0f53a7b9374fba13904de` |
+| `cita-exp-v1.1` | `7016514` | `54d2e9ac8b38231e184df29e3397550f6c1d3ba6` |
+| `cita-exp-v1.2` | `61b14e3` | `5751257e4ee9c82c1e76d8bf041dbbe9355acb43` |
+| `cita-protocol-v2.1` | `87387d7` | `4367e419c02947b7a5663a1c4ed6029ab211fd85` |
+
 ## Đợt v1.4 (nhánh `cita/v1.4-dev`; tag `cita-capture-v1.4` sau G3a, `cita-exp-v1.4` sau G4)
 
 ### Tag
