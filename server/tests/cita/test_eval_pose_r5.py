@@ -58,9 +58,9 @@ def test_units_are_positions_and_m5_is_paired():
     paired = res["paired_tests"]
     assert paired["n_common_units"] == 12 and "M5" in paired["all_pairs"]["methods"]
     names = {c["contrast"] for c in paired["contrasts"]}
-    # v1.4 (K2): pre-registered main family of PLAN_v2.1 = M4-M3, M4-M1, M4-T-M4, M4-M2;
+    # PLAN_v2.1 §15.1: pre-registered main family = M4-M1, M4-T-M4, M4-M2 (M4-M3 dropped);
     # M4-T / M2 absent -> skipped. Secondary family (Holm within it): M5-M4 here.
-    assert names == {"M4-M3", "M4-M1"}
+    assert names == {"M4-M1"}
     assert {c["contrast"] for c in paired["contrasts_secondary"]} == {"M5-M4"}
     assert all(0 <= c["p_holm"] <= 1 and c["n_units"] == 12 for c in paired["contrasts"])
     assert res["warnings"] and "session" in res["warnings"][0]

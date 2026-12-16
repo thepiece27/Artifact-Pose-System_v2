@@ -2,7 +2,7 @@
 """E1 evaluation (v1.2, R5): replay_pose JSONL + board GT -> per-POSITION errors and statistics.
 
     python tools/experiments/eval_pose.py --logs logs/experiments/E1/*.jsonl --out results/E1/eval \
-        [--contrasts M4-M3,M4-M1,M4-T-M4,M4-M2] [--contrasts-secondary ...] [--cluster session|none]
+        [--contrasts M4-M1,M4-T-M4,M4-M2] [--contrasts-secondary ...] [--cluster session|none]
 
 Unit = rig position ``(session_id, pose_index)``:
 * single-frame methods (M1-M4, M2-full, M4-jitter): ``e_t_first`` = error of the
@@ -47,8 +47,8 @@ from app.experiments.stats import (bootstrap_ci, cluster_bootstrap_ci, coverage,
 from app.experiments.trial_log import read_jsonl, sha256_file  # noqa: E402
 from app.modules.artifact_pose.motion import average_poses, pose_errors  # noqa: E402
 
-# Pre-registered families (PLAN_v2.1 §4 E1), Holm within each family.
-DEFAULT_CONTRASTS = "M4-M3,M4-M1,M4-T-M4,M4-M2"                    # main: H1a, H1b, H1c
+# Pre-registered families (PLAN_v2.1 §4 E1, §15.1: M3 dropped), Holm within each family.
+DEFAULT_CONTRASTS = "M4-M1,M4-T-M4,M4-M2"                          # main: H1a, H1b, H1c
 DEFAULT_CONTRASTS_SECONDARY = "M5-M4,M4-M4-jitter,M2-full-M2,M4-T-hard-M4-T,M5-T-M5"
 GT_ODOMETRY_SCHEMA = "cita.gt_odometry.v1"
 DEFAULT_GT_ODOMETRY = "configs/rig/gt_odometry.yaml"
