@@ -32,6 +32,13 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 - `calibrate_thresholds` (quyết định P, 16/12): bộ cặp đưa vào chỉ gồm cặp không đổi S0 lệch 0 và 2 mm + cặp quay bán tổng hợp ≤ 1° (`data/E3/val_<bản>_calib`, `RUNBOOK_v2` §4); dự kiến 32 cặp (22 nếu golden là một trong 3 ảnh lệch 0).
 - Phiên chụp khi camera còn trên pan-tilt: `excluded`. Số đo vạch d₋, d₊ và giá trị dự trữ/hành trình của E2 sẽ ghi ở đây khi P cung cấp.
 
+### Điều chỉnh 16/12 lần 2 (PLAN §15; giao thức v2.2)
+
+- Bỏ M3 khỏi thiết kế (E1: M1, M2, M4, M4-T; E2 phân tích phụ: M1, M2, M4): trọng số 10⁴:1 của PBL5 do nhóm tự đặt, không đo; code `cita-baseline` thực tế dùng 9:1, nên "trọng số PBL" không xác định. Code giữ nguyên (`M3.yaml` cho `extends` của M4; method `"M3"` cho VCE trong `e0_noise`).
+- Họ Holm chính còn 3 so sánh M4−M1 (H1a mới), M4-T−M4 (H1b), M4−M2 (H1c): bỏ M3 thì M4−M3 không còn; M1 là baseline nội bộ cho pose. Lệnh `eval_pose` ở `RUNBOOK_v2` §3 và `EXPERIMENT_CODE_GUIDE` truyền `--contrasts M4-M1,M4-T-M4,M4-M2`.
+- SciPy `least_squares` (`pose.backend: python`) cho mọi nhánh, g2o chỉ để kiểm chéo (`test_backend_parity.py`): cờ `backend` đổi cả bộ trích ORB, và M2, M5, M4-T không có đường g2o; cùng bộ giải thì khác biệt giữa các nhánh chỉ đến từ phương pháp.
+- Gá camera (PLAN §15.3): camera cố định từ trước E0 tới hết E2, không tháo, kê hay xoay; kiểm vạch sơn và chiều cao tâm ống kính trước mỗi phiên (`RUNBOOK_v2` §0 luật 10, CL5): `gt_odometry.yaml`, σ_R và noise model đo ở E0 trên đúng khối camera–slider này.
+
 ### Thay đổi hành vi không nằm sau cờ / profile
 
 Mọi tính năng khác của đợt nằm sau cờ hoặc profile (mặc định = hành vi v1.2). Danh sách commit: `git log --oneline 56456c9..cita/v1.4-dev`.

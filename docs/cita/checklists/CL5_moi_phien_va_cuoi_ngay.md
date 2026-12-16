@@ -8,6 +8,7 @@
 
 - [ ] Tag trên Pi = ________. Kiểm bằng `git describe --tags`; ghi vào nhật ký rig.
 - [ ] Bàn trượt **ở vạch** X và Z (nhìn tận mắt).
+- [ ] Camera chưa bị tháo, kê hay xoay so với lúc E0: vạch sơn ở ốc còn khớp; chiều cao tâm ống kính = ___ mm như nhật ký rig (PLAN §15.3).
 - [ ] Đèn đúng giao thức (L0 hoặc L1); vạch đèn còn nguyên; rèm đã đóng; dùng đúng file AWB của kiểu đèn này.
 - [ ] Bản in đã vào chặn góc; tấm mốc đã cố định; không ai chạm vào giá hoặc bàn.
 - [ ] Dung lượng trống trên Pi (`df -h`) ≥ (số ảnh dự kiến × MB/ảnh) + 20%.

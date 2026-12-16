@@ -5,6 +5,7 @@
 > - v2.1 = v2.0 + rà soát lần 2 (`research/R5_rereview_v2.1.md`): gọn hơn, vừa tài nguyên nhóm. Danh sách thay đổi ở §12.
 > - v2.1 thay thế v2.0 (lưu ở `archive/PLAN_v2.md`) và v1.0 (18/11) ở mọi điểm mâu thuẫn.
 > - **Sửa đổi 16/12 (§14):** đã tháo pan-tilt; thu gọn phạm vi. §14 thay cho mọi chỗ mâu thuẫn trong file này và trong CODE_PLAN, SETUP, checklist, RUNBOOK.
+> - **Sửa đổi 16/12 lần 2 (§15):** bỏ M3 khỏi thiết kế thí nghiệm; ghi rõ g2o → SciPy; quy tắc gá camera. §15 thay cho mọi chỗ mâu thuẫn, kể cả §14.
 >
 > **Nguồn:** `research/R0`–`R3`, `R5`; mô hình `research/sim/fisher_pose.py`.
 > **Tự phản biện:** `research/R4_self_review.md` (§11) và `R5` (§12).
@@ -735,3 +736,46 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
   - Nguồn cho H = K R K⁻¹: Hartley & Zisserman 2004 (DOI 10.1017/CBO9780511811685), §8.4.2 và §13.4; đối chiếu bản in trước khi trích nguyên văn.
   - Chưa thấy nguồn bình duyệt nào nói "không cần cơ cấu quay cho vật gần phẳng" → trình bày như lập luận thiết kế của nhóm, kèm "to our knowledge".
 - Threats: ảnh bán tổng hợp thường "dễ" hơn ảnh thật (HPatches, CVPR 2017) và nội suy hai lần → cặp đặt lại thật của E2 là bằng chứng bắt buộc; không cắt E2 dưới mức tối thiểu; ghi rõ kernel nội suy.
+
+## 15. Sửa đổi 16/12, lần 2 (sau tag `cita-protocol-v2.1`, trước mọi dữ liệu E1/E3)
+
+> - §15 thay cho mọi chỗ mâu thuẫn trong §0–§14 và tài liệu đi kèm.
+> - PLAN_v2.1 + §15 = giao thức v2.2. Tag `cita-protocol-v2.2` đặt trên commit chứa mục này, **trước khi chụp E3 val và E1**. Tag `cita-protocol-v2.1` giữ nguyên.
+> - Không đổi giờ rig, không đổi code chụp, không đổi E0.
+
+### 15.1 Bỏ M3 khỏi thiết kế thí nghiệm
+- Lý do:
+  - Trọng số 10⁴:1 do nhóm tự đặt trong báo cáo PBL5, không đo, không có nguồn. Thắng một trọng số tự chọn không chứng minh được gì.
+  - Code ở tag `cita-baseline` thực tế dùng σ 0,5 / 1,5 px (tỉ lệ trọng số 9:1), không phải 10⁴:1 (ghi chú trong `pbl_legacy.yaml`). "Trọng số PBL" vì vậy không xác định rõ.
+- Thay đổi:
+  - E1 không chạy, không báo M3. T2: M1, M2, M4, M4-T; M2-full và M5 chỉ mô tả như §14.2.
+  - **H1a (mới):** M4 có trung vị `e_t_first` nhỏ hơn M1 (chỉ Diamond). Ủng hộ khi p_Holm < 0,05 **và** giảm ≥ 20% [MT]; bác bỏ nếu không đạt một trong hai. H1b, H1c giữ nguyên.
+  - **Họ Holm chính (3 so sánh):** M4−M1 (H1a); M4-T−M4 trên vị trí chỉ tịnh tiến (H1b); M4−M2 (H1c).
+  - Baseline nội bộ cho pose = M1 (§2 Q5, §7.2). Phát hiện thay đổi vẫn là P0.
+  - §6.3: bỏ hàng "M4 ≈ M3"; hàng "H1a đúng" đọc là "gộp Diamond + ORB với trọng số ước lượng từ dữ liệu (VCE) tốt hơn chỉ Diamond".
+  - E2 phân tích phụ: M1, M2, M4 (bỏ M3). Danh sách tối thiểu §8: E1 gồm M1, M2, M4, M4-T.
+- Trong bài: VCE là cách đặt trọng số từ dữ liệu thay cho chọn tay. **Không** khẳng định VCE tốt hơn một trọng số chọn tay nào, vì không còn phép so sánh đó.
+- Code giữ nguyên, không xóa: `M3.yaml` (M4 kế thừa bằng `extends: M3`) và method `"M3"` trong solver (khung bài toán lai Diamond + ORB; `e0_noise.py` dùng nó để chạy VCE). "M3" trong code = khung bài toán lai, không phải nhánh so sánh.
+
+### 15.2 G2O và bộ giải SciPy (đối chiếu PBL5 và Hung 2025)
+- PBL5: "tối ưu đồ thị lai" bằng g2o = 1 đỉnh pose (SE3); mọi điểm 3D cố định (4 góc Diamond, điểm ORB tam giác hóa từ stereo); cạnh = sai số chiếu lại có ma trận thông tin; Huber δ = 2 px cho ORB; Levenberg–Marquardt. Đây là bình phương tối thiểu phi tuyến bền vững trên 6 tham số pose (pose-only), không phải bundle adjustment.
+- Hung 2025: EPnP rồi tinh chỉnh bằng g2o, tối thiểu sai số chiếu lại; giữ pose khi > 5 inlier (R1 §2.3).
+  - Theo phiếu R1 (nhóm cần đối chiếu PDF): bài không nêu loại cạnh, kernel, trọng số, số vòng lặp của bước g2o → độ trung thành của M2 nằm ở hàm mục tiêu và các tham số bài có nêu (848×480, ORB + QuadTree, ratio 0,6, stereo 10 cm, EPnP, > 5 inlier), không ở tên thư viện.
+  - Bài **không** so số của nhóm với số Hung công bố (khác camera, GT, vật thể); số của Hung chỉ vào T1, ghi "số do tác giả công bố". Phép so sánh là M2 với M4, M4-T trên cùng ảnh, cùng GT, cùng bộ giải.
+- Code CITA: cùng hàm mục tiêu (cùng trọng số, cùng Huber trên phần dư 2D đã chuẩn hóa, điểm 3D cố định), giải bằng SciPy `least_squares` (`pose.backend: python` trong M1–M5). Backend g2o vẫn còn trong code (`backend: g2o|auto`, `native/pose_solver_cpp`); `test_backend_parity.py` so hai backend (< 0,1 mm, < 0,01°, dữ liệu tổng hợp) nhưng bị bỏ qua khi môi trường chạy test không nạp được module native.
+- Lý do dùng SciPy cho **mọi** nhánh:
+  - profile M1–M5 chọn `backend: python` có chủ đích (`M3.yaml`: "scipy is the reference backend for experiments"); trong repo, module C++ có g2o được build trong Docker image của server (`server/Dockerfile`), còn công cụ CITA (replay, eval, pytest) chạy bằng Python ngoài Docker;
+  - cờ `backend` đổi cả bộ trích ORB (QuadTree C++ thay cho OpenCV) lẫn bộ giải → trộn backend giữa các nhánh làm các nhánh khác nhau cả về đặc trưng;
+  - theo code bản 14/12: M2 (chỉ ORB) và M5 (gộp khung) chỉ có đường giải Python; đường g2o chỉ nối với bài toán lai Diamond + ORB một khung; M4-T (prior hướng + χ²) không có trong module g2o;
+  - mọi phương pháp dùng cùng bộ trích đặc trưng và cùng bộ giải → khác biệt giữa các nhánh đến từ phương pháp, không từ thư viện.
+- Kiểm chứng: P build được g2o; nạp module (API 2) vào môi trường chạy test, chạy `test_backend_parity.py` (chênh < 0,1 mm, < 0,01°); ghi kết quả vào CHANGELOG và R1 §2.7. Không đạt → dừng trước khi đánh giá E1, tìm nguyên nhân, ghi CHANGELOG; không âm thầm đổi bộ giải.
+- Trong bài: mô tả phương pháp là tinh chỉnh pose-only, tối thiểu sai số chiếu lại có trọng số, Huber; phần cài đặt ghi SciPy `least_squares`, vì đó là bộ giải sinh ra số liệu. M2 ghi "our reimplementation; SciPy thay g2o, cùng hàm mục tiêu". Không viết "dùng g2o" cho kết quả CITA.
+
+### 15.3 Gá camera và độ cao
+- Camera bắt cố định vào xe trượt **trước E0** và giữ nguyên tới hết E2: không tháo, không kê thêm, không xoay.
+  - Lý do: `gt_odometry.yaml` (hướng trục X, Z trong hệ camera; dùng cho GT-A ở E1 và bộ điều khiển K7a ở E2), σ_R (độ lắc E0.6, cho M4-T) và noise model đều đo ở E0 trên đúng khối camera–slider này, rồi khóa trong `cita-params-v2.1`.
+  - Đánh dấu ốc và chân gá bằng bút sơn, chụp ảnh, ghi chiều cao tâm ống kính so với mặt bàn vào nhật ký rig (để phát hiện nếu bị va).
+  - Nếu buộc phải gá lại: dừng; chụp lại E0.6 + E0.5 (thêm E0.3 nếu khoảng cách đổi); fit lại `gt_odometry.yaml`; ghi CHANGELOG; phiên trước và sau lần gá lại không dùng chung tham số E0.
+- Độ cao so với mặt bàn **không** phải biến số của phân tích. Giữ giống nhau ở mọi thí nghiệm: khoảng cách camera–tranh ~65 cm (`--distance-cm 65`, LensPosition 1,5), nhìn thẳng; tranh, Diamond, bảng GT nằm trọn khung hình ở mọi vị trí lưới. Muốn đưa tranh vào giữa khung hình thì chỉnh giá tranh, không chỉnh camera.
+- Trong một phiên (golden → mọi khung; E3: S0 → S2 của một bản in): không đổi gì ngoài lệnh slider.
+- E2: nhấc và đặt lại rig trên **cùng mặt bàn**, không kê đế; mặt bàn giữ độ cao, pitch, roll (§1.4).

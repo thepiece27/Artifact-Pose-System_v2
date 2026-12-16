@@ -233,19 +233,19 @@ Thứ tự duyệt lưới được xáo theo seed và ghi trong `manifest.grid.
 
 ```bash
 python tools/experiments/replay_pose.py --session data/sessions/E1/E1_P003_L0_<...> \
-    --methods M1,M2,M2-full,M3,M4,M5 --run-id E1_P003_L0
+    --methods M1,M2,M2-full,M4,M5 --run-id E1_P003_L0
 # ablation nguồn golden (cả ba nguồn; noise model phải được ước lượng với CÙNG nguồn):
-python tools/experiments/replay_pose.py --session ... --methods M3,M4,M5 --override golden.stereo_source=diamond \
+python tools/experiments/replay_pose.py --session ... --methods M4,M5 --override golden.stereo_source=diamond \
     --noise-model configs/noise_model_diamond.yaml --run-id E1_P003_L0_gdiamond
-python tools/experiments/replay_pose.py --session ... --methods M3,M4,M5 --override golden.stereo_source=commanded \
+python tools/experiments/replay_pose.py --session ... --methods M4,M5 --override golden.stereo_source=commanded \
     --noise-model configs/noise_model_commanded.yaml --run-id E1_P003_L0_gcmd
-python tools/experiments/replay_pose.py --session ... --methods M3,M4,M5 --override golden.stereo_source=commanded_epipolar \
+python tools/experiments/replay_pose.py --session ... --methods M4,M5 --override golden.stereo_source=commanded_epipolar \
     --noise-model configs/noise_model_epipolar.yaml --run-id E1_P003_L0_gepi
 # ablation trọng số (σ đo bằng độ rung) và tắt Huber:
 python tools/experiments/replay_pose.py --session ... --methods M4-jitter --run-id E1_P003_L0_jitter
 python tools/experiments/replay_pose.py --session ... --methods M4 --override pose.huber=false --run-id E1_P003_L0_nohuber
 
-python tools/experiments/eval_pose.py --logs "logs/experiments/E1/E1_*.jsonl" --out results/E1/eval
+python tools/experiments/eval_pose.py --logs "logs/experiments/E1/E1_*.jsonl" --out results/E1/eval --contrasts M4-M1,M4-T-M4,M4-M2
 python tools/experiments/make_tables.py --eval results/E1/eval.json --out results/tables/E1
 ```
 
@@ -442,18 +442,18 @@ python tools/experiments/fit_gt_odometry.py --session data/sessions/E0.6/<lướ
 
 ### 7.3 E1 (K2, K13)
 
-(16/12: phương pháp chạy = M1, M2, M2-full, M3, M4, M4-T, M5 – bỏ M4-jitter, M4-T-hard, M5-T và họ phụ; xem PLAN §14.2.)
+(16/12: phương pháp chạy = M1, M2, M2-full, M4, M4-T, M5 – bỏ M3 (PLAN §15.1), M4-jitter, M4-T-hard, M5-T và họ phụ; xem PLAN §14.2.)
 
 ```bash
-python tools/experiments/replay_pose.py --session data/sessions/E1/<id> --methods M1,M2,M3,M4,M5,M4-T,M4-T-hard,M5-T \
+python tools/experiments/replay_pose.py --session data/sessions/E1/<id> --methods M1,M2,M4,M5,M4-T,M4-T-hard,M5-T \
     --noise-model configs/noise_model.yaml --run-id E1_<id>
 python tools/experiments/eval_pose.py --logs "logs/experiments/E1/*.jsonl" --out results/E1/eval \
-    --gt both --gt-odometry configs/rig/gt_odometry.yaml
+    --gt both --gt-odometry configs/rig/gt_odometry.yaml --contrasts M4-M1,M4-T-M4,M4-M2
 python tools/experiments/make_tables.py --eval results/E1/eval.json --out results/tables/E1
 ```
 
 * `M4-T` / `M5-T`: khóa hướng mềm về golden (σ_R = 0,05°), kiểm định χ²₃; `M4-T-hard`: ablation khóa cứng. Khóa bị bác → rơi về M4/M5 (ghi trong log).
-* Họ so sánh mặc định: chính `M4-M3, M4-M1, M4-T-M4, M4-M2`; phụ `M5-M4, M4-M4-jitter, M2-full-M2, M4-T-hard-M4-T, M5-T-M5` (Holm trong từng họ; bảng E1c, E1d).
+* Họ so sánh mặc định: chính `M4-M1, M4-T-M4, M4-M2` (PLAN §15.1; trước 16/12 có thêm `M4-M3`); phụ `M5-M4, M4-M4-jitter, M2-full-M2, M4-T-hard-M4-T, M5-T-M5` (Holm trong từng họ; bảng E1c, E1d).
 * `--gt board|odometry|both`: GT-B (bảng), GT-A (số bước, chỉ vị trí chỉ tịnh tiến), hoặc cả hai (`<out>_units_odometry.csv`, `gt_floor`).
 
 ### 7.4 E3 (K3, K14, K5, K4)

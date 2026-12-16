@@ -23,6 +23,7 @@
 7. Không xóa phiên lỗi: ghi `excluded` + lý do vào `data/sessions/excluded.json` (`cita.excluded.v1`, xem `FREEZE_PROTOCOL.md`).
 8. Vị trí `jog` nằm trong `<out>/jog_log.jsonl`: mọi lệnh `jog` (kể cả `--at-mark`) của một phiên phải dùng **cùng `--out`**. `run_replacement_trials` dùng `--pi-out` (mặc định `data/sessions`, tính từ `embed/`); khi chạy tay xen giữa, dùng đúng `--out` đó.
 9. Mã thoát của `capture_session`: 2 thiếu `--i-know-hardware-moves`, 3 không xác nhận, 4 thiếu AWB, 5 thiếu dung lượng, 6 yêu cầu di chuyển không hợp lệ (servo / hành trình).
+10. **Trước phiên:** Camera chưa bị tháo, kê hay xoay so với lúc E0: vạch sơn ở ốc còn khớp; chiều cao tâm ống kính = ___ mm như nhật ký rig (PLAN §15.3).
 
 ## 1. Cập nhật Pi (git bundle, không push)
 
@@ -169,11 +170,11 @@ Ghi các quyết định vào `CHANGELOG_CITA.md`, rồi P tạo tag `cita-param
 python tools/capture_session.py --exp E1 --painting-id P101 --lighting L0 --distance-cm 65 --split test \
     --servo-disabled --x-range-mm=<..> --z-range-mm=<..> --awb-from $AWB --i-know-hardware-moves \
     grid --x <mức PLAN> --z <mức PLAN> --frames 3 --with-stereo
-# laptop (PLAN §14.2: M1, M2, M2-full, M3, M4, M4-T; M5 vì E2 (c) dùng M5; bỏ M4-jitter, M4-T-hard, M5-T)
+# laptop (PLAN §14.2, §15.1: M1, M2, M2-full, M4, M4-T; M5 vì E2 (c) dùng M5; bỏ M3, M4-jitter, M4-T-hard, M5-T)
 python tools/experiments/replay_pose.py --session data/sessions/E1/<id> \
-    --methods M1,M2,M2-full,M3,M4,M4-T,M5 --noise-model configs/noise_model.yaml --run-id E1_<id>
+    --methods M1,M2,M2-full,M4,M4-T,M5 --noise-model configs/noise_model.yaml --run-id E1_<id>
 python tools/experiments/eval_pose.py --logs "logs/experiments/E1/E1_*.jsonl" --out results/E1/eval \
-    --gt both --gt-odometry configs/rig/gt_odometry.yaml
+    --gt both --gt-odometry configs/rig/gt_odometry.yaml --contrasts M4-M1,M4-T-M4,M4-M2   # họ Holm chính (PLAN §15.1)
 ```
 
 ## 4. E3 (PLAN §14.3: val 2 bản – 1 matte, 1 glossy, S0 và S1; test 4 bản – 2 matte, 2 glossy, S0 ×2 lượt, S1, S2; chỉ đèn L1)
