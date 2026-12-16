@@ -301,7 +301,9 @@ Test bị bỏ qua là test parity với g2o, vì không build được module n
 | K11 | `0e50805` | `freeze_data.py`, `freeze_results.py` (+ `--verify`) |
 | K7a | `8934a2f` | `TwoAxisController`, profile `C-2A`; chế độ servo tắt phía server (lệnh không quay, không pha quay, luật dừng bỏ θ) |
 | K6 | `1887192` | `guide_placement.py`, `run_replacement_trials.py` (`--virtual`, `--dry-run`, SSH), `eval_replacement.py` |
-| K12 | (commit tài liệu) | `RUNBOOK_v2.md`, `FREEZE_PROTOCOL.md`, `FRAMES_AND_UNITS` §5.1–5.2, `EXPERIMENT_CODE_GUIDE` §7, CHANGELOG, mục này; PLAN_v2.1 §7.1 |
+| K12 | `af040dd` | `RUNBOOK_v2.md`, `FREEZE_PROTOCOL.md`, `FRAMES_AND_UNITS` §5.1–5.2, `EXPERIMENT_CODE_GUIDE` §7, CHANGELOG, mục này; PLAN_v2.1 §7.1 |
+| G3b | `72d7eb6` | Định nghĩa chốt tại G3b (PLAN_v2.1 §13) và code: một quy tắc khớp; TOST theo trục + `h2a` intersection–union; τ*_t kiểm duyệt "> d_max"/"< d_min"; kiểm chéo thăm dò; hành trình/dự trữ của E2 từ số đo vạch; CODE_PLAN K2, K7a |
+| C4 | `0d5de60` | `run_replacement_trials --slider-check X_MM` (một vòng (c) từ lệch X đã biết, kiểm chiều slider trước E2) |
 
 ### 11.2 Quyết định của P tại các cổng (đã làm theo)
 
@@ -350,3 +352,25 @@ Test bị bỏ qua là test parity với g2o, vì không build được module n
 | `embed/` từ commit ứng viên Pi `f9563eb` | không đổi |
 
 2 test bị bỏ qua: parity g2o (không build được module native) và test vẽ hình khi có matplotlib (`.venv` không có matplotlib; script vẽ đã chạy thử bằng Python hệ thống có matplotlib, hình đã xem).
+
+### 11.7 C4 – nghiệm thu chung (CODE_PLAN §6)
+
+| Mục | Kết quả |
+|---|---|
+| Smoke offline (dữ liệu tổng hợp) | **E1:** 2 phiên E0.6 (lưới X, Z) → `fit_gt_odometry` (tỉ lệ X 0,984, Z 1,017, góc X–Z 89,9°, phần dư 1,06 mm) → `e0_noise` VCE (σ_d 0,061 px, σ_o 0,535 px) → `replay_pose` M1, M2, M3, M4, M4-T, M5 → `eval_pose --gt both` → bảng + hình. **E3:** 4 bộ cặp (val glossy; test matte, glossy, framed; offset `none`/`translation`/`replacement`) + `make_rotation_pairs` (8 mức) → `measure_pair_offsets` → `calibrate_thresholds` P2, PN (val) → `replay_change` P0, P1, P2, PN (288 bản ghi) → `eval_change` (228 dòng đường chịu lệch, 36 τ*_t, 288 TOST, `h2a` theo bề mặt, 12 độ dốc, 12 kiểm chéo; không cặp nào bị loại) → bảng + hình. **E2:** `run_replacement_trials --virtual` (6 lượt) + `--slider-check 10` → `eval_replacement` (τ*_t lấy từ eval E3). **Đóng băng:** `freeze_data`/`freeze_results` + `--verify` đạt. Chạy hết |
+| Không động servo | `capture_session --dry-run --servo-disabled` với `burst`, `settle`, `repeat`, `grid --with-stereo`, `stereo`, `manual`, `jog --at-mark`, `jog`, `awb`: mã 0, **0 lệnh servo** (FakeKit đếm từng lần ghi góc) |
+| Dữ liệu cũ | Phiên `cita.session.v1` tạo bằng `capture_session` của tag `cita-exp-v1.2` (dry-run, worktree tạm, đã gỡ) → `replay_pose` + `eval_pose` của v1.4 chạy hết, mã 0 (ảnh dry-run là ảnh xám nên golden không dựng được, đúng như mong đợi) |
+| χ² khóa mềm (G3b mục 5; tổng hợp, mô hình nhiễu VCE) | Bác nhầm trên khung chỉ tịnh tiến: **3/162 = 1,9 %** (α = 0,01; mục tiêu ≤ 5 %; 6 phiên × 9 vị trí × 3 khung). Bác đúng trên khung quay K14: **144/144 = 100 %** ở mọi mức 0,5/1/2/4° yaw và pitch (mục tiêu ≥ 80 %). Thống kê trên khung chỉ tịnh tiến khớp χ²₃: trung vị 2,52 (lý thuyết 2,37), p95 7,82 (lý thuyết 7,81); ngưỡng 11,34; nhỏ nhất ở mức 0,5° là 20,9. Chỉ là dữ liệu tổng hợp; số thật lấy ở E1/E2 |
+| Hồi quy | `pbl_legacy` / P0 / C-A khớp `expected_baseline` (test hồi quy trong suite); test C0 không sửa; `profile_hash` của 18 profile cũ không đổi |
+
+Vòng ổn định (CODE_PLAN §6):
+
+| Bước | Vòng A (`0d5de60`) |
+|---|---|
+| `pytest -q` Windows (máy của P, Python 3.11, `.venv`), 3 lần | 444 passed, 2 skipped × 3 |
+| `pytest -q` Linux (WSL Ubuntu 22.04, Python 3.11.18), 3 lần | 444 passed, 2 skipped × 3 |
+| `compileall -q app ../embed ../ai_module` | sạch (không file nào trong `ai_module/` bị sửa) |
+| Smoke offline, không động servo, dữ liệu cũ, hồi quy | đạt (bảng trên) |
+
+Không có test chập chờn. 2 test bỏ qua như §11.6. CODE_PLAN §6 giao 3 lần Windows cho nhóm: các lần trên chạy trên máy Windows của P bằng agent; nhóm vẫn nên tự chạy lại trước khi duyệt G4.
+

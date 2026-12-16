@@ -21,7 +21,8 @@
 5. Mọi lệnh có di chuyển kèm `--x-range-mm MIN,MAX --z-range-mm MIN,MAX` đo từ vạch (CL4: `<−(d₋−10)>,<d₊−10>`); viết `--x-range-mm=-60,60` khi giá trị đầu âm. Vi phạm → mã 6, không động cơ nào chạy.
 6. Thử từng lệnh bằng `--dry-run` (thay cho `--i-know-hardware-moves`) với đúng tham số, đọc dòng `[PLAN]`, rồi mới chạy thật.
 7. Không xóa phiên lỗi: ghi `excluded` + lý do vào `data/sessions/excluded.json` (`cita.excluded.v1`, xem `FREEZE_PROTOCOL.md`).
-8. Mã thoát của `capture_session`: 2 thiếu `--i-know-hardware-moves`, 3 không xác nhận, 4 thiếu AWB, 5 thiếu dung lượng, 6 yêu cầu di chuyển không hợp lệ (servo / hành trình).
+8. Vị trí `jog` nằm trong `<out>/jog_log.jsonl`: mọi lệnh `jog` (kể cả `--at-mark`) của một phiên phải dùng **cùng `--out`**. `run_replacement_trials` dùng `--pi-out` (mặc định `data/sessions`, tính từ `embed/`); khi chạy tay xen giữa, dùng đúng `--out` đó.
+9. Mã thoát của `capture_session`: 2 thiếu `--i-know-hardware-moves`, 3 không xác nhận, 4 thiếu AWB, 5 thiếu dung lượng, 6 yêu cầu di chuyển không hợp lệ (servo / hành trình).
 
 ## 1. Cập nhật Pi lên tag (CL3 rút gọn)
 
@@ -38,6 +39,52 @@ python tools/compare_manifests.py data/sessions/TEST/<phiên v1.2> data/sessions
 ```
 
 Độ phân giải, định dạng, exposure, gain, AWB gains, LensPosition phải **giống hệt** (mã 0).
+
+### 1.1 Kiểm tra trước E2 (R; sau khi Pi đã ở tag mới; G3b mục 9)
+
+Ký hiệu: trên Pi `PY=~/venvs/cita/bin/python`, thư mục `~/<repo>/embed` (runner dùng `--pi-out data/sessions`, tức `embed/data/sessions`; mặc định của `capture_session` là `embed/device_agent/data/sessions`); trên laptop thư mục `server/`, `$PI=cita@cita-rig.local`; `<d->`, `<d+>` = số đo vạch (CL4), ví dụ `--x-range-mm=-50,130`. Ghi mọi kết quả vào nhật ký rig.
+
+**A. CL3 rút gọn (trên Pi)**
+
+```bash
+cd ~/<repo>/embed
+$PY tools/capture_session.py --exp CHK --servo-disabled --dry-run grid --x -10,0,10 --z 0 --frames 1   # "[HW] ... servo disabled", 0 lệnh servo
+# bàn trượt ĐANG Ở VẠCH (nhìn tận mắt):
+$PY tools/capture_session.py --exp CHK --servo-disabled --operator R --i-know-hardware-moves jog --at-mark
+$PY tools/capture_session.py --exp CHK --servo-disabled --x-range-mm=<..> --z-range-mm=<..> --operator R --i-know-hardware-moves --confirm-envelope jog --x 5
+$PY tools/capture_session.py --exp CHK --servo-disabled --x-range-mm=<..> --z-range-mm=<..> --operator R --i-know-hardware-moves --confirm-envelope jog --x -5   # về đúng vạch? (thước)
+#   ... làm tương tự với --z 5 / --z -5
+$PY tools/capture_session.py --exp CHK --servo-disabled --x-range-mm=-60,130 --z-range-mm=<..> --i-know-hardware-moves --confirm-envelope jog --x 200   # phải bị chặn: mã 6, không chạy
+$PY tools/capture_session.py --exp CHK --servo-disabled --awb-from $AWB --operator R --i-know-hardware-moves --confirm-envelope manual --label chk --frames 2 --yes   # manifest: role manual
+```
+
+**B. `run_replacement_trials --dry-run` qua SSH thật (trên laptop; Pi chạy phần cứng giả, không động gì)**
+
+```bash
+python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
+    --pi $PI --pi-embed /home/cita/<repo>/embed --pi-python /home/cita/venvs/cita/bin/python \
+    --x-range-mm=<..> --z-range-mm=<..> --dry-run --n-trials 1 --run-id E2r_dryrun
+```
+
+Đạt khi: chạy hết 1 lượt; các phiên `E2r_dryrun_t00_*` được chép về `data/sessions/E2/`; log `logs/experiments/E2r/E2r_dryrun.jsonl` có bản ghi `plan`, `a`, `trial`. Ảnh dry-run là ảnh xám nên pose/GT-B báo lỗi — đó là bình thường ở bước này.
+
+**C. Một vòng (c) thật từ lệch X = 10 mm đã biết (kiểm chiều slider)**
+
+```bash
+# 1) Pi, bàn trượt ở vạch, tấm mốc + bản in trong khung hình: golden tại vạch có cặp stereo (cần d+ >= 110 mm)
+$PY tools/capture_session.py --out data/sessions --exp E2CHK --session-id E2CHK_golden --painting-id P101 --lighting L1 --servo-disabled \
+    --x-range-mm=<..> --z-range-mm=<..> --awb-from $AWB --operator R --i-know-hardware-moves --confirm-envelope \
+    grid --x 0 --z 0 --frames 3 --with-stereo --baseline-mm 100
+# 2) laptop: chép phiên golden về, rồi chạy kiểm tra (tool tự: jog --at-mark -> chụp ở vạch -> jog --x 10 -> chụp
+#    -> lệnh C-2A -> jog -> chụp -> về vạch)
+scp -r $PI:/home/cita/<repo>/embed/data/sessions/E2CHK/E2CHK_golden data/sessions/E2CHK/
+python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E2CHK/E2CHK_golden \
+    --pi $PI --pi-embed /home/cita/<repo>/embed --pi-python /home/cita/venvs/cita/bin/python --awb-from <$AWB trên Pi> \
+    --gt-odometry configs/rig/gt_odometry.yaml --noise-model configs/noise_model.yaml \
+    --x-range-mm=<..> --z-range-mm=<..> --operators R --slider-check 10 --run-id E2CHK_slider
+```
+
+Đạt khi dòng cuối là `slider check: offset X +10.0 mm -> command X ≈ -10 ... -> OK` (mã 0): lệnh X ngược dấu với độ lệch, |u_x + 10| ≤ 3 mm, lệch còn lại (GT-B) < 1 mm, và bàn trượt về đúng vạch (kiểm bằng mắt). `KIEM LAI` (mã 1) → **dừng, báo P** kèm log `logs/experiments/E2r/E2CHK_slider.jsonl`.
 
 ## 2. E0 (15–16/12, CL4)
 
