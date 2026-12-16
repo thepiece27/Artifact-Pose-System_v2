@@ -495,6 +495,22 @@ def _append_jsonl(path: Path, record: dict) -> None:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def jog_position_text(args) -> str:
+    """Current slider position vs the start mark (X, Z): printed before every jog error message."""
+    path = Path(args.out) / JOG_LOG
+    try:
+        x, z = jog_position(path, args.dry_run)
+    except ValueError as exc:
+        return f"[JOG] Vi tri hien tai so voi vach: KHONG DOC DUOC ({exc})"
+    spm = args.steps_per_mm
+    where = str(path) if path.exists() else f"chua co {path}: coi nhu dang o vach"
+    return f"[JOG] Vi tri hien tai so voi vach: X {x / spm:+.2f} mm, Z {z / spm:+.2f} mm ({where})"
+
+
+def _jog_error(args) -> None:
+    print(jog_position_text(args), file=sys.stderr)
+
+
 def cmd_jog(args, ranges) -> int:
     spm = args.steps_per_mm
     log_path = Path(args.out) / JOG_LOG
@@ -503,6 +519,7 @@ def cmd_jog(args, ranges) -> int:
               "steps_per_mm": spm, "servo_enabled": servo_on, "tool_version": _git_commit()}
     if args.at_mark:
         if args.x or args.z:
+            _jog_error(args)
             _print_errors(["--at-mark chi ghi nhan vi tri = vach xuat phat, khong di chuyen; bo --x/--z"])
             return 6
         record.update(event="at_mark", position_after_steps={"x": 0, "z": 0}, position_after_mm={"x": 0.0, "z": 0.0})
@@ -512,6 +529,7 @@ def cmd_jog(args, ranges) -> int:
     try:
         before = jog_position(log_path, args.dry_run)
     except ValueError as exc:
+        _jog_error(args)
         _print_errors([str(exc)])
         return 6
     dx, dz = int(round(args.x * spm)), int(round(args.z * spm))
@@ -519,6 +537,7 @@ def cmd_jog(args, ranges) -> int:
     plan = plan_session(args, profile)
     errors = range_errors(plan, ranges, origin_mm=(before[0] / spm, before[1] / spm))
     if errors:
+        _jog_error(args)
         _print_errors(errors)
         return 6
     print(f"[PLAN] jog X {args.x:+.2f} mm ({dx:+d} buoc), Z {args.z:+.2f} mm ({dz:+d} buoc); vi tri so voi vach: "
@@ -526,6 +545,7 @@ def cmd_jog(args, ranges) -> int:
           f"{(before[1] + dz) / spm:+.2f} mm; gioi han X [{ranges[0][0]:+.1f}, {ranges[0][1]:+.1f}], "
           f"Z [{ranges[1][0]:+.1f}, {ranges[1][1]:+.1f}] mm")
     if not args.dry_run and not confirm_envelope(args):
+        _jog_error(args)
         print("Cancelled: jog not confirmed (type 'yes' or pass --confirm-envelope).", file=sys.stderr)
         return 3
     slider_cfg = SliderConfig(pulse_delay=args.pulse_delay_us / 1e6)
@@ -905,6 +925,8 @@ def main(argv=None) -> int:
     if args.command == "awb":
         return cmd_awb(args)
     if not args.dry_run and not args.i_know_hardware_moves:
+        if args.command == "jog":
+            _jog_error(args)
         print("Refusing to move real hardware without --i-know-hardware-moves (use --dry-run to test).",
               file=sys.stderr)
         return 2
@@ -916,6 +938,8 @@ def main(argv=None) -> int:
         except ValueError as exc:
             errors = [str(exc)]
     if errors:
+        if args.command == "jog":
+            _jog_error(args)
         _print_errors(errors)
         return 6
     if args.command == "jog":

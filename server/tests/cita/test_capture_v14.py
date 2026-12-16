@@ -256,3 +256,23 @@ def test_jog_on_the_real_rig_needs_the_hardware_flag(tmp_path, monkeypatch):
                         lambda *a, **k: pytest.fail("hardware must not be constructed"))
     assert capture_session.main(["--out", str(tmp_path), "--exp", "K15", "jog", "--x", "1"]) == 2
     assert not (tmp_path / "jog_log.jsonl").exists()
+
+
+def test_every_jog_error_prints_the_current_position_first(monkeypatch, tmp_path, capsys):
+    """G2b: the position vs the mark (X, Z) comes before every jog error message."""
+    base = ["--servo-disabled", "--x-range-mm", "-60,130", "--z-range-mm", "-20,20", "jog"]
+    assert run_rc(monkeypatch, tmp_path, base + ["--x", "100", "--z", "-2"])[0] == 0
+    capsys.readouterr()
+    for argv, rc_expected in ((base + ["--x", "40"], 6),                                   # travel range
+                              (["--servo-disabled", "jog", "--at-mark", "--x", "1"], 6),    # at-mark + move
+                              (["--servo-disabled", "--x-range-mm", "5,10", "jog", "--x", "1"], 6)):  # bad range
+        assert run_rc(monkeypatch, tmp_path, argv)[0] == rc_expected
+        err = capsys.readouterr().err
+        pos = err.index("[JOG] Vi tri hien tai so voi vach: X +100.00 mm, Z -2.00 mm")
+        assert pos < err.index("[ERROR]")
+    assert capture_session.main(["--out", str(tmp_path), "--exp", "K15", "jog", "--x", "1"]) == 2     # real rig
+    err = capsys.readouterr().err
+    assert err.index("[JOG] Vi tri hien tai") < err.index("Refusing to move real hardware")
+    (tmp_path / "jog_log.jsonl").write_text("not json\n", encoding="utf-8")                       # damaged log
+    assert run_rc(monkeypatch, tmp_path, ["--servo-disabled", "jog", "--x", "1"])[0] == 6
+    assert "KHONG DOC DUOC" in capsys.readouterr().err
