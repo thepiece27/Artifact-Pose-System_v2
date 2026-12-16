@@ -7,7 +7,7 @@
 
 ## 0. Luật cố định (áp dụng mọi phiên)
 
-1. **Luôn chạy kèm `--servo-disabled`** (pan-tilt đã khóa, D1). Lệnh nào có `--pan`/`--tilt` ≠ 0 sẽ bị từ chối (mã 6).
+1. **Luôn chạy kèm `--servo-disabled`** (đã tháo pan-tilt, PLAN §14). Lệnh nào có `--pan`/`--tilt` ≠ 0 sẽ bị từ chối (mã 6).
 2. **`jog --at-mark`:**
    - chạy ở **đầu mỗi phiên**, **sau khi nhìn thấy** bàn trượt nằm đúng vạch;
    - chạy lại **sau mỗi lần tắt nguồn** Pi/driver và **sau mỗi lần đẩy bàn trượt bằng tay**;
@@ -24,29 +24,37 @@
 8. Vị trí `jog` nằm trong `<out>/jog_log.jsonl`: mọi lệnh `jog` (kể cả `--at-mark`) của một phiên phải dùng **cùng `--out`**. `run_replacement_trials` dùng `--pi-out` (mặc định `data/sessions`, tính từ `embed/`); khi chạy tay xen giữa, dùng đúng `--out` đó.
 9. Mã thoát của `capture_session`: 2 thiếu `--i-know-hardware-moves`, 3 không xác nhận, 4 thiếu AWB, 5 thiếu dung lượng, 6 yêu cầu di chuyển không hợp lệ (servo / hành trình).
 
-## 1. Cập nhật Pi lên tag (CL3 rút gọn)
+## 1. Cập nhật Pi (git bundle, không push)
+
+Pi chỉ cập nhật **một lần** lên commit `26b3a35` (in vị trí `jog` trước mọi lỗi). Tag `cita-capture-v1.4` sẽ đặt trên chính commit này khi §1.1 A đạt.
 
 ```bash
-cd ~/<repo> && git fetch --tags && git checkout cita-capture-v1.4   # sau G4: cita-exp-v1.4
-git describe --tags                                                 # ghi vào nhật ký rig
-cd embed && python tools/capture_session.py --exp TEST --servo-disabled --dry-run burst --n 2
+# laptop, trong thư mục repo
+git bundle create ../cita-v14.bundle cita/v1.4-dev
+git bundle verify ../cita-v14.bundle
+scp ../cita-v14.bundle cita@cita-rig.local:~/
 ```
-
-So cài đặt camera v1.2 và v1.4 (một lần, khi lên tag mới): chạy cùng lệnh `burst --n 2` ở hai tag, rồi
 
 ```bash
-python tools/compare_manifests.py data/sessions/TEST/<phiên v1.2> data/sessions/TEST/<phiên v1.4>
+# Pi
+cd ~/<repo>
+git status --short        # không được có file code bị sửa; nếu có: DỪNG, báo P (không stash, không đụng .env)
+git fetch ~/cita-v14.bundle cita/v1.4-dev:refs/remotes/bundle/cita-v1.4-dev
+git checkout --detach 26b3a35f94c0b892badc5cbc793595a1d04a4a4f
+git log -1 --format=%H    # phải in đúng 26b3a35f94c0b892badc5cbc793595a1d04a4a4f
+~/venvs/cita/bin/pip install -r embed/requirements-pi.txt     # đã đủ thì không đổi gì
 ```
 
-Độ phân giải, định dạng, exposure, gain, AWB gains, LensPosition phải **giống hệt** (mã 0).
+Ghi hash vào nhật ký rig. Pan-tilt đã tháo (PLAN §14): mọi lệnh `capture_session` đều có `--servo-disabled`; thiếu cờ này tool sẽ dừng ngay khi khởi động vì không có PCA9685. Nếu chạy `main_app` thì `SERVO_ENABLED=0` trong `.env` của thiết bị (P/R tự sửa; agent không đọc `.env`).
 
 ### 1.1 Kiểm tra trước E2 (R; sau khi Pi đã ở tag mới; G3b mục 9)
 
 Ký hiệu: trên Pi `PY=~/venvs/cita/bin/python`, thư mục `~/<repo>/embed` (runner dùng `--pi-out data/sessions`, tức `embed/data/sessions`; mặc định của `capture_session` là `embed/device_agent/data/sessions`); trên laptop thư mục `server/`, `$PI=cita@cita-rig.local`; `<d->`, `<d+>` = số đo vạch (CL4), ví dụ `--x-range-mm=-50,130`. Ghi mọi kết quả vào nhật ký rig.
 
-**A. CL3 rút gọn (trên Pi)**
+**A. CL3 rút gọn (trên Pi) = thử Pi của cổng G3a**
 
 ```bash
+rpicam-hello -t 2000          # camera vừa tháo lắp: phải hiện hình 2 s, không lỗi
 cd ~/<repo>/embed
 $PY tools/capture_session.py --exp CHK --servo-disabled --dry-run grid --x -10,0,10 --z 0 --frames 1   # "[HW] ... servo disabled", 0 lệnh servo
 # bàn trượt ĐANG Ở VẠCH (nhìn tận mắt):
@@ -86,25 +94,70 @@ python tools/experiments/run_replacement_trials.py --painting P101 --golden data
 
 Đạt khi dòng cuối là `slider check: offset X +10.0 mm -> command X ≈ -10 ... -> OK` (mã 0): lệnh X ngược dấu với độ lệch, |u_x + 10| ≤ 3 mm, lệch còn lại (GT-B) < 1 mm, và bàn trượt về đúng vạch (kiểm bằng mắt). `KIEM LAI` (mã 1) → **dừng, báo P** kèm log `logs/experiments/E2r/E2CHK_slider.jsonl`.
 
-## 2. E0 (15–16/12, CL4)
+## 2. E0 (16/12, PLAN §14.3; thứ tự theo CL4, đã bỏ E0.7, khóa servo, E0.8)
+
+Trước khi bật nguồn: kiểm phần cứng theo PLAN §14.1 (dây TB6600 vào chân 11, 13, 15, 16, 14 – chỉ cắm/rút khi tắt 20 V; camera bắt vít chắc; cáp CSI còn chùng ở hai đầu hành trình; camera–tranh ~65 cm).
 
 ```bash
-# Pi – AWB mỗi kiểu đèn
-python tools/capture_session.py --exp E0 --lighting L1 awb --awb-out data/sessions/awb_L1.json
-# Pi – E0.6 lưới X và Z (GT-A); về vạch cuối phiên
-python tools/capture_session.py --exp E0.6 --painting-id P000 --lighting L1 --distance-cm 65 --servo-disabled \
-    --x-range-mm=<..> --z-range-mm=<..> --awb-from $AWB --i-know-hardware-moves grid --x -40,-20,-10,0,10,20,40 --z 0 --frames 3
-python tools/capture_session.py --exp E0.6 ... grid --x 0 --z -20,-10,0,10,20 --frames 3
-# Pi – E0.2/E0.3 (VCE) và golden stereo
-python tools/capture_session.py --exp E0.3 ... --servo-disabled grid --x -20,0,20 --z -10,0,10 --frames 3 --with-stereo
+# Pi, trong ~/<repo>/embed; PY=~/venvs/cita/bin/python
+# 0) AWB mỗi kiểu đèn (một lần)
+$PY tools/capture_session.py --exp E0 --lighting L0 --servo-disabled awb --awb-out data/sessions/awb_L0.json
+$PY tools/capture_session.py --exp E0 --lighting L1 --servo-disabled awb --awb-out data/sessions/awb_L1.json
+A0=data/sessions/awb_L0.json; A1=data/sessions/awb_L1.json
+
+# 1) Vạch xuất phát: đưa bàn trượt về vạch, đo khoảng trống còn lại hai phía của X (d₋, d₊) và Z (z₋, z₊), mm.
+#    Hành trình cho phép = khoảng trống trừ 10 mm (CL4). Ví dụ d₋ = 60, d₊ = 140 -> XR=-50,130
+XR=-<d₋-10>,<d₊-10>; ZR=-<z₋-10>,<z₊-10>
+C="--servo-disabled --x-range-mm=$XR --z-range-mm=$ZR --operator R --i-know-hardware-moves --confirm-envelope"
+$PY tools/capture_session.py --exp E0 $C jog --at-mark        # sau khi NHÌN THẤY bàn trượt đúng vạch
+
+# 2) E0.1 – kiểm hiệu chuẩn: chụp P000 tại vạch, rồi chạy đoạn kiểm ở SETUP_TU_DAU §7 bước 7 (lỗi chiếu lại ≤ 1 px)
+$PY tools/capture_session.py --exp E0.1 --painting-id P000 --lighting L0 --distance-cm 65 --awb-from $A0 $C burst --n 5
+
+# 3) Thử đèn L1 15 phút: bản glossy, lệch 0 và X +10 mm; vệt phản xạ phải dịch rõ, rồi chốt vị trí đèn
+$PY tools/capture_session.py --exp E0.L1 --painting-id <bản glossy> --lighting L1 --distance-cm 65 --awb-from $A1 $C \
+    grid --x 0,10 --z 0 --frames 1
+
+# 4) E0.4 rút gọn (P000; tấm mốc trong khung hình): settle 1 lần mỗi trục; repeat 20 mm, 10 lần mỗi chiều, X và Z
+$PY tools/capture_session.py --exp E0.4 --session-id E04_settle_x --painting-id P000 --lighting L0 --awb-from $A0 $C \
+    settle --axis x --delta 10 --n-frames 30 --trials 1
+$PY tools/capture_session.py --exp E0.4 --session-id E04_settle_z --painting-id P000 --lighting L0 --awb-from $A0 $C \
+    settle --axis z --delta 10 --n-frames 30 --trials 1
+$PY tools/capture_session.py --exp E0.4 --session-id E04_rep_x --painting-id P000 --lighting L0 --awb-from $A0 $C \
+    --settle-s 2 repeat --axis x --levels 20 --reps 10 --both-sides
+$PY tools/capture_session.py --exp E0.4 --session-id E04_rep_z --painting-id P000 --lighting L0 --awb-from $A0 $C \
+    --settle-s 2 repeat --axis z --levels 20 --reps 10 --both-sides
+#    Nhìn bằng mắt: lệnh Z có đưa camera lại gần / ra xa tranh không (Z phải là chiều sâu; nếu là lên–xuống: DỪNG, báo P)
+
+# 5) E0.6 + E0.5 (P000): lưới X, lưới Z (5 khung mỗi vị trí, tự về vạch), rồi burst 60 khung ở vạch (E0.5 i)
+$PY tools/capture_session.py --exp E0.6 --session-id E06_X --painting-id P000 --lighting L0 --distance-cm 65 --awb-from $A0 $C \
+    --settle-s 2 grid --x -40,-30,-20,-10,0,10,20,30,40 --z 0 --frames 5
+$PY tools/capture_session.py --exp E0.6 --session-id E06_Z --painting-id P000 --lighting L0 --distance-cm 65 --awb-from $A0 $C \
+    --settle-s 2 grid --x 0 --z -20,-10,0,10,20 --frames 5
+$PY tools/capture_session.py --exp E0.5 --session-id E05_burst --painting-id P000 --lighting L0 --distance-cm 65 --awb-from $A0 $C \
+    --settle-s 2 burst --n 60 --first-is-golden
+
+# 6) E0.2–E0.3 (P000, có cặp stereo golden; cần d₊ ≥ 110 mm)
+$PY tools/capture_session.py --exp E0.3 --session-id E03_P000 --painting-id P000 --lighting L0 --distance-cm 65 --awb-from $A0 $C \
+    --settle-s 2 grid --x -20,0,20 --z -10,0,10 --frames 3 --with-stereo
+
+# 7) Xả dữ liệu về laptop (CL5 – cuối ngày)
+#    laptop: rsync -av --ignore-existing cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/ server/data/sessions/
 ```
 
+- `--settle-s 2` là giá trị an toàn cho hôm nay; thời gian chờ đo ở E0.4 sẽ dùng từ E1.
+- Phiên chụp khi camera còn trên pan-tilt: ghi `excluded` (PLAN §14.1).
+- Xong E0: P gửi đường dẫn các phiên cho agent (xử lý ở mục dưới, Việc 4).
+
 ```bash
-# laptop – tối 16/12 (P)
-python tools/experiments/fit_gt_odometry.py --session data/sessions/E0.6/<lưới X> data/sessions/E0.6/<lưới Z> \
+# laptop – agent chạy khi P báo "E0 xong"
+python tools/experiments/fit_gt_odometry.py --session data/sessions/E0.6/E06_X data/sessions/E0.6/E06_Z \
     --out configs/rig/gt_odometry.yaml
-python tools/experiments/e0_noise.py ...            # -> configs/noise_model.yaml (EXPERIMENT_CODE_GUIDE §E0.3)
-python tools/experiments/e0_stereo_check.py ...     # -> nguồn golden
+python tools/experiments/e0_stereo_check.py --sessions data/sessions/E0.3/E03_P000    # -> nguồn golden (E0.3b)
+python tools/experiments/e0_noise.py --golden-session data/sessions/E0.3/E03_P000 --burst data/sessions/E0.5/E05_burst \
+    --out configs/noise_model.yaml
+python tools/experiments/e0_settle.py --session data/sessions/E0.4/E04_settle_x --out results/E0/settle_x.json
+python tools/experiments/e0_repeat.py --session data/sessions/E0.4/E04_rep_x --out results/E0/repeat_x.json
 ```
 
 Ghi các quyết định vào `CHANGELOG_CITA.md`, rồi P tạo tag `cita-params-v2.1` **trước** mọi lần đánh giá E1/E2/E3. Trục Z thật (theo `a_z`) ghi vào `FRAMES_AND_UNITS.md` §5.1.
