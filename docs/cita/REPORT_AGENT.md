@@ -365,12 +365,15 @@ Test bị bỏ qua là test parity với g2o, vì không build được module n
 
 Vòng ổn định (CODE_PLAN §6):
 
-| Bước | Vòng A (`0d5de60`) |
-|---|---|
-| `pytest -q` Windows (máy của P, Python 3.11, `.venv`), 3 lần | 444 passed, 2 skipped × 3 |
-| `pytest -q` Linux (WSL Ubuntu 22.04, Python 3.11.18), 3 lần | 444 passed, 2 skipped × 3 |
-| `compileall -q app ../embed ../ai_module` | sạch (không file nào trong `ai_module/` bị sửa) |
-| Smoke offline, không động servo, dữ liệu cũ, hồi quy | đạt (bảng trên) |
+| Bước | Vòng A (`0d5de60`) | Vòng B (`ab71f4e`; so với A chỉ đổi tài liệu) |
+|---|---|---|
+| `pytest -q` Windows (máy của P, Python 3.11, `.venv`) | 444 passed, 2 skipped × 3 | 444 passed, 2 skipped × 3 |
+| `pytest -q` Linux (WSL Ubuntu 22.04, Python 3.11.18) | 444 passed, 2 skipped × 3 | 444 passed, 2 skipped × 2 (lần 3 bỏ theo quyết định của P) |
+| `compileall -q app ../embed ../ai_module` | sạch (không file nào trong `ai_module/` bị sửa) | sạch |
+| Smoke offline C4 | đạt | đạt |
+| Không động servo (`--dry-run --servo-disabled`, mọi lệnh con) | 0 lệnh servo | 0 lệnh servo |
+| Dữ liệu cũ (`cita.session.v1` của v1.2) | đạt | không chạy lại (code không đổi từ vòng A) |
+| Hồi quy `pbl_legacy` / P0 / C-A, test C0 | đạt (trong suite) | đạt (trong suite) |
 
 Không có test chập chờn. 2 test bỏ qua như §11.6. CODE_PLAN §6 giao 3 lần Windows cho nhóm: các lần trên chạy trên máy Windows của P bằng agent; nhóm vẫn nên tự chạy lại trước khi duyệt G4.
 
