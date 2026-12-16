@@ -66,7 +66,7 @@
 ### 1.1 Các ràng buộc chi phối quyết định
 
 - **Lịch phần cứng:**
-  - 15/12: nhóm cài lại Pi và bắt đầu E0. E0.7 cần servo, nên chạy trên v1.2.
+  - 15/12: nhóm cài lại Pi và bắt đầu E0. E0.7 cần servo, nên chạy trên v1.2. (16/12: bỏ – đã tháo pan-tilt, E0.7 cắt, mọi lần chụp dùng `cita-capture-v1.4` – xem PLAN §14.)
   - 16–18/12: chụp E1 và E3.
   - 19/12: chụp E2.
 - **Tách luồng được (R5-E1):** dữ liệu chụp không phụ thuộc code phân tích mới, chỉ phụ thuộc K1 và K15 (an toàn, tiện ích).
@@ -147,7 +147,7 @@
 | **C0 – Lưới an toàn** | Tạo nhánh `cita/v1.4-dev`. Ghi kết quả `pytest -q` và `compileall`. Viết test đặc tính cho H1–H6. Xác nhận `pbl_legacy`/P0 khớp | Commit test; báo cáo G0 | **G0** (P): test mới xanh **trên code cũ**; không file nguồn nào đổi | 3 | 15/12 trưa |
 | **C1 – Tái cấu trúc** | S1–S5 (§2); S2 chỉ làm khi P đã xác nhận | Mỗi S một commit; báo cáo G1 kèm `git diff --stat` | **G1** (P): test xanh; không có thay đổi nào ngoài §2 | 2 | 15/12 chiều |
 | **C2 – Refactor giữ hành vi** | C2a: H1–H3 (Pi). C2b: H4–H6 (server), làm sau G3a | Mỗi H một commit; báo cáo G2a, G2b | **G2a / G2b** (P): test đặc tính C0 **không bị sửa** và vẫn xanh; test hồi quy khớp; `profile_hash` cũ không đổi | 6 | G2a: 15/12 tối; G2b: 16/12 chiều |
-| **C3a – Tính năng cho Pi** | K1, K15 | Hướng dẫn cập nhật Pi; tag `cita-capture-v1.4` (agent tạo sau khi G3a đạt) | **G3a** (P, R): dry-run phát 0 lệnh servo. Trên Pi thật: `jog` 5 mm đúng chiều; `manual` chụp đủ số khung; giới hạn hành trình chặn lệnh vượt vạch | 6 | 16/12 trưa |
+| **C3a – Tính năng cho Pi** | K1, K15 | Hướng dẫn cập nhật Pi; tag `cita-capture-v1.4` (agent tạo sau khi G3a đạt) | **G3a** (P, R): dry-run phát 0 lệnh servo. Trên Pi thật: `jog` 5 mm đúng chiều; `manual` chụp đủ số khung; giới hạn hành trình chặn lệnh vượt vạch. (16/12: G3a = `RUNBOOK_v2` §1.1 A – xem PLAN §14) | 6 | 16/12 trưa |
 | **C3b – Tính năng phân tích** | K13 → K3 → K14 → K2 → K5 → K4 → K11 → K7a → K6 → K12 | Mỗi K một hoặc vài commit, có test | **G3b** (P): mỗi K đạt test nghiệm thu ở §5; smoke offline E1, E3 và E2 (rig ảo) chạy hết | ~43 | K13, K3, K14: 16/12; K2, K5, K4: 17/12; còn lại: 18/12 chiều |
 | **C4 – Ổn định** | Vòng ổn định ở §6 | Báo cáo G4 | **G4** (P): 2 vòng liên tiếp đạt → agent tạo tag `cita-exp-v1.4`; R cập nhật Pi | 4 | 18/12 tối |
 | **C5 – Tài liệu** | Thuộc K12: `RUNBOOK_v2`, `FREEZE_PROTOCOL`, `FRAMES_AND_UNITS`, `EXPERIMENT_CODE_GUIDE` (lệnh mới), `CHANGELOG_CITA`, `REPORT_AGENT` | — | Duyệt cùng G4 | (nằm trong K12) | 18/12 |
@@ -173,7 +173,7 @@ C0 → **G0** → C1 → **G1** → C2a (H1–H3) → **G2a** → K1 → K15 →
 
 | # | Mục | Phục vụ | Ưu tiên | Giờ | Giai đoạn | Khác với v1.3 |
 |---|---|---|---|---|---|---|
-| K1 | Chế độ không servo (**phía Pi**) + giới hạn hành trình bất đối xứng | Mọi lần chụp sau E0.7 | B | 3 | C3a | Thêm giới hạn hành trình (R5-A1). Phần server chuyển sang K7a |
+| K1 | Chế độ không servo (**phía Pi**) + giới hạn hành trình bất đối xứng | Mọi lần chụp sau E0.7 (16/12: mọi lần chụp, kể cả E0 – xem PLAN §14) | B | 3 | C3a | Thêm giới hạn hành trình (R5-A1). Phần server chuyển sang K7a |
 | K15 | `capture_session manual` + **`jog`** | E2; đưa bàn trượt về vạch | B | 3 | C3a | Thêm `jog` (R5-A1) |
 | K13 | GT-A theo số bước slider | E1 (H1b), E0.5 | B | 4 | C3b | — |
 | K3 | Độ lệch thật của cặp ảnh; `cita.pairs.v2` | E3 | B | 3 | C3b | Bỏ `rotation` vật lý và `relief` |
@@ -185,7 +185,7 @@ C0 → **G0** → C1 → **G1** → C2a (H1–H3) → **G2a** → K1 → K15 →
 | K7a | Điều khiển 2 trục + **phần server của chế độ không servo** | E2 (c) | B | 3 | C3b | Nhận phần server của K1; hướng trục lấy từ `gt_odometry.yaml` |
 | K6 | Công cụ E2 chạy trên laptop, gọi Pi qua SSH/scp | E2 | B | 6 | C3b | Bỏ đường server/MQTT/DB (R5-B5) |
 | K12 | Tài liệu | Bàn giao | B | 3 | C3b/C5 | Thêm lệnh mới vào `EXPERIMENT_CODE_GUIDE` |
-| K8 | `bench_runtime` trên Pi | Cột thời gian Pi ở T2 | T | 3 | Sau G4 | Từ N xuống T |
+| K8 | `bench_runtime` trên Pi (16/12: cắt – xem PLAN §14) | Cột thời gian Pi ở T2 | T | 3 | Sau G4 | Từ N xuống T |
 | K7b | Jacobian 2 trục + rig ảo | — | ✗ | — | — | Cắt (R5-B5) |
 | K9 | Mở rộng `synth.py` | — | ✗ | — | — | Cắt (R5-B1) |
 | K10 | Biến thể ORB/AKAZE trong P2 | — | ✗ | — | — | Cắt |
@@ -423,6 +423,8 @@ C0 → **G0** → C1 → **G1** → C2a (H1–H3) → **G2a** → K1 → K15 →
 - `REPORT_AGENT.md`: thêm mục "Đợt v1.4".
 
 ### K8 – `bench_runtime.py` trên Pi 4 (T, 3 giờ, sau G4)
+
+(16/12: cắt – xem PLAN §14.)
 
 - **Đo:**
   - thời gian từng phương pháp pose và pipeline tới `AIInputPackage`, ở độ phân giải 3840×2160;

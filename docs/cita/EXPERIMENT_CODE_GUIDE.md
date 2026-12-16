@@ -2,6 +2,7 @@
 
 > Áp dụng cho nhánh `cita/experiment-ready` (tag `cita-freezeC` trở đi). Mọi lệnh phía server chạy trong thư mục `server/`; mọi lệnh phía Pi chạy trong thư mục `embed/`.
 > Định nghĩa hệ tọa độ/đơn vị: [FRAMES_AND_UNITS.md](FRAMES_AND_UNITS.md). Sơ đồ code: [CODE_MAP.md](CODE_MAP.md).
+> **16/12 (PLAN §14):** đã tháo pan-tilt. Ở §0–§6: mọi lệnh có `--pan`/`--tilt` ≠ 0, E0.7, phần servo của E0.4, nhánh C-A…C-D dùng servo và mọi lệnh trên code v1.2 – bỏ. Lệnh hiện hành: §7 và `RUNBOOK_v2.md`; mọi lần chụp dùng `cita-capture-v1.4` với `--servo-disabled`.
 
 ## 0. Chuẩn bị chung
 
@@ -441,6 +442,8 @@ python tools/experiments/fit_gt_odometry.py --session data/sessions/E0.6/<lướ
 
 ### 7.3 E1 (K2, K13)
 
+(16/12: phương pháp chạy = M1, M2, M2-full, M3, M4, M4-T, M5 – bỏ M4-jitter, M4-T-hard, M5-T và họ phụ; xem PLAN §14.2.)
+
 ```bash
 python tools/experiments/replay_pose.py --session data/sessions/E1/<id> --methods M1,M2,M3,M4,M5,M4-T,M4-T-hard,M5-T \
     --noise-model configs/noise_model.yaml --run-id E1_<id>
@@ -454,6 +457,8 @@ python tools/experiments/make_tables.py --eval results/E1/eval.json --out result
 * `--gt board|odometry|both`: GT-B (bảng), GT-A (số bước, chỉ vị trí chỉ tịnh tiến), hoặc cả hai (`<out>_units_odometry.csv`, `gt_floor`).
 
 ### 7.4 E3 (K3, K14, K5, K4)
+
+(16/12: pipeline = P0, P2, PN – bỏ P1, PN+, bề mặt framed, đèn L0; xem PLAN §14.2.)
 
 ```bash
 # cặp quay bán tổng hợp từ mọi cặp lệch 0 (H2a), ghi "bán tổng hợp" -- chạy TRƯỚC lệnh đo
@@ -486,6 +491,8 @@ python tools/experiments/make_figures.py --e1 results/E1/eval.json --e1-gt odome
 Luôn ghi CSV (F2, F3, F4) + `plot_figures.py` độc lập; có matplotlib thì vẽ luôn (PDF + PNG), không có thì chạy `python results/figures/plot_figures.py results/figures` trên máy có matplotlib. matplotlib **không** nằm trong requirements của server.
 
 ### 7.6 E2 đặt lại thiết bị (K6, K7a) – chạy trên laptop, không qua server/MQTT/DB
+
+(16/12: nhánh (b) `guide_placement` – bỏ; E2 = a → c, 2 tranh × 8 lần; nhánh (c) tính lệnh từ M5, GT-B chỉ để đo – xem PLAN §14 và `RUNBOOK_v2` §5.)
 
 ```bash
 # thử trước: mô hình đế dịch + xoay, không SSH

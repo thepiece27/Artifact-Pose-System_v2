@@ -22,6 +22,14 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | `cita-capture-v1.4` | **Chưa tạo.** Commit ứng viên `f9563eb`; chỉ tạo khi P báo "G3a: Pi đạt A–G", đúng trên commit đã thử trên Pi | Phía Pi: C0 (test đặc tả hóa), S3 `requirements-pi.txt`, H1–H3 (cờ servo, hành trình theo trục, `_capture_frames`), K1 (`--servo-disabled`, `--x/z-range-mm`, mã 6, ACK `servo_enabled=false`, số bước âm → `ValueError`), K15 (`manual`, `jog`, `jog_log.jsonl`, `--at-mark`), `compare_manifests.py` |
 | `cita-exp-v1.4` | Sau G4 | Toàn bộ nhánh: H4–H6 (profile `rig`/`orientation_lock`, `active_axes`, khóa hướng trong solver), K13 (GT-A), K3 (`cita.pairs.v2`), K14 (quay bán tổng hợp), K2 (M4-T/M5-T, họ so sánh), K5 (PN/PN+), K4 (đường chịu lệch, τ*_t, `make_figures`), K11 (đóng băng), K7a (C-2A), K6 (E2 trên laptop), K12 (tài liệu); thêm commit nhỏ in vị trí `jog` trước mọi thông báo lỗi (sau tag `cita-capture-v1.4`, R thử lại bước F) |
 
+### Điều chỉnh 16/12 (PLAN §14)
+
+- Đã tháo Pan-Tilt HAT và 2 servo; camera cố định trên xe trượt. Mọi lần chụp, kể cả E0, dùng `cita-capture-v1.4` với `--servo-disabled`; code `cita-exp-v1.2` không còn chạy được trên rig.
+- Thu gọn phạm vi (PLAN §14.2–§14.3): E0 rút gọn (bỏ E0.7, khóa servo, E0.8); E1 3 tranh × 2 phiên, chỉ L0, M1/M2/M2-full/M3/M4/M4-T (+M5 cho E2); E3 val 2 bản, test 4 bản (matte, glossy), chỉ L1, P0/P2/PN; E2 2 tranh × 8 lần, a → c. Code của các mục bị cắt giữ nguyên.
+- `26b3a35`: `jog` in vị trí hiện tại so với vạch trước mọi thông báo lỗi (quyết định G2b). Pi cập nhật một lần lên commit này; tag `cita-capture-v1.4` đặt trên nó khi `RUNBOOK_v2` §1.1 A đạt.
+- G3a = `RUNBOOK_v2` §1.1 A (bỏ burst v1.2 và `compare_manifests`). Seed giữ nguyên, không tạo seed mới.
+- Phiên chụp khi camera còn trên pan-tilt: `excluded`. Số đo vạch d₋, d₊ và giá trị dự trữ/hành trình của E2 sẽ ghi ở đây khi P cung cấp.
+
 ### Thay đổi hành vi không nằm sau cờ / profile
 
 Mọi tính năng khác của đợt nằm sau cờ hoặc profile (mặc định = hành vi v1.2). Danh sách commit: `git log --oneline 56456c9..cita/v1.4-dev`.

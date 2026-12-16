@@ -27,7 +27,7 @@
   - [ ] `uname -m` = `aarch64`.
 - [ ] `sudo apt update && sudo apt full-upgrade -y`, rồi reboot.
 - [ ] `timedatectl`: đồng hồ đã đồng bộ (nếu không, đặt giờ tay và ghi chú).
-- [ ] Bật I2C (`raspi-config nonint do_i2c 0`), rồi reboot.
+- [ ] Bật I2C (`raspi-config nonint do_i2c 0`), rồi reboot. (16/12: không còn bắt buộc – đã tháo HAT, PLAN §14)
 
 ## Phần mềm
 
@@ -36,11 +36,12 @@
   - [ ] clone xong;
   - [ ] `git checkout cita-exp-v1.2`;
   - [ ] `git log -1` = `61b14e3`.
+  - (16/12: bỏ – Pi cập nhật lên commit của `RUNBOOK_v2` §1 bằng git bundle; xem PLAN §14)
 - [ ] Môi trường Python:
   - [ ] tạo venv `~/venvs/cita` với `--system-site-packages`;
   - [ ] cài `adafruit-circuitpython-servokit==1.3.24` và `paho-mqtt==2.2.0`.
 - [ ] Dòng lệnh kiểm import (SETUP §5.3) chạy được, và `numpy.__file__` nằm trong `/usr/lib/python3/dist-packages`.
 - [ ] **Không** dùng pip cài numpy hay opencv.
 - [ ] Camera: `rpicam-hello --list-cameras` thấy `imx708`; `rpicam-still` cho ra ảnh 3840×2160.
-- [ ] I2C: `i2cdetect -y 1` thấy `40`.
+- [ ] I2C: `i2cdetect -y 1` thấy `40`. (16/12: không còn bắt buộc – PLAN §14)
 - [ ] Ghi vào nhật ký rig: phiên bản HĐH, Python, commit, IP.

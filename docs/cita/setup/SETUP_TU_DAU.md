@@ -22,8 +22,8 @@
 ## 0. Tổng quan
 
 ```
- Rig: 2 slider X/Z + camera + pan-tilt (khóa sau E0.7)
-   │  CSI (camera)   GPIO 17/27/22/23 → 2× TB6600   I2C (GPIO 2/3) → PCA9685
+ Rig: 2 slider X/Z + camera cố định trên xe trượt (16/12: đã tháo pan-tilt – PLAN §14)
+   │  CSI (camera)   GPIO 17/27/22/23 → 2× TB6600   (I2C/PCA9685: bỏ – PLAN §14)
    ▼
  Raspberry Pi 4B (Raspberry Pi OS Legacy 64-bit, Python 3.11)
    │  chạy embed/tools/capture_session.py (không cần server)
@@ -79,7 +79,9 @@
   - cắm đúng mặt tiếp điểm, không gập gắt;
   - đủ dài cho toàn hành trình X/Z: tắt nguồn rồi kéo bàn trượt hết hành trình bằng tay để thử.
 
-### 2.2 Pan-tilt (trước và sau E0.7)
+### 2.2 Pan-tilt (trước và sau E0.7) (16/12: bỏ – xem PLAN §14)
+
+- 16/12: đã tháo hẳn Pan-Tilt HAT và 2 servo; camera bắt vít cố định lên xe trượt, nhìn thẳng tranh. Toàn bộ mục này không còn áp dụng.
 
 - **Trước E0.7:** để nguyên, servo hoạt động bình thường (E0.7 đo chính servo).
 - **Sau E0.7:**
@@ -125,7 +127,7 @@
 - **Đưa bàn trượt về vạch:**
   - trước khi có lệnh `jog`: tắt nguồn 20 V → xoay khớp nối bằng tay → bật lại;
   - từ `cita-capture-v1.4`: dùng `capture_session jog`.
-- ⚠ **Với code v1.2, mọi lệnh `grid` phải có `--pan 0 --tilt 0 --return-home`** (R5-A1b).
+- ⚠ **Với code v1.2, mọi lệnh `grid` phải có `--pan 0 --tilt 0 --return-home`** (R5-A1b). (16/12: bỏ – xem PLAN §14) Mọi lệnh dùng `cita-capture-v1.4` với `--servo-disabled`.
   - Mặc định của `grid` là `--pan -4,0,4`.
   - Không có `--return-home` thì bàn trượt không quay về vạch sau khi chạy.
 
@@ -150,9 +152,9 @@
 
 | Linh kiện | Thông số | Nguồn cấp |
 |---|---|---|
-| Raspberry Pi 4B 8 GB | GPIO 40 chân | **Nguồn riêng 5 V – 3 A** (USB-C) |
+| Raspberry Pi 4B **4 GB** (16/12) | GPIO 40 chân | **Nguồn riêng 5 V – 3 A** (USB-C) |
 | Pi Camera Module 3 (IMX708) | CSI | Từ Pi |
-| Pan-Tilt HAT (PCA9685, I2C 0x40, 16 kênh) | 2 servo MG90S | [kiểm] HAT lấy 5 V từ header của Pi hay từ nguồn ngoài |
+| Pan-Tilt HAT (PCA9685, I2C 0x40, 16 kênh) (16/12: bỏ – xem PLAN §14) | 2 servo MG90S | đã tháo |
 | 2 động cơ bước + 2 driver TB6600 | 9–42 VDC, ≤ 4 A | **Nguồn tổ ong 20 V – 10 A** |
 
 ### 3.2 Bảng nối dây (PBL5 Bảng 2.2 + `SliderConfig` trong code)
@@ -165,7 +167,7 @@
 | TB6600-Z DIR+ | GPIO23 | 16 |
 | PUL− và DIR− của cả 2 TB6600 | GND chung | 14 (hoặc 6, 9, 20, 25) |
 | ENA± của TB6600 | Không nối: driver luôn bật, motor luôn giữ lực | — |
-| HAT SDA / SCL | GPIO2 / GPIO3 | 3 / 5 |
+| HAT SDA / SCL (16/12: bỏ – xem PLAN §14) | GPIO2 / GPIO3 | 3 / 5 |
 | Dây motor 1A, 1B, 2A, 2B | TB6600 A+, A−, B+, B− | — |
 | TB6600 VCC / GND | Nguồn 20 V (+) / (−) | — |
 
@@ -201,7 +203,7 @@
   - để hở cực AC của nguồn tổ ong; phải có nắp hoặc hộp che;
   - để motor hay driver nóng tới mức không giữ tay được; nếu nóng, giảm dòng xuống 1 nấc.
 
-### 3.5 Servo và HAT
+### 3.5 Servo và HAT (16/12: bỏ – xem PLAN §14)
 
 - [kiểm] HAT lấy 5 V từ đâu.
   - Nếu lấy từ Pi: chạy `vcgencmd get_throttled` trước và sau E0.7.
@@ -307,7 +309,9 @@ rpicam-hello --list-cameras                        # phải thấy imx708
 rpicam-still -o ~/test.jpg --width 3840 --height 2160 -t 2000
 ```
 
-### 5.5 I2C
+### 5.5 I2C (16/12: bỏ – xem PLAN §14)
+
+Không còn bắt buộc: không có PCA9685 trên I2C.
 
 ```bash
 i2cdetect -y 1                                     # phải thấy 40 (PCA9685)
@@ -461,7 +465,7 @@ EOF
 | Triệu chứng | Nguyên nhân có thể | Cách xử lý |
 |---|---|---|
 | `rpicam-hello` không thấy camera | Cáp CSI cắm ngược hoặc lỏng | Tắt nguồn, cắm lại; chạy `dmesg \| grep -i imx708` |
-| `capture_session` dừng ngay, báo lỗi PCA9685/I2C | HAT bị tháo, hoặc I2C chưa bật (code v1.2 cần HAT) | Bật I2C (§4.4), gắn lại HAT; `i2cdetect -y 1` phải thấy `40` |
+| `capture_session` dừng ngay, báo lỗi PCA9685/I2C | Thiếu `--servo-disabled` (16/12: đã tháo HAT – PLAN §14) | Thêm `--servo-disabled`; không gắn lại HAT |
 | Motor không quay | 20 V chưa bật; thiếu mass chung; dây PUL/DIR sai chân | Kiểm lại §3.2 và §3.6 |
 | Motor rung, kêu nhưng không chạy | Cặp cuộn dây sai; dòng quá thấp; xung quá nhanh | Đổi A+/A−; tăng 1 nấc dòng; tăng `--pulse-delay-us` |
 | Đi sai quãng đường | DIP vi bước khác 32 | Gạt lại DIP (§3.3) |

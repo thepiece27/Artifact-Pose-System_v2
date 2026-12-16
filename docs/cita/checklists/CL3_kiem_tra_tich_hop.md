@@ -10,9 +10,9 @@
 ## Trên Pi (thư mục `embed`, `PY=~/venvs/cita/bin/python`)
 
 - [ ] 1. `--dry-run burst --n 3` chạy xong và có `manifest.json`.
-- [ ] 2. `--i-know-hardware-moves burst --n 2`: có ảnh thật; servo về home (trước khi khóa servo).
+- [ ] 2. `--i-know-hardware-moves burst --n 2`: có ảnh thật; servo về home (trước khi khóa servo). (16/12: bỏ – xem PLAN §14) Dùng `--servo-disabled`; không có servo.
 - [ ] 3. Dung lượng thật: ___ MB/ảnh PNG → thẻ còn trống ___ GB, chứa được khoảng ___ ảnh.
-- [ ] 4. Bật 20 V. Đặt bàn trượt ở vạch. Chạy `grid --x 0,5 --z 0 --pan 0 --tilt 0 --frames 1 --golden-frames 1 --return-home`:
+- [ ] 4. Bật 20 V. Đặt bàn trượt ở vạch. Chạy `grid --x 0,5 --z 0 --pan 0 --tilt 0 --frames 1 --golden-frames 1 --return-home` (16/12: thay bằng `--servo-disabled grid --x 0,5 --z 0 --frames 1 --golden-frames 1` – PLAN §14):
   - [ ] bàn trượt đi 5 mm (đo bằng thước: ___ mm) rồi quay về vạch;
   - [ ] đã dán nhãn "+X".
 - [ ] 5. Làm tương tự cho Z: đi ___ mm rồi về vạch; đã dán nhãn "+Z".
@@ -32,4 +32,4 @@
   - [ ] làm tương tự cho Z.
 - [ ] `--x-range-mm -60,130` + lệnh vượt giới hạn → bị chặn, thoát với mã khác 0.
 - [ ] `manual --frames 2 --yes` → chụp đủ 2 khung, manifest có `role: manual`.
-- [ ] Từ đây có thể tháo HAT (tùy chọn); luôn chạy kèm `--servo-disabled`.
+- [ ] Từ đây có thể tháo HAT (tùy chọn); luôn chạy kèm `--servo-disabled`. (16/12: HAT đã tháo; bản rút gọn này = `RUNBOOK_v2` §1.1 A, thêm `rpicam-hello -t 2000` – PLAN §14)

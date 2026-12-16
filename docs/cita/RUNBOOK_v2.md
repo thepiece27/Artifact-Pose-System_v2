@@ -162,24 +162,24 @@ python tools/experiments/e0_repeat.py --session data/sessions/E0.4/E04_rep_x --o
 
 Ghi các quyết định vào `CHANGELOG_CITA.md`, rồi P tạo tag `cita-params-v2.1` **trước** mọi lần đánh giá E1/E2/E3. Trục Z thật (theo `a_z`) ghi vào `FRAMES_AND_UNITS.md` §5.1.
 
-## 3. E1 (CL5)
+## 3. E1 (CL5; PLAN §14.3: 3 tranh × 2 phiên = 6 phiên, hai phiên của một tranh khác ngày; chỉ đèn L0)
 
 ```bash
-# Pi – mỗi tranh × đèn một phiên, sau `jog --at-mark`
-python tools/capture_session.py --exp E1 --painting-id P101 --lighting L1 --distance-cm 65 --split test \
+# Pi – mỗi tranh một phiên mỗi ngày, sau `jog --at-mark`
+python tools/capture_session.py --exp E1 --painting-id P101 --lighting L0 --distance-cm 65 --split test \
     --servo-disabled --x-range-mm=<..> --z-range-mm=<..> --awb-from $AWB --i-know-hardware-moves \
     grid --x <mức PLAN> --z <mức PLAN> --frames 3 --with-stereo
-# laptop
+# laptop (PLAN §14.2: M1, M2, M2-full, M3, M4, M4-T; M5 vì E2 (c) dùng M5; bỏ M4-jitter, M4-T-hard, M5-T)
 python tools/experiments/replay_pose.py --session data/sessions/E1/<id> \
-    --methods M1,M2,M2-full,M3,M4,M4-jitter,M4-T,M4-T-hard,M5,M5-T --noise-model configs/noise_model.yaml --run-id E1_<id>
+    --methods M1,M2,M2-full,M3,M4,M4-T,M5 --noise-model configs/noise_model.yaml --run-id E1_<id>
 python tools/experiments/eval_pose.py --logs "logs/experiments/E1/E1_*.jsonl" --out results/E1/eval \
     --gt both --gt-odometry configs/rig/gt_odometry.yaml
 ```
 
-## 4. E3 (val 16/12, test 17–18/12; CL5)
+## 4. E3 (PLAN §14.3: val 2 bản – 1 matte, 1 glossy, S0 và S1; test 4 bản – 2 matte, 2 glossy, S0 ×2 lượt, S1, S2; chỉ đèn L1)
 
 ```bash
-# Pi – mỗi giai đoạn S0/S1/S2: lệch 0 ×3 + các mức tịnh tiến của PLAN (tự về vạch)
+# Pi – mỗi giai đoạn: lệch 0 ×3 + các mức tịnh tiến của PLAN (tự về vạch)
 python tools/capture_session.py --exp E3 --painting-id P101 --lighting L1 --split test --servo-disabled \
     --x-range-mm=<..> --z-range-mm=<..> --awb-from $AWB --i-know-hardware-moves grid --x 0,2,5,10,20 --z 0 --frames 1
 # laptop – dựng cặp (pairs.json + GT), sinh cặp quay bán tổng hợp, RỒI đo offset (lệnh đo cũng điền góc của cặp quay)
@@ -189,16 +189,19 @@ python tools/experiments/measure_pair_offsets.py --pairs data/E3/test_P101 --gt-
 # ngưỡng (chỉ val) -> tag cita-thresholds-v2.1 -> test MỘT lần
 python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val --pipeline P2 --out configs/thresholds_P2.yaml
 python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val --pipeline PN --out configs/thresholds_PN.yaml
-python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_* --split val --pipeline PN+ --out configs/thresholds_PN+.yaml
-python tools/experiments/replay_change.py --pairs data/E3/test_* --pipelines P0,P1,P2,PN,PN+ \
-    --thresholds configs/thresholds_P2.yaml configs/thresholds_PN.yaml configs/thresholds_PN+.yaml --run-id E3_test
+# PLAN §14.2: P0 (ngưỡng Otsu gốc), P2, PN; bỏ P1, PN+
+python tools/experiments/replay_change.py --pairs data/E3/test_* --pipelines P0,P2,PN \
+    --thresholds configs/thresholds_P2.yaml configs/thresholds_PN.yaml --run-id E3_test
 python tools/experiments/eval_change.py --logs logs/experiments/E3/E3_test.jsonl --pairs data/E3/test_* \
     data/E3/replacement_* --out results/E3/eval
 ```
 
 Gói `AIInputPackage` của test chỉ bàn giao **sau khi** mô hình AI đã đóng băng (PLAN §5).
 
-## 5. E2 (19/12; laptop điều phối, không server/MQTT/DB)
+## 5. E2 (19/12; laptop điều phối, không server/MQTT/DB; PLAN §14.3: 2 tranh × 8 lần, a → c)
+
+- Nhánh (c) tính lệnh từ **M5** (3 khung mỗi lần chụp, mô hình nhiễu `configs/noise_model.yaml`; profile `C-2A`, trục slider từ `configs/rig/gt_odometry.yaml`). GT-B (tấm mốc) **chỉ để đo**, không đi vào lệnh. M5 có một dòng mô tả trong T2.
+- (16/12) Nhánh (b) đã cắt và E2 dùng 8 mục đầu của danh sách lệch 12 mục có seed: `run_replacement_trials` hiện vẫn chạy a → b → c và sinh danh sách theo `--n-trials` — chờ P quyết (báo cáo Việc 2).
 
 ```bash
 # 0) thử: ảo, rồi lệnh thật với phần cứng giả trên Pi
@@ -216,7 +219,7 @@ python tools/experiments/eval_replacement.py --logs "logs/experiments/E2r/E2r_*.
     --out results/E2/eval_replacement
 ```
 
-Nếu G3b trễ: chạy tay theo PLAN §8 (`manual` + `guide_placement` + `jog`), `eval_replacement` chạy sau.
+Nếu G3b trễ: chạy tay theo PLAN §8 (`manual` + `jog`), `eval_replacement` chạy sau. (16/12: bỏ `guide_placement` – xem PLAN §14.)
 
 ## 6. Bảng, hình, đóng băng
 

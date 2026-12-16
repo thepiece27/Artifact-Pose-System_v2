@@ -71,6 +71,8 @@ Quan hệ với trường cũ của `geometry.camera_deviation` (giữ nguyên c
 
 ## 5. Hệ rig (slider + servo)
 
+(16/12: đã tháo pan-tilt; các hàng Pan/Tilt, home servo và tâm quay servo dưới đây chỉ còn cho code cũ và nhánh C-A…C-D – bỏ, xem PLAN §14. Rig thật = §5.1.)
+
 | Trục | Phần cứng | Biến lệnh | Quy ước dấu trong code |
 |---|---|---|---|
 | X | slider vít me, stepper TB6600, 800 bước/mm | `x_steps ≥ 0`, `x_dir ∈ {+1,−1}` | `x_dir=+1` → GPIO DIR = HIGH (`hardware_controller.py:240`) |
@@ -111,6 +113,8 @@ Tài liệu `docs/01–07` không mô tả hướng lắp. **Nhóm cần đo tr�
 Servo quay quanh trục của chính nó, **không** đi qua tâm quang. Ánh xạ cố định bỏ qua độ lệch này (một lỗi mô hình mà I3 xử lý). Rig ảo mô phỏng độ lệch 20–40 mm.
 
 ### 5.1 Rig 2 trục, servo tắt (v1.4, D1)
+
+(16/12: pan-tilt đã tháo hẳn; camera bắt vít cố định trên xe trượt, nhìn thẳng tranh – PLAN §14.1.)
 
 * **Servo tắt** (`capture_session --servo-disabled`, `SERVO_ENABLED=false` ở thiết bị, profile `rig.servo_enabled: false`): không có lệnh nào tới servo; camera gắn cứng trên bàn trượt. Hệ quả: hướng camera chỉ đổi khi **đế** rig bị xoay; trục slider là **hằng số trong hệ camera**.
 * **Mô hình trục slider (GT-A, K13):** `c = x_cmd · a_x + z_cmd · a_z (+ b_phiên)`; `c` = tâm camera trong hệ camera golden (mm), `x_cmd`, `z_cmd` = mm đã ra lệnh. `a_x`, `a_z` (mm tâm camera / mm lệnh, đã gồm sai số tỉ lệ bước) nằm trong `server/configs/rig/gt_odometry.yaml` (`cita.gt_odometry.v1`), ước lượng từ phiên E0.6 bằng `fit_gt_odometry.py`.

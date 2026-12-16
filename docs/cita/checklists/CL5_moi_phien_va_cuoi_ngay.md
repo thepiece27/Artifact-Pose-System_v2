@@ -12,7 +12,7 @@
 - [ ] Bản in đã vào chặn góc; tấm mốc đã cố định; không ai chạm vào giá hoặc bàn.
 - [ ] Dung lượng trống trên Pi (`df -h`) ≥ (số ảnh dự kiến × MB/ảnh) + 20%.
 - [ ] Đã kiểm tham số lệnh: `--exp`, `--painting-id`, `--lighting`, `--distance-cm 65`, `--split`, `--seed`, `--awb-from`.
-  - v1.2: `--pan 0 --tilt 0 --return-home`.
+  - v1.2: `--pan 0 --tilt 0 --return-home`. (16/12: bỏ – xem PLAN §14)
   - v1.4: `--servo-disabled`, `--x-range-mm`, `--z-range-mm`.
 - [ ] Nhật ký giấy: mã phiên, giờ bắt đầu, người vận hành.
 

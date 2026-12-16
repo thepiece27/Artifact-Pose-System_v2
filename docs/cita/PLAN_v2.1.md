@@ -4,6 +4,7 @@
 > - v2.0 được người dùng duyệt ngày 14/12.
 > - v2.1 = v2.0 + rà soát lần 2 (`research/R5_rereview_v2.1.md`): gọn hơn, vừa tài nguyên nhóm. Danh sách thay đổi ở §12.
 > - v2.1 thay thế v2.0 (lưu ở `archive/PLAN_v2.md`) và v1.0 (18/11) ở mọi điểm mâu thuẫn.
+> - **Sửa đổi 16/12 (§14):** đã tháo pan-tilt; thu gọn phạm vi. §14 thay cho mọi chỗ mâu thuẫn trong file này và trong CODE_PLAN, SETUP, checklist, RUNBOOK.
 >
 > **Nguồn:** `research/R0`–`R3`, `R5`; mô hình `research/sim/fisher_pose.py`.
 > **Tự phản biện:** `research/R4_self_review.md` (§11) và `R5` (§12).
@@ -646,3 +647,91 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
 6. **Bộ điều khiển 2 trục (K7a, E2 bước c):** d = ΔR·(−c) là độ dịch cần thiết trong hệ camera hiện tại; lệnh u = (DᵀD)⁻¹Dᵀ·d, D = [a_x a_z] từ `configs/rig/gt_odometry.yaml`.
 7. **Giá trị của E2:** `C-2A` dừng khi ‖c‖ ≤ 1,0 mm, tối đa 3 vòng (chốt; không thay bằng τ*_t). Dự trữ slider của bước (b) và hành trình của bộ điều khiển lấy từ số đo vạch (d₋, d₊) mà P cung cấp trước E2, truyền qua `--x-range-mm`/`--z-range-mm` (bắt buộc khi chạy trên rig; dự trữ = min(−MIN, MAX) mỗi trục); giá trị ghi vào `CHANGELOG_CITA.md`.
 
+---
+
+## 14. Điều chỉnh ngày 16/12: tháo pan-tilt, thu gọn phạm vi
+
+> - §14 thay cho mọi chỗ mâu thuẫn trong §0–§13, `CODE_PLAN_v1.4`, `setup/SETUP_TU_DAU.md`, `checklists/` và `RUNBOOK_v2`.
+> - Có hiệu lực trước mọi lần chụp. Tag `cita-protocol-v2.1` đặt trên commit chứa mục này.
+> - Mọi số giờ là [GĐ].
+
+### 14.1 Phần cứng: đã tháo hẳn pan-tilt
+- Đã tháo Pan-Tilt HAT (PCA9685) và 2 servo MG90S; không gắn lại. Camera gắn cố định lên xe trượt, nhìn thẳng vào tranh.
+- Rig còn: 2 slider X/Z, camera cố định, Pi 4B **4 GB**.
+- **Không đổi:** thuật toán, pipeline, RQ1–RQ3, giả thuyết, cách đánh giá quay.
+  - Quay vẫn đánh giá bằng ảnh bán tổng hợp K R K⁻¹ (K14) và cặp đặt lại thật của E2, như v2.1.
+  - Giả định "hướng camera cố định so với trục slider" (§1.4, M4-T) nay đúng theo cấu tạo. Độ lắc xe trượt vẫn đo ở E0.6.
+- **Hệ quả:**
+  - Code `cita-exp-v1.2` không chạy được nữa (cần bo PCA9685, R5-A4). Mọi lần chụp, kể cả E0, dùng `cita-capture-v1.4` với `--servo-disabled`. R5-A4 hết hiệu lực.
+  - Bỏ E0.7 và bước khóa servo. Nếu E0.7 đã chụp trước khi tháo thì giữ số liệu cho D1; nếu chưa thì D1 chỉ dựa vào lập luận hình học ở §1.4.
+  - Thử Pi ở G3a = RUNBOOK §1.1 A. Bỏ bước burst trên v1.2 và bước `compare_manifests`.
+  - Phiên nào chụp khi camera còn gắn trên pan-tilt: đánh dấu `excluded`, không dùng để chọn tham số.
+  - T4 bỏ hàng servo; BOM không có pan-tilt.
+  - Limitations thêm: chiều cao và hướng nhìn của camera cố định; tranh phải nằm trọn trong khung hình ở ~65 cm.
+- **Kiểm trước E0:**
+  - dây TB6600 cắm thẳng vào header của Pi: chân 11 (X PUL+), 13 (X DIR+), 15 (Z PUL+), 16 (Z DIR+), 14 (GND); chỉ cắm hoặc rút khi nguồn 20 V đang tắt;
+  - camera bắt vít chắc vào xe trượt; cáp CSI còn chùng khi slider chạy hết hành trình;
+  - khoảng cách camera–tranh ~65 cm (LensPosition 1,5);
+  - E0.1 kiểm lại hiệu chuẩn: lỗi chiếu lại ≤ 1 px.
+
+### 14.2 Phạm vi chốt: không còn mục "tùy chọn"
+- **Giữ (lõi):**
+  - E1: M1, M2, M3, M4, M4-T (mềm, có χ²); GT-A và GT-B; họ so sánh chính M4−M3, M4−M1, M4-T−M4, M4−M2 (Holm).
+  - E3: P0 (kèm hàng ngưỡng Otsu gốc), **P2**, PN; matte và glossy; tịnh tiến và quay bán tổng hợp; τ*_t; TOST theo §13.
+  - E2: nhánh (a) và (c).
+  - Tách val/test, các tag, quy trình đóng băng.
+- **Chỉ báo mô tả, không kiểm định:**
+  - M2-full: một dòng trong T2;
+  - M5: chỉ khi E2 (c) dùng M5 để tính lệnh;
+  - cặp `replacement` của E2: kiểm chéo thăm dò cho H2a.
+- **Cắt hẳn** (không làm trong bài này):
+  - E0.7, E0.8; EB/CYWS; K8 (không khẳng định "chạy trên Pi");
+  - E1: đèn L1, M5-T, mọi ablation (M4-T cứng, 3 nguồn golden, Huber tắt, M4-jitter), toàn bộ họ phụ;
+  - E3: bề mặt framed, S3, đèn L0, P1, PN+;
+  - E2: nhánh (b) (`guide_placement`);
+  - trong bài: phụ lục độ nhạy biên 2/10 điểm % và TOST gộp hai trục (kết quả code đã tính thì để nguyên).
+- Code đã viết cho các mục bị cắt: giữ nguyên, không xóa, không làm thêm.
+
+### 14.3 Cỡ thí nghiệm sau khi thu gọn [GĐ]
+
+| Thí nghiệm | Trước (§4) | Sau | Giờ rig |
+|---|---|---|---|
+| E0 | E0.1, E0.7, khóa servo, vạch, E0.4, E0.6 + E0.5, E0.2–E0.3, E0.8 (~5,5 giờ) | E0.1; vạch (đo d₋, d₊); E0.4 rút gọn; E0.6 + E0.5; E0.2–E0.3 (+ E0.3b offline); thử đèn 15 phút | ~3,5 giờ |
+| E1 | 4 tranh × 2 phiên = 8 phiên | 3 tranh (kết cấu cao / vừa / thấp; bỏ tranh "nhiều mảng phẳng") × 2 phiên = 6 phiên; hai phiên của một tranh khác ngày | ~2–2,5 giờ |
+| E3 | val 3 bản; test 5 bản (có framed) | val 2 bản (1 matte, 1 glossy; S0, S1); test 4 bản (2 matte, 2 glossy; S0 ×2 lượt, S1, S2); chỉ đèn L1 | ~3–3,5 giờ |
+| E2 | 2 tranh × 12 lần; a → b → c | 2 tranh × 8 lần = 16 lần; a → c | ~1,5 giờ |
+| **Tổng** | **~15 giờ** | | **~10–11 giờ** |
+
+- E0.4 rút gọn: `settle` 1 lần cho mỗi trục; `repeat` một mức 20 mm, ~10 lần mỗi chiều, cho X và Z; vẫn xác nhận trục Z là chiều sâu.
+- Seed: giữ seed cũ. E1 bỏ 2 phiên của tranh bị cắt. E2 dùng các mục đầu của danh sách lệch có seed (8 mục cho mỗi tranh). Không tạo seed mới.
+- Mức lệch, thứ tự xáo, định nghĩa chỉ số: giữ như §4 và §13.
+- H2b chỉ so glossy với matte. H4 so (c) với (a): kiểm định dấu chính xác/McNemar ghép cặp.
+- `calibrate_thresholds` với 2 bản val vẫn phải có ≥ 20 cặp không đổi (thật + bán tổng hợp ≤ 1°).
+- **Mức tối thiểu** (thấp hơn thì dừng và báo P): E1 ≥ 5 phiên; E3 có 2 bản test cho mỗi loại matte và glossy; E2 ≥ 12 lần đặt.
+
+### 14.4 Lịch mới [GĐ]
+
+| Ngày | Rig (R, D) | Code (agent) và P | Mốc |
+|---|---|---|---|
+| 16/12 chiều–tối | kiểm phần cứng (§14.1); cập nhật Pi; RUNBOOK §1.1 A; E0; xả dữ liệu | commit in vị trí jog; commit §14; T4; tối: xử lý E0 | `cita-capture-v1.4`, `cita-protocol-v2.1` |
+| 17/12 | E3 val (2 bản); E1 phiên 1–3; E3 test bản 1–2 (1 matte, 1 glossy) | tham số từ E0; RUNBOOK §1.1 B, C | `cita-params-v2.1`, `cita-exp-v1.4` |
+| 18/12 | E1 phiên 4–6; E3 test bản 3–4; gán nhãn 2 người | chỉ sửa lỗi | — |
+| 19/12 | E2 (16 lần); chụp bù | chỉ sửa lỗi | G-D `cita-data-v1` |
+| từ 20/12 | như §8.2 | | |
+
+- `cita-protocol-v2.1` phải có **trước** khi chụp E3 val.
+- `cita-params-v2.1` phải có trước RUNBOOK §1.1 C và trước mọi lần đánh giá.
+- Bản glossy dùng cho E2 (ii): chụp E3 test sau cùng (18/12), để nguyên trên giá, giữ nguyên vị trí đèn L1 tới hết E2.
+
+### 14.5 Ghi chú cho phần viết (nhóm tự viết)
+- §3 System: "camera gắn cố định, không pan-tilt" thay cho "khóa pan-tilt"; F1 vẽ rig không có pan-tilt.
+- C1: bỏ "hướng dẫn đặt máy"; bằng chứng cơ khí = E0.4, E0.6.
+- RQ3, H4: rig 2 trục + bù quay bằng phần mềm; so (c) với (a). Bảng §1.10 bỏ hàng `guide_placement`.
+- T2: M1, M2, M2-full, M3, M4, M4-T (+ M5 nếu E2 dùng). T3: P0, P2, PN. T4: E2 + E0 (slider, độ lắc) + BOM. F4: a và c.
+- Phần cứng: ghi Pi 4B 4 GB.
+- Định vị đóng góp (tra cứu 16/12):
+  - Bae, Agarwala & Durand 2010 (ACM TOG 29(3), DOI 10.1145/1805964.1805968) cũng để người dời máy và bù quay bằng homography vô cực → nguyên tắc "dời bằng cơ khí, quay bằng phần mềm" **không** phải ý mới. Đóng góp của nhóm = đường chịu lệch theo bề mặt + rig 2 trục giá rẻ + GT độc lập + nối tới phát hiện thay đổi.
+  - Đối chiếu dòng ACR dùng cơ cấu quay: Feng et al., CVPR 2016 (DOI 10.1109/CVPR.2016.439); Tian et al., TPAMI 2019 (DOI 10.1109/TPAMI.2018.2870646).
+  - Nguồn cho H = K R K⁻¹: Hartley & Zisserman 2004 (DOI 10.1017/CBO9780511811685), §8.4.2 và §13.4; đối chiếu bản in trước khi trích nguyên văn.
+  - Chưa thấy nguồn bình duyệt nào nói "không cần cơ cấu quay cho vật gần phẳng" → trình bày như lập luận thiết kế của nhóm, kèm "to our knowledge".
+- Threats: ảnh bán tổng hợp thường "dễ" hơn ảnh thật (HPatches, CVPR 2017) và nội suy hai lần → cặp đặt lại thật của E2 là bằng chứng bắt buộc; không cắt E2 dưới mức tối thiểu; ghi rõ kernel nội suy.
