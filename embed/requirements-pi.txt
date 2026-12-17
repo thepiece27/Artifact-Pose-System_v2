@@ -1,0 +1,16 @@
+# Python packages for the Raspberry Pi side (device_agent + embed/tools), CITA 2027.
+# Pinned versions = PyPI on 14/12/2026 (CODE_PLAN_v1.4 S3, research/R5 R5-A3).
+#
+# Install into the venv created WITH --system-site-packages
+# (docs/cita/setup/SETUP_TU_DAU.md §5.3):
+#   ~/venvs/cita/bin/pip install -r embed/requirements-pi.txt
+#
+# NOT listed here on purpose: installed with apt (§5.1) so that they match
+# picamera2 / libcamera; never `pip install numpy` or `opencv-python` on the Pi:
+#   numpy (python3-numpy), OpenCV (python3-opencv), picamera2 (python3-picamera2),
+#   RPi.GPIO (python3-rpi.gpio), PyYAML (python3-yaml)
+#
+# Only the direct dependencies are pinned; pip resolves their own dependencies.
+adafruit-circuitpython-servokit==1.3.24
+paho-mqtt==2.2.0
+requests==2.34.2

@@ -1,0 +1,110 @@
+# CHANGELOG CITA 2027
+
+Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm một mục vào đây. Mỗi mục ghi: tag, ngày, mô tả lỗi, file đã sửa, ảnh hưởng tới kết quả đã có, cần chạy lại replay nào.
+
+| Tag | Ngày | Nội dung |
+|---|---|---|
+| `cita-baseline` | 18/11/2026 | Commit `eaed45e` (trước mọi thay đổi CITA) |
+| `cita-freezeA` | 18/11/2026 | Phase 0–1: fixture + `expected_baseline`, profile, logger, registry, session, GT bảng ChArUco, I2 trên thiết bị, `capture_session.py`, `e0_noise`/`e0_settle`/`e0_repeat` (kèm lõi pose Phase 2 mà `e0_noise` cần) |
+| `cita-freezeB` | 18/11/2026 | Phase 2: M1–M5, hiệp phương sai, `replay_pose`/`eval_pose`/`make_tables`, PoseService chọn phương pháp theo profile |
+| `cita-freezeC` | 18/11/2026 | Phase 3–4: bộ điều khiển (C-A…C-D), `AlignmentSession`, rig ảo, `run_reloc_trials`/`eval_reloc`, phát hiện thay đổi P0–P4, `AIInputPackage`, công cụ E3 |
+| `cita-exp-v1.0` | 18/11/2026 | Phase 5–6: lock file, `CITA_PROFILE` trong compose, smoke server, `grid --with-stereo` (thiếu ảnh stereo trong phiên E1), cảnh báo cỡ mẫu khi chọn ngưỡng, tài liệu, REPORT_AGENT |
+| `cita-exp-v1.1` | 18/11/2026 | Sửa lỗi khi rà soát lại đặc tả: (1) server lưu J ở `DATA_DIR/control`, trước đây ghi vào cây mã nguồn `server/data/control`; (2) `eval_pose`/`eval_reloc`/`eval_change`/`make_tables`/`define_roi` ghi bản ghi JSONL `cita.trial.v1`; (3) `eval_change` thêm đường độ nhạy theo `offset_deg`; (4) test chế độ `render` của rig ảo. Không ảnh hưởng kết quả pose/kiểm tra đã có; chỉ cần chạy lại `eval_change` nếu muốn có đường theo độ |
+| `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
+| (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
+
+## 17/12/2026 – Đối chiếu SHA sau khi xóa dòng `Co-Authored-By`
+
+Đã viết lại 77 commit từ `910907aa` đến `4ed0f75` để xóa các dòng `Co-Authored-By`. Có 72 commit chứa dòng này. Năm commit còn lại đổi SHA do SHA của commit cha thay đổi. **Tree hash trùng khớp 77/77 cặp**. Nội dung tệp, tác giả, người tạo commit và các mốc thời gian đều giữ nguyên. Không cần chạy lại thí nghiệm do lần viết lại này.
+
+Tra SHA đầy đủ của các commit trong tài liệu và manifest cũ bằng [SHA_MAP_20261217.tsv](SHA_MAP_20261217.tsv). Tìm mã hoặc tiền tố ở cột `sha_cu`, đọc mã tương ứng ở `sha_moi` và kiểm tra cây tệp ở cột `tree`. Giữ nguyên mã đã ghi trong hồ sơ gốc.
+
+| Commit cũ | Commit mới | Mốc đối chiếu |
+|---|---|---|
+| `87387d7` | `4367e419c02947b7a5663a1c4ed6029ab211fd85` | Giao thức `cita-protocol-v2.1` |
+| `26b3a35` | `31fc3e3406c034622a81d966b70cbd93db338e23` | Bản đang chạy trên Pi |
+| `48311d8` | `7200c179e32ecf0aa3d60a770a8e44fbe052db2e` | Đầu nhánh `origin/cita/v1.4-dev` trước khi đồng bộ |
+| `291d37a` | `36eaba90b7e842e43ed1df5387d0b0db2b882ab1` | Tài liệu PLAN §15 |
+| `4ed0f75` | `d4f194154d183927eaef0b4113da1623edb46dce` | Đầu nhánh `cita/v1.4-dev` trước khi viết lại |
+
+**Pi và G3a.** Theo xác nhận của người phụ trách, Pi đang chạy `26b3a35`. Cây tệp giống hệt `31fc3e3` nên không cần cập nhật Pi. Khi người phụ trách báo đạt G3a, đặt tag `cita-capture-v1.4` trên commit mới `31fc3e3406c034622a81d966b70cbd93db338e23`. Mốc này thay cho các mã ứng viên ghi trước ngày 17/12. Chưa tạo tag trong lần viết lại này.
+
+Bảy tag đầu trong bảng đã được đặt lại cùng tên trên các commit mới tương ứng. Trong số đó, hai tag có chú thích giữ nguyên thông điệp, người gắn tag và thời gian. Bảng ghi SHA của **commit đích**.
+
+Lúc **06:53:35 ngày 17/12/2026 (UTC+7)**, nhóm tạo mới tag có chú thích `cita-protocol-v2.2` trên `d4f1941` để đánh dấu PLAN §15. Commit này có cùng tree hash `bc84349ecdb8a69de8ecb5d8ce3ba682a09189d3` với `4ed0f75` trong lịch sử cũ. Trước đó chưa có tag `cita-protocol-v2.2`.
+
+| Tag | Commit cũ | Commit mới |
+|---|---|---|
+| `cita-freezeA` | `745bfcd` | `d5e8ee710f167d0eda664e18b07cd81d40908841` |
+| `cita-freezeB` | `83b7e34` | `025a1897d74e1fee6b10234e51cc49121fe18bac` |
+| `cita-freezeC` | `322a72c` | `917cb140446135d73bee44e0e05645988f6e8004` |
+| `cita-exp-v1.0` | `ace780b` | `6c5220a12333cb3727b0f53a7b9374fba13904de` |
+| `cita-exp-v1.1` | `7016514` | `54d2e9ac8b38231e184df29e3397550f6c1d3ba6` |
+| `cita-exp-v1.2` | `61b14e3` | `5751257e4ee9c82c1e76d8bf041dbbe9355acb43` |
+| `cita-protocol-v2.1` | `87387d7` | `4367e419c02947b7a5663a1c4ed6029ab211fd85` |
+| `cita-protocol-v2.2` | `4ed0f75` | `d4f194154d183927eaef0b4113da1623edb46dce` |
+
+## Đợt v1.4 (nhánh `cita/v1.4-dev`; tag `cita-capture-v1.4` sau G3a, `cita-exp-v1.4` sau G4)
+
+### Tag
+
+| Tag | Trạng thái | Nội dung |
+|---|---|---|
+| `cita-capture-v1.4` | **Chưa tạo.** Commit ứng viên `f9563eb`; chỉ tạo khi P báo "G3a: Pi đạt A–G", đúng trên commit đã thử trên Pi | Phía Pi: C0 (test đặc tả hóa), S3 `requirements-pi.txt`, H1–H3 (cờ servo, hành trình theo trục, `_capture_frames`), K1 (`--servo-disabled`, `--x/z-range-mm`, mã 6, ACK `servo_enabled=false`, số bước âm → `ValueError`), K15 (`manual`, `jog`, `jog_log.jsonl`, `--at-mark`), `compare_manifests.py` |
+| `cita-exp-v1.4` | Sau G4 | Toàn bộ nhánh: H4–H6 (profile `rig`/`orientation_lock`, `active_axes`, khóa hướng trong solver), K13 (GT-A), K3 (`cita.pairs.v2`), K14 (quay bán tổng hợp), K2 (M4-T/M5-T, họ so sánh), K5 (PN/PN+), K4 (đường chịu lệch, τ*_t, `make_figures`), K11 (đóng băng), K7a (C-2A), K6 (E2 trên laptop), K12 (tài liệu); thêm commit nhỏ in vị trí `jog` trước mọi thông báo lỗi (sau tag `cita-capture-v1.4`, R thử lại bước F) |
+
+### Điều chỉnh 16/12 (PLAN §14)
+
+- Đã tháo Pan-Tilt HAT và 2 servo; camera cố định trên xe trượt. Mọi lần chụp, kể cả E0, dùng `cita-capture-v1.4` với `--servo-disabled`; code `cita-exp-v1.2` không còn chạy được trên rig.
+- Thu gọn phạm vi (PLAN §14.2–§14.3): E0 rút gọn (bỏ E0.7, khóa servo, E0.8); E1 3 tranh × 2 phiên, chỉ L0, M1/M2/M2-full/M3/M4/M4-T (+M5 cho E2); E3 val 2 bản, test 4 bản (matte, glossy), chỉ L1, P0/P2/PN; E2 2 tranh × 8 lần, a → c. Code của các mục bị cắt giữ nguyên.
+- `26b3a35`: `jog` in vị trí hiện tại so với vạch trước mọi thông báo lỗi (quyết định G2b). Pi cập nhật một lần lên commit này; tag `cita-capture-v1.4` đặt trên nó khi `RUNBOOK_v2` §1.1 A đạt.
+- G3a = `RUNBOOK_v2` §1.1 A (bỏ burst v1.2 và `compare_manifests`). Seed giữ nguyên, không tạo seed mới.
+- `run_replacement_trials`: cờ `--steps` (mặc định `a,b,c`; E2 chạy `--steps a,c`); danh sách lệch luôn sinh đủ 12 mục theo seed rồi lấy N mục đầu theo `--n-trials` (N = 12 cho kết quả như trước; N < 12 trước đây cho danh sách khác). `eval_replacement` chạy được khi không có b: chỉ so a với c. Chưa có dữ liệu E2 nào.
+- `calibrate_thresholds` (quyết định P, 16/12): bộ cặp đưa vào chỉ gồm cặp không đổi S0 lệch 0 và 2 mm + cặp quay bán tổng hợp ≤ 1° (`data/E3/val_<bản>_calib`, `RUNBOOK_v2` §4); dự kiến 32 cặp (22 nếu golden là một trong 3 ảnh lệch 0).
+- Phiên chụp khi camera còn trên pan-tilt: `excluded`. Số đo vạch d₋, d₊ và giá trị dự trữ/hành trình của E2 sẽ ghi ở đây khi P cung cấp.
+
+### Điều chỉnh 16/12 lần 2 (PLAN §15; giao thức v2.2)
+
+- Bỏ M3 khỏi thiết kế (E1: M1, M2, M4, M4-T; E2 phân tích phụ: M1, M2, M4): trọng số 10⁴:1 của PBL5 do nhóm tự đặt, không đo; code `cita-baseline` thực tế dùng 9:1, nên "trọng số PBL" không xác định. Code giữ nguyên (`M3.yaml` cho `extends` của M4; method `"M3"` cho VCE trong `e0_noise`).
+- Họ Holm chính còn 3 so sánh M4−M1 (H1a mới), M4-T−M4 (H1b), M4−M2 (H1c): bỏ M3 thì M4−M3 không còn; M1 là baseline nội bộ cho pose. Lệnh `eval_pose` ở `RUNBOOK_v2` §3 và `EXPERIMENT_CODE_GUIDE` truyền `--contrasts M4-M1,M4-T-M4,M4-M2`.
+- SciPy `least_squares` (`pose.backend: python`) cho mọi nhánh, g2o chỉ để kiểm chéo (`test_backend_parity.py`): cờ `backend` đổi cả bộ trích ORB, và M2, M5, M4-T không có đường g2o; cùng bộ giải thì khác biệt giữa các nhánh chỉ đến từ phương pháp.
+- Gá camera (PLAN §15.3): camera cố định từ trước E0 tới hết E2, không tháo, kê hay xoay; kiểm vạch sơn và chiều cao tâm ống kính trước mỗi phiên (`RUNBOOK_v2` §0 luật 10, CL5): `gt_odometry.yaml`, σ_R và noise model đo ở E0 trên đúng khối camera–slider này.
+
+### Thay đổi hành vi không nằm sau cờ / profile
+
+Mọi tính năng khác của đợt nằm sau cờ hoặc profile (mặc định = hành vi v1.2). Danh sách commit: `git log --oneline 56456c9..cita/v1.4-dev`.
+
+| Mục | Commit | Nội dung | Ảnh hưởng tới dữ liệu | File |
+|---|---|---|---|---|
+| K1 | `4712506` | `HardwareController.move_slider_x/z` (và bản `_with_delay`) báo `ValueError` khi số bước < 0, trước mọi xung GPIO. Trước v1.4: không phát xung nhưng vẫn cộng số âm vào odometry | Không đường gọi nào hiện có truyền số bước âm (phân tích trong báo cáo G1). Dữ liệu chụp bằng v1.2 không bị ảnh hưởng | `embed/device_agent/adapters/hardware_controller.py` |
+| K2 | `161a71d` | `pose_covariance`: phần đạo hàm theo θ dùng log map của scipy khi \|θ\| < 1e-4 rad (so với golden). Trước v1.4: `motion.rotvec` (`cv2.Rodrigues`) trả về 0 dưới ~1e-5 rad nên `sigma_rot_deg` = 0 ở gần hướng golden (lỗi lộ ra với khóa cứng M4-T, nơi ΔR = I). Ngoài vùng đó kết quả trùng bản cũ (test, rtol 1e-12); `motion.rotvec` và `_pose_vec` không đổi | Chưa có dữ liệu thật nào bị ảnh hưởng | `server/app/modules/artifact_pose/covariance.py` |
+| K2 | `c537f4b` | `eval_pose`: họ so sánh định trước mặc định theo PLAN_v2.1 §4 E1: họ chính `M4-M3, M4-M1, M4-T-M4, M4-M2`; họ phụ `M5-M4, M4-M4-jitter, M2-full-M2, M4-T-hard-M4-T, M5-T-M5` (`--contrasts-secondary`, Holm trong từng họ; `make_tables` thêm bảng E1d). Trước v1.4: một họ `M3-M1, M4-M3, M5-M4, M4-M2, M4-M4-jitter` (vẫn chọn được bằng `--contrasts`) | Chưa có kết quả E1 nào | `server/tools/experiments/eval_pose.py`, `make_tables.py` |
+| K4 | `ec81f8d` | `eval_change` chỉ **thêm**: khóa mới trong `summary` (FAR + CI Wilson, FAR_out, vùng dương tính giả/ảnh, `image_score` trung vị + CI theo bản in, `time_ms`), khối `ai_input_quality`, khối `tolerance` (đường chịu lệch, τ*_t, TOST H2a, độ dốc H2b, kiểm chéo `replacement`; chỉ với cặp `cita.pairs.v2`), cột mới ở cuối `_pairs.csv`. Mọi giá trị cũ trùng bản trước (kiểm trên 630 bản ghi giả). `make_tables`: eval có `ai_input_quality` → bảng E3 theo T3 + bảng E3-tol; eval cũ giữ bảng v1.2 | Chưa có kết quả E3 nào | `server/tools/experiments/eval_change.py`, `make_tables.py`, `app/experiments/stats.py` |
+| G3b | `72d7eb6` | Định nghĩa chốt tại G3b (PLAN_v2.1 §13): (1) một quy tắc khớp cho mọi chỉ số E3 v1.4 — ứng viên khớp hộp GT ⇔ IoU ≥ 0,25 hoặc tâm ứng viên trong hộp; recall ứng viên **bỏ** chiều "tâm hộp GT trong ứng viên" (trước: có); (2) TOST H2a theo (bề mặt × trục × mức), khối mới `tolerance.h2a` (intersection–union), bản gộp trục thành phụ; đường quay có thêm đường theo trục (`axis`); (3) τ*_t kiểm duyệt `censored: right` ("> d_max") / `left` ("< d_min"; trước: nội suy giữa 0 và mức nhỏ nhất), thêm `d_min`, `d_max`, `n_boot_censored`; bảng E3-tol in "> " / "< "; (4) kiểm chéo `replacement` ghi `exploratory`; (5) `run_replacement_trials`: hành trình bộ điều khiển và dự trữ bước (b) lấy từ `--x-range-mm`/`--z-range-mm` (số đo vạch d₋, d₊), bắt buộc khi chạy trên rig; `TwoAxisController` nhận hành trình (min, max) | Chưa có kết quả E3/E2 nào | `server/tools/experiments/eval_change.py`, `make_tables.py`, `make_figures.py`, `run_replacement_trials.py`, `app/modules/artifact_pose/control.py` |
+| §15 | `[cfg-15]` | `eval_pose`: họ chính mặc định `M4-M1, M4-T-M4, M4-M2` (PLAN §15.1). Trước: `M4-M3, M4-M1, M4-T-M4, M4-M2` (vẫn chọn được bằng `--contrasts`). Logic không đổi; `make_tables`, `make_figures` chạy được khi log không có M3 | Chưa có dữ liệu E1 | `server/tools/experiments/eval_pose.py`, `server/tests/cita/test_eval_pose_r5.py` |
+
+## `cita-exp-v1.2` (18/11/2026)
+
+**Ảnh hưởng tới dữ liệu.** Chưa có dữ liệu thật nào bị ảnh hưởng, vì đợt này diễn ra trước mọi phiên thật.
+* Log dạng cũ vẫn đọc được, và `noise_model` v1 vẫn được nạp.
+* File J dạng cũ (v1, tên không chứa nhánh) không còn được đọc. Lần đầu, mỗi nhánh sẽ thăm dò J lại.
+* Sau khi có dữ liệu thật, chạy theo thứ tự trong EXPERIMENT_CODE_GUIDE:
+  1. `e0_noise` (VCE) và `e0_stereo_check`;
+  2. `replay_pose`, rồi `eval_pose`;
+  3. `eval_reloc` với τ ghi rõ;
+  4. `replay_change`, rồi `eval_change`.
+
+| Mục | Commit | Nội dung | File chính |
+|---|---|---|---|
+| R1 | `c237219` | CI đỏ trên Linux. So sánh P0 với `expected_baseline` dùng dung sai đo được giữa hai nền: ssim 1e-5, `valid_mask_ratio` 1e-3, `region_ssim` 5e-3. Khóa, lớp, hộp và đếm vẫn so khớp tuyệt đối. CI cài `requirements-lock.txt` và in phiên bản thư viện. `expected_baseline` **không** bị ghi lại | `tests/cita/test_legacy_regression.py`, `.github/workflows/ci.yml` |
+| R2 | `413ef9f` | σ_d và σ_o ước lượng **cùng một định nghĩa** (phần dư chiếu lại), bằng VCE Helmert/Förstner trên tranh hiệu chuẩn P000. Mặc định là `--estimator vce`. `noise_model` v2 có `golden_stereo_source`. Thêm ablation `M4-jitter` | `artifact_pose/noise_vce.py`, `methods.py`, `tools/experiments/e0_noise.py`, `configs/profiles/M4-jitter.yaml` |
+| R3 | `bad872c` | Mỗi nhánh có file J riêng; J của nhánh khác bị từ chối. `probe.reuse` có ba chế độ `ttl` / `per_block` / `never`, và `block_id`. Workflow nhận `cita_probe_reuse` / `cita_block_id` | `control.py`, `alignment_loop.py`, `profiles.py`, `inspection_service.py`, `schemas/workflow.py` |
+| R5 | `22467b5` | Thống kê E1: đơn vị là vị trí `(session, pose_index)`, chỉ số chính `e_t_first`, M5 có trong kiểm định cặp. Các so sánh định trước (M3−M1, M4−M3, M5−M4, M4−M2, M4−M4-jitter) hiệu chỉnh Holm. Bootstrap cụm hai tầng, `fallback_rate`. `make_tables` viết lại cho E1/E2/E3 | `stats.py`, `eval_pose.py`, `replay_pose.py`, `make_tables.py` |
+| R4 | `c309d4b` | `verified_regions` = vùng SSIM có phát hiện YOLO trùng (IoU ≥ 0,25 hoặc tâm nằm trong vùng). Hàng P3v được chấm riêng với P3. YOLO không đổi | `pipelines.py`, `replay_change.py`, `eval_change.py` |
+| R6 | `e65687c` | Thêm `golden.stereo_source = commanded_epipolar`: hướng baseline lấy từ ràng buộc epipolar tịnh tiến thuần, độ dài lấy theo lệnh. Thêm `e0_stereo_check.py` cùng quy tắc chọn nguồn | `stereo_direction.py`, `methods.py`, `tools/experiments/e0_stereo_check.py` |
+| R7 | `defd0d8` | E2 có hai điều kiện lắp, `aligned` và `yawed25`, ở cả chế độ ảo lẫn thật (`--mount-condition` bắt buộc khi chạy thật). Chỉ số chính là `total_moves`. τ bắt buộc trong `eval_reloc`. Thêm `--pwm-step-deg`, `--noise-from`, và dọn J cũ (`*.stale`) | `sim/virtual_rig.py`, `run_reloc_trials.py`, `eval_reloc.py` |
+| R8 | `8ecc00b` | `capture_session.py`: in vùng di chuyển, thời gian và dung lượng rồi đòi xác nhận `yes`. Kiểm tra đĩa (1,2×, đo lại sau khung đầu). Thêm lệnh con `awb` và `--awb-from` (thiếu AWB khi chạy thật thì báo lỗi), `--pulse-delay-us`. `release_servos` **chỉ nhả pan**, không bao giờ nhả tilt (cả `main_app`) | `embed/tools/capture_session.py`, `adapters/hardware_controller.py`, `adapters/camera_manager.py` |
+| R9 | `5d0338c` | Tài liệu: dấu của `rotvec(ΔR)` (FRAMES_AND_UNITS §4); đính chính REPORT §5.5 (giới hạn là rơ và vùng chết, không phải lượng tử hóa); mục "Trước mỗi phiên trên rig"; mục changelog này | `docs/cita/*` |
+| R10 | `bb7b9a2` | Test snapshot cho bảng E1/E2/E3 (`.md` + `.tex`, vi/en): đúng cột, thứ tự hàng P0, P1, P2, P3, P3v, P4, và ô "—". Sửa lỗi `--out` có dấu chấm (ví dụ `eval_v1.2` bị `with_suffix` cắt thành `eval_v1.json` và có thể ghi đè kết quả khác) ở `eval_pose`/`eval_reloc`/`eval_change`/`make_tables` | `tests/cita/test_tables_snapshot.py`, `tools/experiments/_common.py` |
+| R5 (bổ sung) | `c27503c` | Phát hiện khi smoke: `fallback_rate` chỉ áp dụng cho phương pháp lai; M1/M2 hiện "—" thay vì "100%" | `eval_pose.py` |
+| R7 (bổ sung) | `93ef8d3` | Phát hiện khi smoke: `eval_reloc` cảnh báo khi τ của bộ điều khiển lỏng hơn τ chấm (giá trị giữ chỗ 10 mm trong `C-*`) | `eval_reloc.py` |

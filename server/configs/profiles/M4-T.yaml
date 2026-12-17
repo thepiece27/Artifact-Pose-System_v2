@@ -1,0 +1,11 @@
+name: M4-T
+extends: M4
+description: "M4 + soft orientation lock to the golden orientation, dropped when the chi2_3 test rejects it (K2)"
+pose:
+  method: M4-T
+orientation_lock:
+  mode: soft
+  sigma_deg: 0.05     # placeholder: sigma_R = max(carriage wobble of E0.6, 0.005 deg), fixed in cita-params-v2.1
+  ref: golden
+  test: chi2
+  alpha: 0.01
