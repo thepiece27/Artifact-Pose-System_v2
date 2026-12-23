@@ -9,7 +9,7 @@
 ## 17. Giao thức v2.3 (chốt 23/12/2026, sau E0, trước mọi ảnh E3)
 
 ### 17.1 Phạm vi
-- **Đích nộp: ICCITX.0, hạn 15/1/2027.** Thay hội thảo và hạn nộp của PLAN_v2.1. Mẫu bài, số trang, quy định về AI của ICCITX.0: chưa kiểm.
+- **Đích nộp: ICCITX.0, hạn 15/1/2027.** Thay hội thảo và hạn nộp của PLAN_v2.1. Cách nộp, số trang tạm tính, khai báo AI: đầu `SO_THI_NGHIEM.md`.
 - Lõi: **E3** (chịu lệch và phát hiện thay đổi). E1 nhỏ, tùy chọn, chỉ làm khi E3 xong.
 - **E2 mini** (§17.10): thăm dò, chỉ mô tả, không kiểm định.
 - Bỏ: E2 đầy đủ (H4), H1b, H1c, H2a, TOST, τ*_t làm kết luận, quay bán tổng hợp. Code cũ giữ nguyên, không gọi.
@@ -113,7 +113,7 @@
 - Precision, recall, F1 vùng: ghép tham lam 1–1 theo cùng quy tắc khớp.
 
 ### 18.3 Ground truth
-- **GT thay đổi (§7.1):** hộp trong hệ ảnh golden; mỗi hư hại vẽ **một lần** trên ảnh đã căn, dùng cho mọi cặp của bản in đó. Hai người gán độc lập toàn bộ; báo IoU trung bình và F1 giữa hai người; hộp lệch đối chiếu nhật ký hư hại, còn mâu thuẫn thì người thứ ba hòa giải, có ghi. Chỉ nhãn đã chốt (`<bản>_final.csv`, chốt trước khi chạy test) được đưa vào đánh giá. Kích thước mm lấy từ nhật ký hư hại.
+- **GT thay đổi (§7.1):** hộp trong hệ ảnh golden; mỗi hư hại vẽ **một lần** trên ảnh đã căn, dùng cho mọi cặp của bản in đó. Hai người gán độc lập toàn bộ; báo IoU trung bình và F1 giữa hai người. Hai hộp khớp nhau (§18.2) thì lấy hộp của người 1 (P chốt 23/12/2026, trước khi gán nhãn val); hộp lệch đối chiếu nhật ký hư hại, còn mâu thuẫn thì người thứ ba hòa giải, có ghi. Chỉ nhãn đã chốt (`<bản>_final.csv`, chốt trước khi chạy test) được đưa vào đánh giá. Kích thước mm lấy từ nhật ký hư hại.
 - **Độ dịch của E3:** mm lệnh của thanh trượt (§17.9).
 - **Bảng GT (§7.1, chỉ để báo độ lệch của E2 mini):** ChArUco `DICT_5X5_100`, 5 × 7 ô, ô 30 mm, marker 22 mm, trên tấm cứng gắn cố định cạnh tranh. Sai tới khoảng 3 mm (§17.10).
 

@@ -1,6 +1,6 @@
 # Sổ thí nghiệm – bài ICCITX.0 (hạn 15/1/2027), giao thức v2.3
 
-> Đánh dấu [x] khi xong, ghi ngày thật. Ô `___` = chưa có, **không điền số chưa đo**. Lệnh: `RUNBOOK_v2.md`, mục ghi trong cột "RB". `E3/` = `server/data/sessions/E3/`.
+> **Nộp:** PaperCept, mục tiêu 13/1, hạn 15/1 (AoE). Số trang chưa rõ, P đang hỏi; tạm tính 6 trang mẫu IEEE hai cột. **AI:** theo quy định IEEE, nội dung do AI tạo phải khai trong Acknowledgments (công cụ nào, phần nào, mức độ nào). **Cách ghi:** đánh dấu [x] khi xong, ghi ngày thật. Ô `___` = chưa có, **không điền số chưa đo**. Lệnh: `RUNBOOK_v2.md`, mục ghi trong cột "RB". `E3/` = `server/data/sessions/E3/`.
 
 ## 1. Việc, theo đúng thứ tự
 
@@ -57,5 +57,4 @@
 ## 5. Không được khẳng định
 
 - Hơn Hung et al.; pose chính xác hơn (bài này không đánh giá pose).
-- Phân tích chạy trên Pi (Pi chỉ chụp và chạy slider); dùng g2o.
-- Đã kiểm chứng ở nhà máy hay bảo tàng thật.
+- Phân tích chạy trên Pi (Pi chỉ chụp và chạy slider); dùng g2o; đã kiểm chứng ở nhà máy hay bảo tàng thật.
