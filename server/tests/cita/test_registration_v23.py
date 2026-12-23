@@ -49,7 +49,7 @@ def test_unrelated_images_fail_for_both_and_are_not_compared():
         out = run(code, ref, cur)
         assert out["status"] == "registration_failed" and out["registration"]["failure"]
         assert out["regions"] == [] and out["image_score"] is None and out["d"] is None
-        assert out["registration_version"] == "v2.3" and out["registration_params"]["area_ratio_range"] == [0.8, 1.25]
+        assert out["registration_version"] == "v2.3.1" and out["registration_params"]["area_ratio_range"] == [0.8, 1.25]
 
 
 def test_low_contrast_painting_beside_a_high_contrast_marker_registers():
@@ -63,6 +63,27 @@ def test_low_contrast_painting_beside_a_high_contrast_marker_registers():
     np.testing.assert_allclose(moved - ROI, np.tile([12.0, -5.0], (4, 1)), atol=0.5)
     assert reg.notes["roi_max_corner_shift_px"] == pytest.approx(13.0, abs=0.5)
     assert reg.notes["roi_area_ratio"] == pytest.approx(1.0, abs=0.01)
+
+
+def painting_moved(dx, dy):
+    """(golden, current): the painting moved by (dx, dy) px, the surroundings of the current image are ANOTHER texture."""
+    paint = 128 + texture(5, 60, 120) + texture(6, 25, 15)
+    ref, cur = 128 + texture(7, 60, 120) + texture(8, 25, 15), 128 + texture(9, 60, 120) + texture(10, 25, 15)
+    x0, y0, x1, y1 = 300, 200, 900, 600
+    ref[y0:y1, x0:x1] = cur[y0 + dy:y1 + dy, x0 + dx:x1 + dx] = paint[y0:y1, x0:x1]
+    return [np.clip(i, 0, 255).astype(np.uint8) for i in (ref, cur)]
+
+
+@pytest.mark.parametrize("start", ["identity", "2 px off"])
+@pytest.mark.parametrize("dx,dy", [(0, 0), (20, 0), (60, 30), (90, 0)])
+def test_the_ecc_mask_stays_on_the_painting_when_the_camera_moves(dx, dy, start):
+    ref, cur = painting_moved(dx, dy)
+    H0 = np.eye(3)                                                             # reference <- current
+    if start != "identity":
+        H0[:2, 2] = -dx + 2.0, -dy
+    H, _ = RG._ecc(ref, cur, H0, RG.roi_mask(ref.shape, ROI, 4), 3, 100, 1e-6)
+    corners = cv2.perspectiveTransform(ROI.reshape(-1, 1, 2), np.linalg.inv(H)).reshape(-1, 2)
+    assert np.linalg.norm(corners - ROI - [dx, dy], axis=1).max() < 0.5
 
 
 def test_ecc_failure_keeps_the_ransac_homography(monkeypatch):
@@ -133,11 +154,11 @@ def test_calibration_drops_failed_pairs_and_replay_logs_the_version(tmp_path, ca
     text = capsys.readouterr()
     assert "registration failed: 1 of 3 pairs dropped" in text.out and "only 2 unchanged" in text.err
     t = yaml.safe_load(thr.read_text(encoding="utf-8"))
-    assert t["n_unchanged_val"] == 2 and t["n_registration_failed"] == 1 and t["registration_version"] == "v2.3"
+    assert t["n_unchanged_val"] == 2 and t["n_registration_failed"] == 1 and t["registration_version"] == "v2.3.1"
     assert replay_change.main(["--pairs", str(val), "--pipelines", "P0,P2", "--thresholds", str(thr), "--log-root",
                                str(tmp_path / "logs"), "--run-id", "r", "--out-dir", str(tmp_path / "out")]) == 0
     rows = read_jsonl(tmp_path / "logs" / "E3" / "r.jsonl")
-    assert all(r["output"]["registration_version"] == "v2.3" and r["output"]["registration_params"] for r in rows)
+    assert all(r["output"]["registration_version"] == "v2.3.1" and r["output"]["registration_params"] for r in rows)
     assert [r["status"] for r in rows if r["arm"] == "P2"] == ["ok", "registration_failed", "ok"]
     p0 = [r for r in rows if r["arm"] == "P0"]                          # no YOLO model: P0 is still scored, not "failed"
     assert [r["status"] for r in p0] == ["ok"] * 3 and p0[0]["output"]["alignment_quality"] == "sift_homography"

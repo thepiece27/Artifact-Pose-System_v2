@@ -18,7 +18,7 @@ HIT, FALSE = [41, 41, 59, 59], [70, 70, 80, 80]
 
 
 def make(root, prints, *, failed=lambda code, pid, stage, x, z, r: False, outlier=False, exposure=60000, false_x=99,
-         version="v2.3", p0_boxes=()):
+         version="v2.3.1", p0_boxes=()):
     """prints: {print_id: (surface, slope_x, slope_z)}; image_score of P2 = 0.1 + slope * mm (PN: + 0.05)."""
     rows, dirs = [], []
     for pid, (surface, kx, kz) in prints.items():
@@ -125,7 +125,7 @@ def test_e2_mini_counts_per_re_placement(tmp_path, capsys):
                           "offset_t_norm_mm": t + 0.1 * r if t < 9 else None, "offset_R_norm_deg": 0.5 if t < 9 else None})
             boxes = [HIT, [42, 42, 58, 58]] + ([FALSE] if t in (1, 2) else [])          # two regions on one damage: none outside
             rows.append({"arm": "P2", "input": {"pair_id": pid}, "status": "registration_failed" if bad else "ok",
-                         "output": {"registration_version": "v2.3", "image_score": None if bad else 0.2,
+                         "output": {"registration_version": "v2.3.1", "image_score": None if bad else 0.2,
                                     "regions": [] if bad else [{"bbox_ref_xyxy": b, "score": 1.0} for b in boxes]}})
     (d / "pairs.json").write_text(json.dumps({
         "schema": "cita.pairs.v2", "split": "test", "camera": {"exposure_time_us": 60000}, "pairs": pairs,

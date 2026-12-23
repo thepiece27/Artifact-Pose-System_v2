@@ -5,8 +5,8 @@
   also returning H for coordinate mapping.
 * ``roi_homography``: matches restricted to the painting ROI (reference side,
   eroded by a few px), RANSAC 3 px with >= 15 inliers, then ECC refinement
-  (``cv2.findTransformECC``, MOTION_HOMOGRAPHY, ROI mask, 2-3 pyramid levels,
-  H rescaled between levels with S H S^-1). ECC failure keeps the RANSAC H.
+  (``cv2.findTransformECCWithMask``, MOTION_HOMOGRAPHY, ROI mask in the golden
+  = template frame, 2-3 pyramid levels, H rescaled between levels with S H S^-1). ECC failure keeps the RANSAC H.
   v2.3: SIFT runs on the image CROPPED to the ROI (current image: ROI grown by
   8 % of the image width) after CLAHE, so the feature budget is spent on the
   painting and not on the markers around it. CLAHE is for detection only.
@@ -28,7 +28,7 @@ import numpy as np
 from .roi import point_in_polygon, roi_mask
 
 # Protocol v2.3 constants. In code on purpose (the profile hashes are locked); every log record carries them.
-REGISTRATION_VERSION = "v2.3"
+REGISTRATION_VERSION = "v2.3.1"          # v2.3.1: ECC mask in the golden frame, PN steps in the order of the paper
 SEARCH_GROW_FRAC = 0.08                 # current image: ROI grown by this fraction of the image width
 CLAHE_CLIP, CLAHE_GRID = 2.0, 8
 AREA_RATIO_RANGE = (0.8, 1.25)          # area of the ROI quadrilateral in the current image / area of the ROI
@@ -191,7 +191,8 @@ def legacy_whole_frame(cur, ref, roi_polygon=None) -> Registration:
 
 
 def _ecc(ref, cur, H0, mask, levels: int, max_iter: int, eps: float, max_side_px: int = 2000):
-    """ECC on a pyramid. findTransformECC estimates W: template(ref) -> input(cur).
+    """ECC on a pyramid, W: template(ref) -> input(cur). ``mask`` (uint8 0/255) is drawn on the reference, so it is
+    the TEMPLATE mask: the pixels used stay on the painting wherever the camera moved.
     The finest level is capped at ``max_side_px`` (long side)."""
     W = np.linalg.inv(H0)
     W = W / W[2, 2]
@@ -205,8 +206,8 @@ def _ecc(ref, cur, H0, mask, levels: int, max_iter: int, eps: float, max_side_px
         r = cv2.resize(g_ref, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else g_ref
         c = cv2.resize(g_cur, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s < 1 else g_cur
         m = cv2.resize(mask, (r.shape[1], r.shape[0]), interpolation=cv2.INTER_NEAREST) if s < 1 else mask
-        rho, Wl = cv2.findTransformECC(r, c, Wl, cv2.MOTION_HOMOGRAPHY,
-                                       (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, max_iter, eps), m, 5)
+        rho, Wl = cv2.findTransformECCWithMask(r, c, m, None, Wl, cv2.MOTION_HOMOGRAPHY,
+                                               (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, max_iter, eps), 5)
         W = np.linalg.inv(S) @ Wl.astype(np.float64) @ S
     H = np.linalg.inv(W)
     return H / H[2, 2], float(rho)

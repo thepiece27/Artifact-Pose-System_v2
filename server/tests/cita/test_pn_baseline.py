@@ -73,7 +73,7 @@ def test_small_offset_pn_aligns_and_detects_the_damage(scene):
         assert damaged["image_score"] > clean["image_score"]
 
 
-@pytest.mark.parametrize("c,rot", [([0.08, 0.02, 0.0], [2.0, 8.0, 0.0]), ([0.0, 0.0, 0.0], [0.0, 0.0, 15.0])])
+@pytest.mark.parametrize("c,rot", [([0.08, 0.02, 0.0], [2.0, 8.0, 0.0]), ([0.0, 0.0, 0.0], [0.0, 0.0, 17.0])])
 def test_large_offset_pn_reports_ecc_failure_pn_plus_aligns(scene, c, rot):
     sc, ref, roi, gt, view = scene
     cur = view(c, rot, False)
