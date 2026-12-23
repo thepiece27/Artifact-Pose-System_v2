@@ -1,0 +1,23 @@
+session, n, n_corner(min/med/max), board rms px med/max, diamond found, diamond rms, dist board cm, dist dia cm, mean gray first..last, FoM range
+CHK/CHK_P000_L0_20261217T105246 2 board 0 None  dia 0  amb 0   gray 51.23..51.27 lux 210.3-210.5 FoM 610-610
+CHK/CHK_P000_L0_20261218T075129 6 board 0 None  dia 0  amb 0   gray 125.20..125.03 lux 0.0-0.0 FoM 0-0
+CHK/CHK_P000_L0_20261218T075457 2 board 2 (24, 24) rms 0.32/0.32 dia 2 rms 0.19 amb 0 zB 65.3 zD 65.1 gray 43.10..43.14 lux 169.1-169.3 FoM 3642-3646
+E0.1/E01_P000 5 board 5 (24, 24) rms 0.31/0.35 dia 5 rms 0.19 amb 0 zB 65.3 zD 65.1 gray 43.06..43.16 lux 169.0-169.4 FoM 3600-3608
+E0.3/E03_P000 31 board 31 (24, 24) rms 0.35/0.46 dia 31 rms 0.14 amb 0 zB 65.2 zD 65.1 gray 42.86..43.08 lux 167.4-170.2 FoM 2450-3864
+E0.4/E04_rep_x 21 board 21 (24, 24) rms 0.31/0.36 dia 21 rms 0.18 amb 0 zB 65.3 zD 65.1 gray 42.93..43.41 lux 168.2-170.9 FoM 2556-3696
+E0.4/E04_rep_z 21 board 21 (24, 24) rms 0.37/0.39 dia 21 rms 0.16 amb 0 zB 65.2 zD 65.1 gray 42.94..43.37 lux 168.2-170.6 FoM 2560-3720
+E0.4/E04_settle_x 31 board 31 (24, 24) rms 0.34/0.67 dia 31 rms 0.08 amb 0 zB 65.3 zD 65.2 gray 42.98..43.24 lux 168.6-169.8 FoM 1898-3727
+E0.4/E04_settle_z 31 board 31 (24, 24) rms 0.35/0.44 dia 31 rms 0.16 amb 0 zB 64.3 zD 64.2 gray 42.98..43.08 lux 167.8-169.1 FoM 2701-3687
+E0.5/E05_burst 60 board 60 (24, 24) rms 0.36/0.40 dia 60 rms 0.16 amb 0 zB 65.2 zD 65.1 gray 42.95..43.20 lux 167.2-169.5 FoM 3235-3704
+E0.6/E06_X 48 board 48 (24, 24) rms 0.36/0.44 dia 48 rms 0.14 amb 0 zB 65.2 zD 65.1 gray 42.88..42.83 lux 167.4-170.2 FoM 2587-3912
+E0.6/E06_Z 28 board 28 (24, 24) rms 0.34/0.39 dia 28 rms 0.15 amb 0 zB 65.2 zD 65.1 gray 42.95..43.72 lux 166.5-171.7 FoM 3254-3746
+E0.L1/E0L1_P201 5 board 5 (24, 24) rms 0.33/1.15 dia 5 rms 0.17 amb 0 zB 65.3 zD 65.1 gray 56.16..56.54 lux 240.4-242.3 FoM 3161-5947
+E0.L1/E0L1_P201_r2 5 board 5 (24, 24) rms 0.33/0.34 dia 5 rms 0.09 amb 0 zB 65.3 zD 65.1 gray 57.59..57.56 lux 248.2-249.1 FoM 7167-7472
+board px center [3006.04286702  787.47145589] dia center [3014.91479492 1622.1807251 ]
+board r deg [  -2.68947762   -2.28999516 -179.92239716] t mm [329.0765175   47.09590294 652.87580939]
+dia r deg [ 126.22934731 -126.53979988    1.12532803] t mm [253.65581718 127.20606176 650.73330042]
+mean systematic residual px (static) 0.3010240668527819 max 0.573103418231525
+[[0.0, -0.36, 0.45], [1.0, -0.1, 0.2], [2.0, -0.2, 0.1], [3.0, -0.28, -0.19], [4.0, 0.27, 0.27], [5.0, -0.05, 0.06], [6.0, 0.31, 0.04], [7.0, 0.19, -0.08], [8.0, 0.28, -0.33], [9.0, -0.33, -0.03], [10.0, -0.01, -0.16], [11.0, 0.32, -0.02], [12.0, 0.06, -0.19], [13.0, -0.03, -0.12], [14.0, 0.17, 0.06], [15.0, 0.26, -0.21], [16.0, -0.09, -0.25], [17.0, -0.35, 0.04], [18.0, 0.09, 0.08], [19.0, 0.06, -0.04], [20.0, 0.16, -0.36], [21.0, -0.35, 0.07], [22.0, -0.14, 0.29], [23.0, 0.11, 0.32]]
+normal angle board vs diamond deg
+1.329608187444298
+distance of diamond centre to board plane mm -2.35470061362389

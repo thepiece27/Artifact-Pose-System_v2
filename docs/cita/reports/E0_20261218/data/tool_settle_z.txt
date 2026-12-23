@@ -1,0 +1,1 @@
+t_s = 1.7528537819998746 s  (1/1 trials settled); log <cache>\logs\E0.4\20261222T055534Z_247323.jsonl

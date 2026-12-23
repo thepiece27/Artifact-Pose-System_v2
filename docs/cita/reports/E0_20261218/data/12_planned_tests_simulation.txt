@@ -1,0 +1,15 @@
+TOST FAR_out, 2 prints x 12 zero-offset images = 24 paired units (plan 14.3), baseline FAR_out 5 %
+ true extra FAR 0.000 -> declared equivalent 1.00 of runs, zero-width CI in 1.00; H2a needs 16 tests: approx P(all, FAR part 8 indep)=1.000
+ true extra FAR 0.009 -> declared equivalent 0.82 of runs, zero-width CI in 0.82; H2a needs 16 tests: approx P(all, FAR part 8 indep)=0.198
+ true extra FAR 0.028 -> declared equivalent 0.49 of runs, zero-width CI in 0.49; H2a needs 16 tests: approx P(all, FAR part 8 indep)=0.003
+ true extra FAR 0.057 -> declared equivalent 0.25 of runs, zero-width CI in 0.25; H2a needs 16 tests: approx P(all, FAR part 8 indep)=0.000
+ true extra FAR 0.095 -> declared equivalent 0.09 of runs, zero-width CI in 0.09; H2a needs 16 tests: approx P(all, FAR part 8 indep)=0.000
+ true extra FAR 0.142 -> declared equivalent 0.01 of runs, zero-width CI in 0.01; H2a needs 16 tests: approx P(all, FAR part 8 indep)=0.000
+E2 n=16, within tau 13 -> 0.812 Wilson [0.57 0.93]
+E2 n=16, within tau 14 -> 0.875 Wilson [0.64 0.97]
+E2 n=16, within tau 15 -> 0.938 Wilson [0.72 0.99]
+E2 n=16, within tau 16 -> 1.0 Wilson [0.81 1.  ]
+E2 power H4: rate a 0.0 c 0.9 -> 0.94
+E2 power H4: rate a 0.3 c 0.9 -> 0.87
+E2 power H4: rate a 0.5 c 0.9 -> 0.54
+P(c-rate >=0.8 | true .80, n=16)=0.60

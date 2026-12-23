@@ -1,0 +1,7 @@
+GT       ok             27
+M1       golden_failed  1
+M2       golden_failed  1
+M2-full  golden_failed  1
+M1: Only 4 geometrically valid stereo landmarks
+M2: Only 1 geometrically valid stereo landmarks
+M2-full: Only 1 geometrically valid stereo landmarks

@@ -1,0 +1,8 @@
+golden ORB kept 262 x-hist by region: painting/other see plot; mean gray 42.75993272569445
+stereo_right +100mm SIFT inl 91 / 110 ORB kept 169 repeatable(<4px) 94 matches(total,true<6px) by ratio {0.6: (13, 8), 0.75: (20, 12), 0.85: (38, 23)}
+(0.0, 0.0, 0) SIFT inl 105 / 111 ORB kept 133 repeatable(<4px) 112 matches(total,true<6px) by ratio {0.6: (20, 20), 0.75: (32, 32), 0.85: (44, 40)}
+(20.0, 0.0, 0) SIFT inl 90 / 101 ORB kept 148 repeatable(<4px) 102 matches(total,true<6px) by ratio {0.6: (16, 14), 0.75: (25, 20), 0.85: (37, 30)}
+(-20.0, -10.0, 0) SIFT inl 82 / 97 ORB kept 158 repeatable(<4px) 82 matches(total,true<6px) by ratio {0.6: (15, 8), 0.75: (24, 14), 0.85: (37, 22)}
+(20.0, 10.0, 0) SIFT inl 82 / 92 ORB kept 136 repeatable(<4px) 96 matches(total,true<6px) by ratio {0.6: (9, 8), 0.75: (19, 15), 0.85: (34, 23)}
+commanded R=I valid 1 true matches 12 sampson(true) med 14.5 p90 18.6 reproj med 10.297364292830903
+whole-field 6dof valid 8 true matches 12 sampson(true) med 0.9 p90 2.2 reproj med 0.6690489492245749

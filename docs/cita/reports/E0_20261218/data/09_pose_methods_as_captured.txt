@@ -1,0 +1,9 @@
+gain 1.0 golden landmarks 10
+M2 848 R=I M2 golden: only 2 valid stereo landmarks
+M2 848 wf M2 golden: only 7 valid stereo landmarks
+M2-full R=I M2 golden: only 1 valid stereo landmarks
+M2-full wf M2 golden: only 5 valid stereo landmarks
+frames 27 | GT-B vs commanded: med 1.78 p90 2.80 max 3.18
+M1             ok 27/27 hybrid 0 inl med 0.0 | vs commanded med 2.42 p90 3.40 max 4.07 | vs GT-B med 2.25 p90 3.51 max 4.65 | mean err xyz vs cmd [-0.47  0.91  0.68] {'accepted': 27}
+M4             ok 27/27 hybrid 0 inl med 0.0 | vs commanded med 2.38 p90 3.59 max 4.32 | vs GT-B med 2.09 p90 3.32 max 4.27 | mean err xyz vs cmd [-0.61  0.64  0.85] {'accepted_diamond_fallback': 27}
+M4-T           ok 27/27 hybrid 0 inl med 0.0 | vs commanded med 1.34 p90 1.58 max 1.73 | vs GT-B med 1.54 p90 3.04 max 3.51 | mean err xyz vs cmd [0.33 0.02 0.39] {'accepted_diamond_fallback': 27}
