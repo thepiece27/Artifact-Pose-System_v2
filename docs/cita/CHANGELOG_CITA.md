@@ -33,7 +33,7 @@ Mọi tag dưới đây đã xóa ở local. Mọi commit trong bảng đều n�
 | `cita-protocol-v2.2` | `d4f194154d183927eaef0b4113da1623edb46dce` | có chú thích, đặt lúc 17/12/2026 06:53:35 (UTC+7): "PLAN_v2.1 + §15: bo M3, ho Holm 3 so sanh, g2o->SciPy, ga camera" |
 
 - `cita-params-v2.1`, `cita-capture-v1.4`, `cita-exp-v1.4` có nhắc ở các mục cũ nhưng **chưa từng được tạo**. Bản chạy trên Pi là commit `31fc3e3406c034622a81d966b70cbd93db338e23`, nằm trong `main`.
-- Chú thích trong code, test và docs đã đổi từ tên tag sang mã commit; lệnh chạy không đổi. Giữ nguyên, tra bảng trên: `embed/device_agent/adapters/motion_profile.py` (`embed/` phải giống bản trên Pi) và `tests/cita/test_c0_char_pi.py` (test C0 không được sửa).
+- Chú thích trong code, test và docs đã đổi từ tên tag sang mã commit; lệnh chạy không đổi. Giữ nguyên, tra bảng trên: `embed/device_agent/adapters/motion_profile.py` (`embed/` phải giống bản trên Pi), `tests/cita/test_c0_char_pi.py` (test C0 không được sửa) và trường `description` của `pbl_legacy.yaml` (nằm trong `profile_hash`; đổi chữ là đổi hash của mọi profile).
 - Tag sẽ tạo khi thí nghiệm (P tạo): `cita-protocol-v2.3`, `cita-thresholds-v2.3`, sau đó `cita-data-v1`, `cita-results-v1`.
 
 ## 23/12/2026 – Dọn repo, đóng băng code

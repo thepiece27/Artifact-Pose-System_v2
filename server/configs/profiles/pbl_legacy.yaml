@@ -4,7 +4,7 @@
 # eaed45e (0.5 / 1.5 px), NOT the PBL report weights (Omega_d = 1e4 I,
 # Omega_o = I). Those PBL weights are branch M3 (see M3.yaml).
 name: pbl_legacy
-description: "eaed45e behaviour (default when CITA_PROFILE is unset)"
+description: "cita-baseline behaviour (default when CITA_PROFILE is unset)"
 seed: 2027
 pose:
   method: legacy            # = correction.run_correction_step as before
