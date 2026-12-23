@@ -5,6 +5,7 @@
 !.env.*.example
 server/.env
 server/.env.*
+!server/.env.example
 !server/env*.example
 embed/device_agent/.env
 client/artifact_app/.env*

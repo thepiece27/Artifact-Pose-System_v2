@@ -27,6 +27,7 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 - **Tài liệu:** thêm `PLAN_v2.3.md` (§17 chép nguyên văn, §18 là các định nghĩa cũ còn dùng; không đổi ngưỡng, mức lệch, chỉ số). `RUNBOOK_v2.md` bỏ mục 2, 3, 5; thêm đấu dây, bật/tắt nguồn, kiểm phiên, sự cố từ các file đã xóa; lệnh của mục 4.0–4.7 giữ nguyên. Cập nhật `FREEZE_PROTOCOL.md`, `README.md`.
 - **Đã xóa 21 file tài liệu:** `PLAN_v2.1`, `CODE_PLAN_v1.4`, `CODE_MAP`, `REPORT_AGENT`, `EXPERIMENT_CODE_GUIDE`, `agent/`, `archive/`, `checklists/`, `setup/`, `research/R0`, `R4`, `R5`.
 - `.gitignore`: ẩn `docs/cita/reports/**/*.jpg` (ảnh vẫn còn trên máy).
+- Bỏ theo dõi `server/.env`, `server/.env.docker`, `embed/device_agent/.env` (file vẫn còn trên máy); thêm `server/.env.example` chỉ có tên biến. **Ai kéo `main` mới về phải sao lưu ba file này trước:** git sẽ xóa chúng khỏi thư mục làm việc.
 
 ## 23/12/2026 – Giao thức v2.3 (PLAN §17), trước mọi ảnh E3
 
