@@ -177,41 +177,68 @@ python tools/experiments/eval_pose.py --logs "logs/experiments/E1/E1_*.jsonl" --
     --gt both --gt-odometry configs/rig/gt_odometry.yaml --contrasts M4-M1,M4-T-M4,M4-M2   # họ Holm chính (PLAN §15.1)
 ```
 
-## 4. E3 (PLAN §14.3: val 2 bản – 1 matte, 1 glossy, S0 và S1; test 4 bản – 2 matte, 2 glossy, S0 ×2 lượt, S1, S2; chỉ đèn L1)
+## 4. E3 – giao thức v2.3 (PLAN §17; thay bản v2.2 của mục này; chỉ đèn L1)
+
+Luật của mục này:
+- Pi giữ nguyên code `31fc3e3`: từ đó tới nay `embed/` không đổi, không cần cập nhật Pi cho E3.
+- Bật đèn L1 ít nhất 10 phút trước ảnh đầu [GĐ]; không dời đèn, rig, tấm mốc từ (i) tới hết (iii). Không dời bản in từ S0 tới S1 của nó.
+- Một mức phơi sáng cho mọi bản (mờ, bóng), val và test. Mức là bội số của 10 ms (đèn điện lưới 50 Hz).
+- Phiên lỗi: không xóa; ghi `excluded.json` rồi chụp lại với `SUF=_r2`, ví dụ `SUF=_r2 val_s0 P021`.
+
+### 4.0 Chuẩn bị (Pi, mỗi lần mở cửa sổ mới; trong `tmux`)
 
 ```bash
-# Pi – đèn L1 sau khi đổi màu đèn bàn (18/12): KHÔNG dùng awb_L1_1712.json (màu cũ, excluded)
-AWB=data/sessions/awb_L1_1712b.json
-# Thời gian chờ sau mỗi lần dịch (18/12): tạm thời 2 s; thay bằng t_s đo ở E0.4 (E04_settle_x/z) khi có
-TS=2
-# Pi – mỗi giai đoạn: lệch 0 ×3 + các mức tịnh tiến của PLAN (tự về vạch)
-python tools/capture_session.py --exp E3 --painting-id P101 --lighting L1 --split test --servo-disabled \
-    --x-range-mm=<..> --z-range-mm=<..> --awb-from $AWB --settle-s $TS --i-know-hardware-moves grid --x 0,2,5,10,20 --z 0 --frames 1
-# laptop – dựng cặp (pairs.json + GT), sinh cặp quay bán tổng hợp, RỒI đo offset (lệnh đo cũng điền góc của cặp quay)
-python tools/experiments/make_rotation_pairs.py pairs --pairs data/E3/test_P101 --angles 0.5,1,2,4 --axes yaw,pitch
-python tools/experiments/measure_pair_offsets.py --pairs data/E3/test_P101 --gt-odometry configs/rig/gt_odometry.yaml \
-    --surface glossy --lighting L1 --print-id P101
-# ngưỡng (chỉ val) -> tag cita-thresholds-v2.1 -> test MỘT lần
-# Bộ cặp đưa vào calibrate_thresholds (PLAN §4 E3, §14.3): CHỈ cặp không đổi của S0 ở lệch 0 và 2 mm, cộng cặp quay
-# bán tổng hợp <= 1° sinh từ chính các cặp lệch 0 đó. Dựng riêng cho mỗi bản val một thư mục data/E3/val_<bản>_calib
-# (golden S0 + ảnh S0 lệch 0 và 2 mm, GT rỗng). Các cặp val khác (5, 10 mm; S1) vẫn giữ ở data/E3/val_<bản>,
-# không dùng để chọn ngưỡng.
-python tools/experiments/make_rotation_pairs.py pairs --pairs data/E3/val_<bản>_calib --angles 0.5,1 --axes yaw,pitch
-python tools/experiments/measure_pair_offsets.py --pairs data/E3/val_<bản>_calib --gt-odometry configs/rig/gt_odometry.yaml \
-    --surface <matte|glossy> --lighting L1 --print-id <bản>
-# Dự kiến với 2 bản val: mỗi bản 4 cặp thật (3 lệch 0 + 1 lệch 2 mm) + 12 cặp quay (3 nguồn x yaw/pitch x 0,5°/1°)
-# = 32 cặp không đổi; nếu golden là một trong 3 ảnh lệch 0 thì 2 x (3 + 8) = 22. calibrate_thresholds in số này (n_unchanged_val);
-# < 20 -> DỪNG, báo P.
-python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_*_calib --split val --pipeline P2 --out configs/thresholds_P2.yaml
-python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_*_calib --split val --pipeline PN --out configs/thresholds_PN.yaml
-# PLAN §14.2: P0 (ngưỡng Otsu gốc), P2, PN; bỏ P1, PN+
-python tools/experiments/replay_change.py --pairs data/E3/test_* --pipelines P0,P2,PN \
-    --thresholds configs/thresholds_P2.yaml configs/thresholds_PN.yaml --run-id E3_test
-python tools/experiments/eval_change.py --logs logs/experiments/E3/E3_test.jsonl --pairs data/E3/test_* \
-    data/E3/replacement_* --out results/E3/eval
+source ~/cita_env.sh                               # có $PY, $C (gồm --servo-disabled, giới hạn hành trình) và cd vào embed/
+AWB=data/sessions/awb_L1_1712b.json; ls -l $AWB    # KHÔNG dùng awb_L1_1712.json (màu đèn cũ, excluded)
+echo "$C"                                          # X phải chứa -2..20, Z phải chứa 0..20
+df -h .                                            # cần trống >= 10 GB [GĐ]
+E3="--lighting L1 --distance-cm 65 --awb-from $AWB --gain 1 --settle-s 3.5"
+cap() {   # cap <bản> <split> <tên phiên> <grid ...>
+  local P=$1 SP=$2 ID=$3; shift 3
+  : "${US:?chua dat US = phoi sang, micro giay}"
+  $PY tools/capture_session.py --exp E3 $E3 $C --painting-id $P --split $SP --exposure-us $US --session-id $ID$SUF "$@"
+}
+val_s0()  { cap $1 val  ${1}_S0_X grid --x=-2,0,2,5,10,20 --z 0 --frames 5 && cap $1 val  ${1}_S0_Z grid --x 0 --z 5,10,20 --frames 3 --golden-frames 1; }
+val_s1()  { cap $1 val  ${1}_S1_X grid --x 0,2,5,10,20 --z 0 --frames 3    && cap $1 val  ${1}_S1_Z grid --x 0 --z 5,10,20 --frames 3 --golden-frames 1; }
+test_s0() { cap $1 test ${1}_S0_X grid --x 0,2,5,10,20 --z 0 --frames 3    && cap $1 test ${1}_S0_Z grid --x 0 --z 5,10,20 --frames 3 --golden-frames 1; }
+test_s1() { cap $1 test ${1}_S1_X grid --x 0,2,5,10,20 --z 0 --frames 3    && cap $1 test ${1}_S1_Z grid --x 0 --z 5,10,20 --frames 3 --golden-frames 1; }
 ```
 
-Gói `AIInputPackage` của test chỉ bàn giao **sau khi** mô hình AI đã đóng băng (PLAN §5).
+Thử khô một lần (không động cơ, không camera): đổi `C="$D"` rồi `US=20000 SUF=_dry val_s0 P201`; xong chạy lại `source ~/cita_env.sh` và dán lại khối trên.
+
+### 4.1 (i) Thử phơi sáng: P201 và P022, X = 0 và 20 mm
+
+```bash
+# Pi – gắn P201, nhìn thấy bàn trượt đúng vạch
+P=P201
+$PY tools/capture_session.py --exp E3 $C jog --at-mark
+for MS in 20 40 60 80 100; do
+  $PY tools/capture_session.py --exp E3.EXP $E3 $C --painting-id $P --split val --exposure-us $((MS*1000)) \
+      --session-id EXP_${P}_$(printf %03d $MS)$SUF grid --x 0,20 --z 0 --frames 1 --golden-frames 1 || break
+done
+# thay bằng P022 (xe vẫn ở vạch), đặt P=P022 rồi chạy lại từ dòng `$PY ... jog --at-mark`
+
+# phơi sáng THỰC ĐO: mỗi mức phải có một dòng ~ đúng mức đó (dòng tròn 20000, 40000... là giá trị yêu cầu)
+grep -h '"ExposureTime"' device_agent/data/sessions/E3.EXP/*/manifest.json | sort | uniq -c
+```
+
+Giá trị thực đo khác mức yêu cầu hơn 1 % → **DỪNG, báo P**.
+
+### 4.2 (ii) Val và cổng G1: S0 của P000, P201, P021, P022; S1 của P021, P022
+
+```bash
+# Pi
+US=SUA_SO_NAY        # thay bằng mức đã chọn ở 4.1, micro giây (60 ms = 60000); quên sửa thì lệnh chụp báo lỗi, không chụp
+$PY tools/capture_session.py --exp E3 $C jog --at-mark      # mỗi lần thay bản in: nhìn xe đúng vạch rồi chạy lại dòng này
+val_s0 P000        # rồi thay bản
+val_s0 P201        # rồi thay bản
+val_s0 P021        # GIỮ NGUYÊN bản trên giá; kiểm trên laptop (4.3); đạt thì tạo hư hại tại chỗ, rồi:
+val_s1 P021
+val_s0 P022        # như trên
+val_s1 P022
+```
+
+**Chưa tạo hư hại trước khi S0 của bản đó đạt cổng G1:** hỏng S0 mà tranh đã có hư hại thì không chụp lại được.
 
 ## 5. E2 (19/12; laptop điều phối, không server/MQTT/DB; PLAN §14.3: 2 tranh × 8 lần, a → c)
 
