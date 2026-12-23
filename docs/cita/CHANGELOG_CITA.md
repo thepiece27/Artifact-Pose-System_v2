@@ -28,7 +28,9 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 - Phơi sáng: một mức cho mọi bản, gain 1; thay mức 20 ms đã chốt ngày 18/12. Mức cụ thể: chờ thử sáng.
 - **Đích nộp: ICCITX.0, hạn 15/1/2027.** Lịch: G1 tối 26/12, khóa dữ liệu 31/12, G2 tối 4/1 (PLAN §17.8).
 - Thứ tự chụp test: P101:P102, P103:P104, P011:P111, P013:P113, P012:P112 (cặp có E2 mini để cuối).
-- Thêm **E2 mini** (PLAN §17.10): thăm dò trên P012 và P112, 10 lần nhấc rig rồi đặt lại bằng tay; chỉ mô tả, không pose, không golden stereo.
+- Thêm **E2 mini** (PLAN §17.10): thăm dò trên P112 và P012, 10 lần nhấc rig rồi đặt lại bằng tay; chỉ mô tả, không pose, không golden stereo.
+- Thứ tự E2 mini (sửa cùng ngày): xong S0, S1 của cả P012 và P112 mới nhấc rig. P112 dùng golden S0 (căn hỏng, báo giả, recall); P012 gắn lại, golden mới, GT rỗng (căn hỏng, báo giả). Nhờ vậy cặp P012:P112 cùng điều kiện với bốn cặp kia.
+- Sổ theo dõi việc và đầu ra: `SO_THI_NGHIEM.md`.
 - Hằng số căn ảnh nằm trong code (`registration.py`), không vào `P2.yaml`, để hash profile không đổi; mỗi bản ghi log mang `registration_version` và tham số.
 
 ### Thay đổi code
@@ -38,7 +40,7 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | B2 | `c65483b` | `build_e3_pairs.py`: phiên chụp → bộ cặp; ảnh gán nhãn; `--g1` |
 | B3 | `adafa72` | `check_exposure.py`; mẫu `slider_scale_caliper.example.yaml` |
 | B4 | `585275a` | `eval_e3_prints.py`; hình F5 trong `make_figures.py`; `calibrate_thresholds.py --max-offset-mm` |
-| E2 mini | commit chứa dòng này | `build_e3_pairs.py --manual` (phiên `manual` → cặp `offset_type = replacement`, bộ riêng); `eval_e3_prints.py --e2-mini` (tỉ lệ căn hỏng, báo giả ngoài hộp, recall, độ lệch theo bảng GT). Cách tính của E3 không đổi. `embed/` không đổi |
+| E2 mini | `153e7e7`; `--no-damage`: commit thêm `SO_THI_NGHIEM.md` | `build_e3_pairs.py --manual` (phiên `manual` → cặp `offset_type = replacement`, bộ riêng; `--no-damage` = golden mới, GT rỗng); `eval_e3_prints.py --e2-mini` (tỉ lệ căn hỏng, báo giả ngoài hộp, recall, độ lệch theo bảng GT). Cách tính của E3 không đổi. `embed/` không đổi |
 
 ### Hành vi đổi, không nằm sau cờ
 - P2, P3, PN+ và P4 (phần đánh giá), `eval_reloc`: điểm đặc trưng tìm trong ROI. Số tính bằng code cũ không so trực tiếp với số mới.

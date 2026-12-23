@@ -149,9 +149,15 @@ def test_e2_mini_chain_from_manual_sessions(data, tmp_path, capsys):
     with pytest.raises(SystemExit, match="evaluated alone"):                    # never mixed into the E3 test
         eval_e3_prints.main(ev)
 
+    empty = tmp_path / "e2mini_new_golden"                                      # golden retaken on the damaged print: nothing changed
+    assert B.main(args(data, empty, "--manual", str(tmp_path / "s" / "P021_R*"), "--no-damage", s1=())) == 0
+    assert [(p["stage"], p["gt_data"]["changes"]) for p in PairSet(empty).pairs()] == [(1, [])] * 4
+
     def refused(why, argv):
         with pytest.raises(SystemExit, match=why):
             B.main(argv)
+    refused("--no-damage goes", args(data, tmp_path / "x", *manual, "--no-damage", s1=()))
+    refused("--no-damage goes", args(data, tmp_path / "x", "--no-damage"))
     refused("exists", args(data, out, *manual, s1=()))
     refused("--manual takes", args(data, tmp_path / "x", "--damage", dmg, s1=(r2,)))
     refused("--manual takes", args(data, tmp_path / "x", "--damage", dmg, "--manual", S["s1x"], s1=()))

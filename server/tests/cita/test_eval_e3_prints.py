@@ -144,6 +144,10 @@ def test_e2_mini_counts_per_re_placement(tmp_path, capsys):
     with open(tmp_path / "e2.csv", newline="", encoding="utf-8") as f:
         table = list(csv.DictReader(f))
     assert [r["trial"] for r in table] == [f"R{t:02d}" for t in range(10)] and table[9]["offset_mm"] == ""
+    (d / "gt_S1.json").write_text(json.dumps({"split": "test", "stage": 1, "changes": []}))      # new golden: every region is false
+    assert E.main(argv) == 0
+    m = json.loads((tmp_path / "e2.json").read_text(encoding="utf-8"))["prints"][0]
+    assert m["recall"] is None and m["fa_drop"] == 1.0 and m["regions_per_image"] == pytest.approx((7 * 2 + 2 * 3) / 9)
     with pytest.raises(SystemExit, match="no --pairing"):
         E.main([*argv, "--pairing", "P012:P112"])
     logs, dirs = make(tmp_path / "e3", {"M0": ("matte", 0.002, 0.001)})

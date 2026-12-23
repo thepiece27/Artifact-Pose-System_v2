@@ -20,7 +20,8 @@ or re-encoded: the pair set points to the session files. Damage CSV: header ``x1
 Refused: ROI without --size-mm; sessions with a different print, lighting, split, exposure, gain, AWB, focus or image
 size; a dry run; a changed image file (sha256); two frames with the same position (or label) and repetition.
 With --manual the set holds ONLY the manual frames, damaged stage, ``offset_type`` replacement: no command, offset unknown
-until measure_pair_offsets.py reads the reference board.
+until measure_pair_offsets.py reads the reference board. --no-damage instead of --damage: --s0 is a NEW golden of the already
+damaged print (put back on the easel), so nothing changed and the GT is empty.
 """
 from __future__ import annotations
 
@@ -205,6 +206,7 @@ def main(argv=None) -> int:
     p.add_argument("--print-id", default=None, help="checked against the manifests")
     p.add_argument("--split", default=None, choices=("val", "test"), help="checked against the manifests")
     p.add_argument("--damage", default=None, help="CSV x1,y1,x2,y2,type,size_mm in golden pixels (needed with --s1 / --manual)")
+    p.add_argument("--no-damage", action="store_true", help="with --manual: golden retaken after the damage, empty GT")
     p.add_argument("--export-label", default=None, metavar="PNG", help="write one aligned S1 image (offset 0) and stop")
     p.add_argument("--out", default=None, help="pair-set folder")
     p.add_argument("--force", action="store_true", help="replace an existing pair set")
@@ -218,6 +220,8 @@ def main(argv=None) -> int:
         raise SystemExit(f"{args.roi}: no size in mm (define_roi.py --size-mm W,H)")
     if args.manual and (args.s1 or args.g1 or args.export_label):
         raise SystemExit("--manual makes a set of its own: no --s1, --g1 or --export-label")
+    if args.no_damage and (args.damage or not args.manual):
+        raise SystemExit("--no-damage goes with --manual and without --damage")
     s1 = expand(args.manual) or args.s1
     stages = {0: load_stage(args.s0), **({1: load_stage(s1, bool(args.manual))} if s1 else {})}
     meta = check_sessions([s for ss in stages.values() for s in ss],
@@ -242,7 +246,7 @@ def main(argv=None) -> int:
         return 0
     if not args.out:
         raise SystemExit("give --out (or --export-label)")
-    if bool(s1) != bool(args.damage):
+    if bool(s1) != bool(args.damage or args.no_damage):
         raise SystemExit("--s1 (or --manual) and --damage go together (boxes: use --export-label first)")
     out = Path(args.out)
     if (out / "pairs.json").exists() and not args.force:

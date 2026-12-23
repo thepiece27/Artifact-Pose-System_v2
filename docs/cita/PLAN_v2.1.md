@@ -818,7 +818,7 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
 ### 17.4 Bản in và lưới chụp
 - **Val:** P000, P201 (chỉ S0); P021, P022 (S0, S1). S0: X = −2, 0, 2, 5, 10, 20 (5 khung) và Z = 5, 10, 20 (3 khung). S1: như lưới test.
 - **Test:** 5 cặp mờ:bóng, chụp đúng thứ tự: P101:P102, P103:P104, P011:P111, P013:P113, P012:P112 (P111–P113 = bản bóng in thêm). S0 và S1: X = 0, 2, 5, 10, 20 và Z = 5, 10, 20, 3 khung mỗi vị trí.
-- P012:P112 để cuối vì E2 mini nhấc rig ngay sau S1 của hai bản này; bốn cặp trước chụp với rig không xê dịch.
+- P012:P112 để cuối vì E2 mini (§17.10) dùng hai bản này. E2 mini chỉ bắt đầu khi cả 5 cặp đã xong S0 và S1, nên mọi cặp chụp với rig không xê dịch.
 - Thiếu giờ thì dừng sau một cặp trọn vẹn. **Số cặp chốt trước khi xem bất kỳ kết quả test nào**, ghi CHANGELOG.
 - Bản in, rig, đèn không xê dịch từ S0 tới S1 của một bản. Golden = khung golden đầu của S0, dùng cho cả S1.
 - Đèn L1 cho mọi bản.
@@ -851,7 +851,7 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
 | Cổng | Khi nào | Đạt | Trượt |
 |---|---|---|---|
 | **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN và P0 | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 27/12, bỏ hẳn E1 |
-| **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về, có nhãn; số cặp đã ghi CHANGELOG | Dùng số cặp trọn vẹn đã có; sau mốc này không chụp thêm, không chụp lại |
+| **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về và kiểm hash; số cặp đã ghi CHANGELOG. Nhãn test làm sau mốc này | Dùng số cặp trọn vẹn đã có; sau mốc này không chụp thêm, không chụp lại |
 | **G2** | **tối 4/1/2027** | Đủ đường cong cho mọi bản test, có bảng P0/PN/P2 | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
 | **Nộp** | **15/1/2027** | Bài nộp ICCITX.0 | – |
 
@@ -862,17 +862,22 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
 - Ngưỡng của luật căn hỏng được kiểm trên ảnh P000 và P201 của E0; hai bản này cũng thuộc val, không thuộc test.
 
 ### 17.10 E2 mini: đặt lại rig bằng tay (thăm dò, không kiểm định)
-- **Bản in:** P012 (mờ) và P112 (bóng), ngay sau S1 của từng bản, **không tháo bản in**. Bản in đã có hư hại của S1.
+- **Thứ tự:** P012 (S0, S1) → P112 (S0, S1) → kiểm S1 của cả hai trên laptop → E2 mini trên P112 (chưa tháo từ S1) → gắn lại P012, chụp **golden mới** tại vạch → E2 mini trên P012.
+- **Hai bản đo hai thứ khác nhau** (cả hai bản in đều đã có hư hại của S1):
+
+  | Bản | Golden | GT | Báo |
+  |---|---|---|---|
+  | P112 (bóng) | khung golden đầu của S0 | hộp hư hại của S1 | căn hỏng, báo giả, recall |
+  | P012 (mờ) | golden mới, chụp trên bản đã hư hại, trước lần nhấc rig đầu tiên | rỗng (không có gì thay đổi) | căn hỏng, báo giả |
 - **Thao tác:** 10 lần mỗi bản: nhấc hẳn rig ra, đặt lại bằng tay theo vạch, slider ở vạch; chụp 3 khung bằng lệnh `manual`. Tổng 2 × 10 × 3 = 60 khung.
-- Golden = khung golden đầu của S0 chính bản đó. Phơi sáng, ngưỡng, luật căn hỏng, hộp hư hại: như E3, không chọn lại.
+- Phơi sáng, ngưỡng, luật căn hỏng: như E3, không chọn lại. ROI của P012 vẽ lại trên golden mới.
 - Đặt theo vạch như bình thường, không nhìn ảnh để chỉnh. Giữ cả 10 lần, kể cả lần căn hỏng; chỉ loại khi hỏng kỹ thuật (camera lỗi, bản in hoặc tấm mốc bị xê dịch), ghi `excluded.json` kèm lý do.
 - **Báo cho từng bản in × pipeline (P2, PN; P0 để tham khảo):**
   - tỉ lệ căn hỏng;
-  - báo giả = khung có ít nhất một vùng nằm ngoài mọi hộp hư hại (bỏ khung hỏng, và tính khung hỏng là báo giả);
-  - recall (khung hỏng = bỏ sót);
+  - báo giả = khung có ít nhất một vùng nằm ngoài mọi hộp hư hại (bỏ khung hỏng, và tính khung hỏng là báo giả); với P012, mọi vùng đều là báo giả;
+  - recall (khung hỏng = bỏ sót), chỉ P112;
   - độ lệch của từng lần đặt theo bảng GT: trung vị, nhỏ nhất, lớn nhất.
 - **Độ lệch theo bảng GT có thể sai tới khoảng 3 mm**; mọi bảng, hình có số này phải ghi kèm. Căn cứ E0 (bảng so với chuyển động toàn ảnh): lệch ≤ 2,6 mm khi |X| ≤ 20 mm; 4,0 mm ở −40 mm; 7,6 mm ở +100 mm.
 - 3 khung của một lần đặt không độc lập; 10 lần đặt của một bản dùng chung một bản in, một người đặt. Hai bản in: **chỉ mô tả**, không p-value, không so mờ với bóng như một kiểm định.
 - Không dùng pose, không dùng golden stereo, không dùng công cụ của E2 cũ.
 - E2 mini không vào H2b, H3 và không gộp với bộ cặp test của E3.
-- **Giới hạn:** P112 chụp S0 sau khi rig đã bị nhấc 10 lần ở P012, nên cặp P012:P112 có hai vị trí rig hơi khác nhau, khác với bốn cặp kia. Ghi trong bài khi báo H2b.
