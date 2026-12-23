@@ -328,7 +328,8 @@ e2m P012
 # xong P012: đặt rig theo vạch, thay bản P112, nhìn xe đúng vạch, `jog --at-mark`, rồi test_s0 P112 ... test_s1 P112, e2m P112
 ```
 
-- Lệnh `manual` không chạy động cơ. Nhấc rig: không rút dây; phải rút thì tắt nguồn 20 V trước.
+- Lệnh `manual` không chạy động cơ và **không tự chờ hết rung** (`--settle-s` không có tác dụng ở đây): buông tay, đợi ít nhất 5 giây [GĐ] rồi mới bấm Enter.
+- Nhấc rig: không rút dây; phải rút thì tắt nguồn 20 V trước.
 - Xe bị đẩy khỏi vạch khi nhấc: đẩy về đúng vạch bằng tay rồi mới bấm Enter.
 - Đặt theo vạch như bình thường, **không xem ảnh để chỉnh**, không chụp lại vì thấy lệch.
 - Hỏng kỹ thuật (camera lỗi, bản in hoặc tấm mốc bị xê dịch): ghi `excluded.json`, chụp lại đúng lần đó: `SUF=_r2 e2m P012 3 3`.
