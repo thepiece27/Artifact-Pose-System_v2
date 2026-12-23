@@ -187,14 +187,27 @@ python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/
 # (a) nhãn, cho P021 (matte) rồi P022 (glossy)
 scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P021_S1_*" data/sessions/E3/
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/sessions/E3/P021_S0_Z --s1 data/sessions/E3/P021_S1_X data/sessions/E3/P021_S1_Z --roi data/E3/roi/P021.json --surface matte --export-label data/E3/label/P021.png
-# mở data/E3/label/P021.png (đã căn về golden), đọc hộp từng hư hại, ghi data/E3/label/P021.csv, dòng đầu: x1,y1,x2,y2,type,size_mm
-python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/sessions/E3/P021_S0_Z --s1 data/sessions/E3/P021_S1_X data/sessions/E3/P021_S1_Z --roi data/E3/roi/P021.json --surface matte --damage data/E3/label/P021.csv --out data/E3/val_P021 --force
+# hai người, mỗi người tự mở data/E3/label/P021.png (đã căn về golden), đọc hộp từng hư hại, ghi file riêng:
+#   data/E3/label/P021_nguoi1.csv và data/E3/label/P021_nguoi2.csv, dòng đầu: x1,y1,x2,y2,type,size_mm
+# DỪNG tới khi cả hai file đã xong (thiếu một file thì lệnh báo lỗi), rồi so; bảng gồm mọi bản có trong thư mục:
+python tools/experiments/compare_labels.py "data/E3/label/P*_nguoi1.csv" --out results/E3/label_agreement.csv
+# chốt: chép file người 1, rồi MỞ file final sửa các hộp lệch theo nhật ký hư hại (luật ở dưới)
+Copy-Item data/E3/label/P021_nguoi1.csv data/E3/label/P021_final.csv
+# DỪNG tới khi đã sửa xong file final:
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/sessions/E3/P021_S0_Z --s1 data/sessions/E3/P021_S1_X data/sessions/E3/P021_S1_Z --roi data/E3/roi/P021.json --surface matte --damage data/E3/label/P021_final.csv --out data/E3/val_P021 --force
 
 # (b) ngưỡng của P2 và PN: S0, |X| <= 2 mm, Z = 0 của 4 bản val = 60 cặp, 12 vị trí (khung cùng vị trí KHÔNG độc lập)
 python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_P000 data/E3/val_P201 data/E3/val_P021 data/E3/val_P022 --split val --pipeline P2 --max-offset-mm 2 --out configs/thresholds.yaml
 python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_P000 data/E3/val_P201 data/E3/val_P021 data/E3/val_P022 --split val --pipeline PN --max-offset-mm 2 --out configs/thresholds_PN.yaml
 ```
 
+**Luật gán nhãn** (val và test như nhau):
+- Hai người gán độc lập: không xem file của nhau, chưa xem bất kỳ kết quả nào của P2, PN, P0.
+- Bảng in ra cho mỗi bản: `mean_iou` = IoU trung bình của các hộp khớp; `unmatched` = số hộp chỉ một người vẽ, số dòng nằm ở `only_nguoi1_lines`, `only_nguoi2_lines`. Không sửa file của hai người sau khi đã so.
+- Hộp khớp: giữ hộp của người 1. Hộp lệch: đối chiếu nhật ký hư hại (0.2); có trong nhật ký thì giữ, không có thì bỏ. Hư hại có trong nhật ký mà cả hai không vẽ, hoặc nhật ký không đủ để quyết: người thứ ba quyết. Ghi lý do từng hộp vào nhật ký.
+- Chốt `<bản>_final.csv` **trước khi chạy 4.6**, sau đó không sửa. **Chỉ file `_final.csv` được đưa vào `--damage`.**
+
+**Ngưỡng:**
 - Đọc dòng `registration failed: ...` và `n_unchanged_val` trong file ngưỡng: phải là 60 trừ số cặp căn hỏng. Có `WARNING` → báo P.
 - P commit hai file ngưỡng và tạo tag ngưỡng **trước khi chạy bất kỳ lệnh nào của 4.6**.
 
@@ -222,7 +235,7 @@ python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P101_S0_X data/
 ```
 
 - Lệnh cuối phải in `24 pairs S0` (kiểm hash, phơi sáng, AWB, cỡ ảnh). **Không** chạy `--g1`, `replay_change`, `eval_*` trên bản test ở bước này: tỉ lệ căn hỏng cũng là kết quả test.
-- Chụp xong cả hai giai đoạn: làm nhãn như 4.4 (a), đổi `val_` thành `test_`. Kết quả phải là `24 pairs S0, 24 pairs S1`.
+- Chụp xong cả hai giai đoạn: làm nhãn như 4.4 (a) (hai người, rồi `<bản>_final.csv`), đổi `val_` thành `test_`. Kết quả phải là `24 pairs S0, 24 pairs S1`.
 - Thiếu giờ: dừng sau một cặp trọn vẹn (cả S0 và S1 của bản mờ và bản bóng). Ghi số cặp chốt vào CHANGELOG **trước** 4.6.
 
 ### 4.5b E2 mini (PLAN §17.10): P112 trước, P012 sau
@@ -279,7 +292,7 @@ scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P112_R*
 scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P012_G2" data/sessions/E3/
 scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P012_R*" data/sessions/E3/
 # P112: golden = S0, ROI và nhãn của E3
-python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P112_S0_X --manual "data/sessions/E3/P112_R*" --roi data/E3/roi/P112.json --surface glossy --split test --print-id P112 --lighting L1 --damage data/E3/label/P112.csv --out data/E3/e2mini_P112
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P112_S0_X --manual "data/sessions/E3/P112_R*" --roi data/E3/roi/P112.json --surface glossy --split test --print-id P112 --lighting L1 --damage data/E3/label/P112_final.csv --out data/E3/e2mini_P112
 # P012: golden MỚI, ROI mới, GT rỗng (--no-damage thay cho --damage)
 python tools/experiments/define_roi.py --image data/sessions/E3/P012_G2/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P012_G2.json
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P012_G2 --manual "data/sessions/E3/P012_R*" --roi data/E3/roi/P012_G2.json --surface matte --split test --print-id P012 --lighting L1 --no-damage --out data/E3/e2mini_P012

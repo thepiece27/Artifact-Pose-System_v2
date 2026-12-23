@@ -26,6 +26,7 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 - **Kiểm sau khi xóa code:** 480 test đạt, 2 bỏ qua, bằng trước khi xóa. Chuỗi E3 và E2 mini trên dữ liệu giả (136 file kết quả) và căn ảnh 38 khung E0 (P2, PN): mọi con số trùng hoàn toàn với trước khi xóa, chỉ khác thời gian chạy và giờ tạo file.
 - **Tài liệu:** thêm `PLAN_v2.3.md` (§17 chép nguyên văn, §18 là các định nghĩa cũ còn dùng; không đổi ngưỡng, mức lệch, chỉ số). `RUNBOOK_v2.md` bỏ mục 2, 3, 5; thêm đấu dây, bật/tắt nguồn, kiểm phiên, sự cố từ các file đã xóa; lệnh của mục 4.0–4.7 giữ nguyên. Cập nhật `FREEZE_PROTOCOL.md`, `README.md`.
 - **Đã xóa 21 file tài liệu:** `PLAN_v2.1`, `CODE_PLAN_v1.4`, `CODE_MAP`, `REPORT_AGENT`, `EXPERIMENT_CODE_GUIDE`, `agent/`, `archive/`, `checklists/`, `setup/`, `research/R0`, `R4`, `R5`.
+- **Nhãn hư hại:** giữ hai người gán độc lập (`<bản>_nguoi1.csv`, `<bản>_nguoi2.csv`), chốt `<bản>_final.csv` theo nhật ký hư hại trước khi chạy test; chỉ file final vào đánh giá. Thêm `compare_labels.py` (IoU trung bình của hộp khớp, số hộp lệch, F1) và một test. Cách tính của E3 không đổi.
 - `.gitignore`: ẩn `docs/cita/reports/**/*.jpg` (ảnh vẫn còn trên máy).
 - Bỏ theo dõi `server/.env`, `server/.env.docker`, `embed/device_agent/.env` (file vẫn còn trên máy); thêm `server/.env.example` chỉ có tên biến. **Ai kéo `main` mới về phải sao lưu ba file này trước:** git sẽ xóa chúng khỏi thư mục làm việc.
 

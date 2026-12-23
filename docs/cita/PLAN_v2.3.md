@@ -113,7 +113,7 @@
 - Precision, recall, F1 vùng: ghép tham lam 1–1 theo cùng quy tắc khớp.
 
 ### 18.3 Ground truth
-- **GT thay đổi (§7.1):** hộp trong hệ ảnh golden; mỗi hư hại vẽ **một lần** trên ảnh đã căn, dùng cho mọi cặp của bản in đó. Hai người gán độc lập toàn bộ; báo IoU trung bình và F1 giữa hai người; mâu thuẫn do người thứ ba hòa giải, có ghi. Kích thước mm lấy từ nhật ký hư hại.
+- **GT thay đổi (§7.1):** hộp trong hệ ảnh golden; mỗi hư hại vẽ **một lần** trên ảnh đã căn, dùng cho mọi cặp của bản in đó. Hai người gán độc lập toàn bộ; báo IoU trung bình và F1 giữa hai người; hộp lệch đối chiếu nhật ký hư hại, còn mâu thuẫn thì người thứ ba hòa giải, có ghi. Chỉ nhãn đã chốt (`<bản>_final.csv`, chốt trước khi chạy test) được đưa vào đánh giá. Kích thước mm lấy từ nhật ký hư hại.
 - **Độ dịch của E3:** mm lệnh của thanh trượt (§17.9).
 - **Bảng GT (§7.1, chỉ để báo độ lệch của E2 mini):** ChArUco `DICT_5X5_100`, 5 × 7 ô, ô 30 mm, marker 22 mm, trên tấm cứng gắn cố định cạnh tranh. Sai tới khoảng 3 mm (§17.10).
 

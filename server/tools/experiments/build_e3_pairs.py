@@ -9,10 +9,10 @@
         --roi ... --surface matte --export-label data/E3/label/P021.png
     # 3) both stages with the boxes
     python tools/experiments/build_e3_pairs.py --s0 ... --s1 ... --roi ... --surface matte \
-        --damage data/E3/label/P021.csv --out data/E3/val_P021 --force
+        --damage data/E3/label/P021_final.csv --out data/E3/val_P021 --force
     # E2 mini (PLAN 17.10): rig lifted off and put back by hand after S1, one ``manual`` session per re-placement
     python tools/experiments/build_e3_pairs.py --s0 ... --manual "data/sessions/E3/P012_R*" --roi ... --surface matte \
-        --damage data/E3/label/P012.csv --out data/E3/e2mini_P012
+        --damage data/E3/label/P012_final.csv --out data/E3/e2mini_P012
 
 Golden = first golden frame of the FIRST --s0 session, for S0 and S1. Every ``grid`` frame is one pair with
 ``command`` = {x_mm, z_mm} of its target (0, 0 -> offset_type none, else translation). The images are not copied

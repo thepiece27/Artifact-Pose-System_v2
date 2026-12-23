@@ -8,14 +8,14 @@
 |---|---|---|---|---|---|---|
 | [ ] | Thử sáng | P201, P022 | ___ (trước val) | 4.1 | mức `US = ___`, ghi CHANGELOG | mọi ảnh cháy < 0,5%; phơi sáng thực đo sai ≤ 1% |
 | [ ] | Val S0 + **cổng G1** | P000, P201, P021, P022 | ___ (G1: tối 26/12) | 4.2, 4.3 | `E3/P*_S0_*`, `data/E3/val_*` | P2 căn được ≥ 95% khung trên **từng** bản |
-| [ ] | Val S1 + nhãn val | P021, P022 | ___ | 4.2, 4.4 (a) | `data/E3/label/P021.csv`, `P022.csv` | `39 pairs S0, 24 pairs S1` mỗi bản |
+| [ ] | Val S1 + nhãn val | P021, P022 | ___ | 4.2, 4.4 (a) | `data/E3/label/P02*_final.csv` | hai người gán riêng; `39 pairs S0, 24 pairs S1` mỗi bản |
 | [ ] | Chọn ngưỡng P2, PN | 4 bản val, S0, \|X\| ≤ 2 mm | ___ | 4.4 (b) | `configs/thresholds.yaml`, `thresholds_PN.yaml` | không có `WARNING` |
 | [ ] | Tag (P tạo) | – | ___ (trước ảnh test đầu tiên) | 4.4, 4.5 | `cita-protocol-v2.3`, tag ngưỡng | cây git sạch |
 | [ ] | **E3 test, 5 cặp** (đúng thứ tự) | [ ] P101:P102 · [ ] P103:P104 · [ ] P011:P111 · [ ] P013:P113 · [ ] P012:P112 | ___ | 4.5 | `E3/P1*`, `E3/P01*` | S0 in `24 pairs S0` trước khi tạo hư hại; S1 cặp cuối đạt trên laptop |
 | [ ] | E2 mini, golden = S0 | P112 | ___ | 4.5b | `E3/P112_R01`…`R10` | 10 lần × 3 khung |
 | [ ] | E2 mini, golden mới | P012 | ___ | 4.5b | `E3/P012_G2`, `P012_R01`…`R10` | 10 lần × 3 khung |
 | [ ] | **Khóa dữ liệu** | tất cả | ___ (31/12) | 6 | `data/DATA_MANIFEST.json`; số cặp chốt = ___ | `--verify` in `OK`; 2 bản sao lưu |
-| [ ] | Nhãn test | 10 bản test | ___ | 4.4 (a), 4.5 | `data/E3/label/*.csv`, `data/E3/test_*` | `24 pairs S0, 24 pairs S1` mỗi bản |
+| [ ] | Nhãn test | 10 bản test | ___ | 4.4 (a), 4.5 | `data/E3/label/P*_final.csv`, `data/E3/test_*`, `results/E3/label_agreement.csv` | hai người gán riêng; `24 pairs S0, 24 pairs S1` mỗi bản |
 | [ ] | **Chạy test một lần** | 10 bản test; E2 mini | ___ | 4.6, 4.7 | `results/E3/prints.*`, `e2mini.*` | không thiếu, không trùng bản ghi |
 | [ ] | Hình, bảng, đóng băng (**G2**) | – | ___ (G2: tối 4/1) | 4.6, 6 | `results/figures/`, `RESULTS_MANIFEST.json` | mọi số trong bài truy được về file |
 
