@@ -180,9 +180,13 @@ python tools/experiments/eval_pose.py --logs "logs/experiments/E1/E1_*.jsonl" --
 ## 4. E3 (PLAN §14.3: val 2 bản – 1 matte, 1 glossy, S0 và S1; test 4 bản – 2 matte, 2 glossy, S0 ×2 lượt, S1, S2; chỉ đèn L1)
 
 ```bash
+# Pi – đèn L1 sau khi đổi màu đèn bàn (18/12): KHÔNG dùng awb_L1_1712.json (màu cũ, excluded)
+AWB=data/sessions/awb_L1_1712b.json
+# Thời gian chờ sau mỗi lần dịch (18/12): tạm thời 2 s; thay bằng t_s đo ở E0.4 (E04_settle_x/z) khi có
+TS=2
 # Pi – mỗi giai đoạn: lệch 0 ×3 + các mức tịnh tiến của PLAN (tự về vạch)
 python tools/capture_session.py --exp E3 --painting-id P101 --lighting L1 --split test --servo-disabled \
-    --x-range-mm=<..> --z-range-mm=<..> --awb-from $AWB --i-know-hardware-moves grid --x 0,2,5,10,20 --z 0 --frames 1
+    --x-range-mm=<..> --z-range-mm=<..> --awb-from $AWB --settle-s $TS --i-know-hardware-moves grid --x 0,2,5,10,20 --z 0 --frames 1
 # laptop – dựng cặp (pairs.json + GT), sinh cặp quay bán tổng hợp, RỒI đo offset (lệnh đo cũng điền góc của cặp quay)
 python tools/experiments/make_rotation_pairs.py pairs --pairs data/E3/test_P101 --angles 0.5,1,2,4 --axes yaw,pitch
 python tools/experiments/measure_pair_offsets.py --pairs data/E3/test_P101 --gt-odometry configs/rig/gt_odometry.yaml \
@@ -213,6 +217,11 @@ Gói `AIInputPackage` của test chỉ bàn giao **sau khi** mô hình AI đã �
 
 - Nhánh (c) tính lệnh từ **M5** (3 khung mỗi lần chụp, mô hình nhiễu `configs/noise_model.yaml`; profile `C-2A`, trục slider từ `configs/rig/gt_odometry.yaml`). GT-B (tấm mốc) **chỉ để đo**, không đi vào lệnh. M5 có một dòng mô tả trong T2.
 - (16/12) Nhánh (b) đã cắt: chạy `--steps a,c`. `--n-trials 8` lấy đúng 8 mục đầu của danh sách 12 mục đã khóa (seed 2027; cùng danh sách cho cả hai tranh). `eval_replacement` khi không có b chỉ so a với c (McNemar, Wilcoxon).
+- (18/12) Đèn L1 đã đổi màu: AWB trên Pi = `data/sessions/awb_L1_1712b.json` (tính từ `embed/`); không dùng `awb_L1_1712.json` (màu cũ, excluded).
+- (18/12) Thời gian chờ: `run_replacement_trials` **chưa có** `--settle-s`, và `manual` chụp ngay, không chờ. Khoảng chờ thật giữa lúc `jog` dừng và khung đầu = thời gian SSH + khởi động Python/camera, **chưa đo**. Kiểm ở §1.1 C:
+  - ảnh chụp sau `jog` nét như golden (rms bảng ≤ 1 px);
+  - chờ thật = `t_capture` của khung đầu − (`t` của dòng `jog` trong `jog_log.jsonl` + số bước × 2 × `pulse_delay_us`) ≥ TS (t_s của E0.4, tạm thời 2 s).
+  - Không đạt → dừng, báo P.
 
 ```bash
 # 0) thử: ảo, rồi lệnh thật với phần cứng giả trên Pi
@@ -221,7 +230,7 @@ python tools/experiments/run_replacement_trials.py --painting P101 --golden data
     --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --x-range-mm=<..> --z-range-mm=<..> --steps a,c --dry-run --n-trials 1
 # 1) thật: mỗi tranh 8 lượt (a -> c), 2 người luân phiên (tool tự chạy `jog --at-mark` sau khi người vận hành xác nhận)
 python tools/experiments/run_replacement_trials.py --painting P101 --golden data/sessions/E3/<golden S0 P101> \
-    --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --awb-from <$AWB trên Pi> \
+    --pi $PI --pi-embed /home/pi/<repo>/embed --pi-python /home/pi/<venv>/bin/python --awb-from data/sessions/awb_L1_1712b.json \
     --gt-odometry configs/rig/gt_odometry.yaml --noise-model configs/noise_model.yaml \
     --x-range-mm=<..> --z-range-mm=<..> --operators A,B --steps a,c --n-trials 8 --seed 2027 \
     --pairs-out data/E3/replacement_P101 --change-gt <cita.change_gt.v1 của P101> --run-id E2r_P101
