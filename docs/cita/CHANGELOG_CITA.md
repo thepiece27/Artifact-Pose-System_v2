@@ -13,6 +13,21 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## 23/12/2026 – Dọn repo, đóng băng code
+
+- **Đóng băng code:** từ đây chỉ sửa lỗi, mỗi lần sửa một commit và một dòng ở file này. Việc thí nghiệm làm trên nhánh `exp/iccitx2027`.
+- **Pi giữ nguyên `31fc3e3`.** `embed/` không đổi, không cập nhật Pi.
+- **Mốc trước khi dọn:** tag `archive/truoc-don-20261223` (commit `0d0da56`). Tài liệu và code đã xóa xem ở đó.
+- **Code (`4c44929`):** xóa `server/tools/experiments/smoke_server.py`, không test nào bị xóa. Các công cụ khác của thí nghiệm đã bỏ vẫn giữ vì phần giữ lại còn dẫn tới:
+  - `run_reloc_trials.py`, `eval_reloc.py`: `test_change_detection.py` import;
+  - `run_replacement_trials.py`, `eval_replacement.py`, `guide_placement.py`: `make_figures.py`, `make_tables.py` và test của chúng dẫn tới;
+  - `make_rotation_pairs.py`: `measure_pair_offsets.py` dẫn tới, `test_orientation_lock.py` import;
+  - mọi profile: `app/experiments/registry.py` và test khóa hash profile.
+- **Kiểm sau khi xóa code:** 480 test đạt, 2 bỏ qua, bằng trước khi xóa. Chuỗi E3 và E2 mini trên dữ liệu giả (136 file kết quả) và căn ảnh 38 khung E0 (P2, PN): mọi con số trùng hoàn toàn với trước khi xóa, chỉ khác thời gian chạy và giờ tạo file.
+- **Tài liệu:** thêm `PLAN_v2.3.md` (§17 chép nguyên văn, §18 là các định nghĩa cũ còn dùng; không đổi ngưỡng, mức lệch, chỉ số). `RUNBOOK_v2.md` bỏ mục 2, 3, 5; thêm đấu dây, bật/tắt nguồn, kiểm phiên, sự cố từ các file đã xóa; lệnh của mục 4.0–4.7 giữ nguyên. Cập nhật `FREEZE_PROTOCOL.md`, `README.md`.
+- **Đã xóa 21 file tài liệu:** `PLAN_v2.1`, `CODE_PLAN_v1.4`, `CODE_MAP`, `REPORT_AGENT`, `EXPERIMENT_CODE_GUIDE`, `agent/`, `archive/`, `checklists/`, `setup/`, `research/R0`, `R4`, `R5`.
+- `.gitignore`: ẩn `docs/cita/reports/**/*.jpg` (ảnh vẫn còn trên máy).
+
 ## 23/12/2026 – Giao thức v2.3 (PLAN §17), trước mọi ảnh E3
 
 **Trạng thái dữ liệu:** chưa có ảnh E3 val/test, chưa có ngưỡng nào được chọn. Không có kết quả nào phải chạy lại. Báo cáo E0 (`reports/E0_20261218/`) tính bằng code trước v2.3 và giữ nguyên.

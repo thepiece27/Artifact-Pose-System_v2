@@ -137,6 +137,7 @@ ai_module/pipeline_output/
 # Personal/exported documents
 private_docs/
 docs/private/
+docs/cita/reports/**/*.jpg
 *.docx
 *.pdf
 *.local.docx
