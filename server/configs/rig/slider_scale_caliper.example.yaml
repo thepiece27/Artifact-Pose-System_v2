@@ -1,0 +1,25 @@
+# Mẫu: tỉ lệ thanh trượt đo bằng thước kẹp (giao thức v2.3).
+# Cách dùng: chép thành slider_scale_caliper.yaml, điền số ĐO ĐƯỢC, rồi:
+#   python tools/experiments/measure_pair_offsets.py --pairs ... --gt-odometry configs/rig/slider_scale_caliper.yaml
+#
+# Tỉ lệ = quãng đo bằng thước kẹp / quãng lệnh, lấy trung bình các lần đo của từng trục.
+# Chưa đo thì để null: KHÔNG điền 1.0. Còn null thì công cụ dừng, và phân tích dùng mm lệnh.
+schema: cita.gt_odometry.v1
+frame: "khung camera của ảnh golden (OpenCV); mm tâm camera trên mỗi mm lệnh"
+
+# Hướng trục là giả thiết (X lệnh // +x camera, Z lệnh // +z camera): thước kẹp chỉ đo được độ dài.
+a_x: [null, 0.0, 0.0]        # thay null bằng tỉ lệ X
+a_z: [0.0, 0.0, null]        # thay null bằng tỉ lệ Z
+
+measured_on: null            # ngày đo, YYYY-MM-DD
+measured_by: null            # người đo
+tool: null                   # loại thước kẹp, độ chia (mm)
+measurements:                # mỗi lần đo một dòng, ít nhất 3 lần mỗi trục, đi từ vạch
+  - {axis: x, commanded_mm: null, caliper_mm: null}
+  - {axis: x, commanded_mm: null, caliper_mm: null}
+  - {axis: x, commanded_mm: null, caliper_mm: null}
+  - {axis: z, commanded_mm: null, caliper_mm: null}
+  - {axis: z, commanded_mm: null, caliper_mm: null}
+  - {axis: z, commanded_mm: null, caliper_mm: null}
+
+sources: []                  # không ước lượng từ phiên ảnh nào, nên không rò rỉ sang tập đánh giá
