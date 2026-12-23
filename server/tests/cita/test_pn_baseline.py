@@ -1,8 +1,9 @@
-"""K5: Nishidate et al. 2023 baseline, our reimplementation (PN) and the SIFT-initialised ablation (PN+)."""
+"""K5: Nishidate et al. 2024 baseline, our reimplementation (PN) and the SIFT-initialised ablation (PN+)."""
 import json
 import sys
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
 import yaml
@@ -18,7 +19,7 @@ import synth  # noqa: E402
 from app.experiments import registry  # noqa: E402
 from app.experiments.profiles import load_profile  # noqa: E402
 from app.experiments.trial_log import read_jsonl  # noqa: E402
-from app.modules.change_detection import pipelines  # noqa: E402
+from app.modules.change_detection import pipelines, regions, registration  # noqa: E402
 from app.modules.change_detection.pipelines import run_pipeline  # noqa: E402
 
 
@@ -65,15 +66,15 @@ def test_small_offset_pn_aligns_and_detects_the_damage(scene):
     sc, ref, roi, gt, view = scene
     c, rot = [0.003, -0.002, 0.002], [0.2, -0.3, 0.1]                 # a few px: fixed-camera regime
     for code in ("PN", "PN+"):
-        clean = run(code, ref, view(c, rot, False), roi, sc)
-        damaged = run(code, ref, view(c, rot, True), roi, sc)
+        clean = run(code, ref, view(c, rot, False), roi, sc, tau=0.06)       # d of the clean pair stays below 0.04
+        damaged = run(code, ref, view(c, rot, True), roi, sc, tau=0.06)
         assert clean["status"] == damaged["status"] == "ok" and damaged["ecc_ok"]
         assert clean["regions"] == [] and hits(damaged["regions"], gt) == len(gt)
         assert damaged["difference"] == "abs_L" and damaged["threshold"]["morphology"] == "open"
         assert damaged["image_score"] > clean["image_score"]
 
 
-@pytest.mark.parametrize("c,rot", [([0.08, 0.02, 0.0], [2.0, 8.0, 0.0]), ([0.0, 0.0, 0.0], [0.0, 0.0, 17.0])])
+@pytest.mark.parametrize("c,rot", [([0.05, 0.0, 0.0], [0.0, 0.0, 0.0]), ([0.0, 0.0, 0.0], [0.0, 0.0, 17.0])])
 def test_large_offset_pn_reports_ecc_failure_pn_plus_aligns(scene, c, rot):
     sc, ref, roi, gt, view = scene
     cur = view(c, rot, False)
@@ -85,13 +86,42 @@ def test_large_offset_pn_reports_ecc_failure_pn_plus_aligns(scene, c, rot):
     assert pnp["regions"] == []                                        # unchanged pair, aligned
 
 
-def test_threshold_calibration_and_replay_pick_their_own_file(tmp_path):
+def test_pn_follows_the_order_of_the_paper(scene, monkeypatch):
+    sc, ref, roi, _, view = scene
+    cur, H, seen, blurs = view([0.003, -0.002, 0.002], [0.2, -0.3, 0.1], True), np.eye(3), [], []
+    H[:2, 2] = 3.4, -2.6
+    monkeypatch.setattr(registration, "_ecc", lambda r, c, *a: (seen.append((r, c)), (H, 0.99))[1])
+    real_threshold, real_score = regions.threshold_map, regions.image_score
+    monkeypatch.setattr(pipelines, "threshold_map", lambda *a, **k: (blurs.append(k["blur"]), real_threshold(*a, **k))[1])
+    monkeypatch.setattr(pipelines, "image_score", lambda *a, **k: (blurs.append(k["blur"]), real_score(*a, **k))[1])
+    out = run("PN", ref, cur, roi, sc)
+    l_ref, l_cur = (cv2.createCLAHE(2.0, (8, 8)).apply(cv2.cvtColor(i, cv2.COLOR_BGR2LAB)[..., 0]) for i in (ref, cur))
+    np.testing.assert_array_equal(seen[0][0], l_ref)                    # ECC gets the two L images after CLAHE
+    np.testing.assert_array_equal(seen[0][1], l_cur)
+    size = (ref.shape[1], ref.shape[0])
+    soft = [cv2.GaussianBlur(i.astype(np.float32), (5, 5), 0) for i in (cv2.warpPerspective(l_cur, H, size), l_ref)]
+    d = np.where(out["valid"] > 0, np.abs(soft[0] - soft[1]) / 255, 0)   # blur of each image, then the difference
+    np.testing.assert_allclose(out["d"], d, atol=1e-6)
+    assert out["image_score"] == pytest.approx(np.percentile(d[out["valid"] > 0], 99.9), abs=1e-6)     # no second blur
+    assert blurs == [False, False]
+    np.testing.assert_array_equal(out["aligned"], cv2.warpPerspective(cur, H, size))                   # colour, original
+    mask, _ = regions.threshold_map(d, None, "fixed", 0.1, close=False, blur=False)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    np.testing.assert_array_equal(mask, cv2.dilate(cv2.erode(np.uint8(d > 0.1) * 255, kernel, iterations=2), kernel, iterations=2))
+    blurs.clear()
+    run("PN+", ref, cur, roi, sc), run("P2", ref, cur, roi, sc)
+    assert blurs == [False, False, True, True]
+
+
+def test_threshold_calibration_and_replay_pick_their_own_file(tmp_path, monkeypatch):
     val = synth.make_change_pairs(tmp_path, seed=52, split="val", n_unchanged=4, n_changed=2)
-    files = {}
+    files, blurs, real = {}, {"P2": set(), "PN": set()}, calibrate_thresholds.threshold_map
     for code in ("P2", "PN"):
+        monkeypatch.setattr(calibrate_thresholds, "threshold_map", lambda *a, **k: (blurs[code].add(k["blur"]), real(*a, **k))[1])
         files[code] = tmp_path / f"thr_{code}.yaml"
         assert calibrate_thresholds.main(["--pairs", str(val), "--split", "val", "--pipeline", code,
                                           "--out", str(files[code]), "--log-root", str(tmp_path / "logs")]) == 0
+    assert blurs == {"P2": {True}, "PN": {False}}                       # same map as the replay
     thr = {k: yaml.safe_load(v.read_text(encoding="utf-8")) for k, v in files.items()}
     assert thr["PN"]["pipeline"] == "PN" and thr["P2"]["pipeline"] == "P2"
     assert replay_change.pick_thresholds("PN", [str(files["P2"]), str(files["PN"])]) == str(files["PN"])

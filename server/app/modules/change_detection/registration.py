@@ -10,7 +10,8 @@
   v2.3: SIFT runs on the image CROPPED to the ROI (current image: ROI grown by
   8 % of the image width) after CLAHE, so the feature budget is spent on the
   painting and not on the markers around it. CLAHE is for detection only.
-* ``ecc_identity``: PN (Nishidate et al. 2023, our reimplementation).
+* ``ecc_identity``: PN (Nishidate et al. 2024, our reimplementation): ECC on the
+  L channels after CLAHE, started from the identity.
 
 One failure rule for the ROI methods (v2.3, ``unreasonable_h``): a failed
 registration has ``reg.failure`` set and must not be compared.
@@ -25,6 +26,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
+from .photometric import LAB_CLAHE_CLIP, LAB_CLAHE_GRID, lab_l_clahe
 from .roi import point_in_polygon, roi_mask
 
 # Protocol v2.3 constants. In code on purpose (the profile hashes are locked); every log record carries them.
@@ -47,7 +49,7 @@ def registration_params(method: str, cfg=None) -> dict:
                    search_grow_frac=SEARCH_GROW_FRAC, clahe_clip=CLAHE_CLIP, clahe_grid=CLAHE_GRID,
                    ecc_max_drift_px=ECC_MAX_DRIFT_PX)
     else:
-        out["ecc_min_rho"] = ECC_MIN_RHO
+        out.update(ecc_min_rho=ECC_MIN_RHO, ecc_input="lab_l_clahe", clahe_clip=LAB_CLAHE_CLIP, clahe_grid=LAB_CLAHE_GRID)
     if cfg is not None:
         out.update(roi_erode_px=cfg.roi_erode_px, ecc_levels=cfg.ecc.levels, ecc_max_iter=cfg.ecc.max_iter,
                    ecc_eps=cfg.ecc.eps, ecc_max_side_px=cfg.ecc.max_side_px)
@@ -215,8 +217,9 @@ def _ecc(ref, cur, H0, mask, levels: int, max_iter: int, eps: float, max_side_px
 
 def ecc_identity(cur, ref, roi_polygon, *, levels: int = 3, max_iter: int = 100, eps: float = 1e-6,
                  erode_px: int = 4, max_side_px: int = 2000, min_rho: float = ECC_MIN_RHO) -> Registration:
-    """PN (Nishidate et al. 2023, our reimplementation): ECC MOTION_HOMOGRAPHY started from the
-    IDENTITY on a pyramid, template mask = painting ROI; no features (fixed camera assumption).
+    """PN (Nishidate et al. 2024, our reimplementation): ECC MOTION_HOMOGRAPHY between the L channels after CLAHE
+    (whole frame, both images), started from the IDENTITY on a pyramid, template mask = painting ROI; no features
+    (fixed camera assumption). ``cur`` and ``ref`` are the BGR images; ``aligned`` is the warped BGR image.
 
     Failure (``ecc_ok`` False, quality ``ecc_failed``, current image used unwarped): ECC raises,
     returns a non-finite H, a correlation rho < ``min_rho`` (assumption of this
@@ -228,8 +231,8 @@ def ecc_identity(cur, ref, roi_polygon, *, levels: int = 3, max_iter: int = 100,
     reg = Registration("ecc_identity", None, None, None)
     reg.ecc_ok = False
     try:
-        H, rho = _ecc(ref, cur, np.eye(3), roi_mask(ref.shape, roi_polygon, erode_px), levels, max_iter, eps,
-                      max_side_px)
+        H, rho = _ecc(lab_l_clahe(ref), lab_l_clahe(cur), np.eye(3), roi_mask(ref.shape, roi_polygon, erode_px), levels,
+                      max_iter, eps, max_side_px)
         reg.ecc_rho = rho
         if np.isfinite(H).all() and np.isfinite(rho) and rho >= min_rho:
             why, info = unreasonable_h(H, roi_polygon, ref.shape, cur.shape)

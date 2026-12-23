@@ -3,12 +3,21 @@
 * ``none``
 * ``gain_offset``: per channel cur' = a cur + b fitted inside the valid ROI by
   least squares, dropping the 10 % largest residuals, 2 iterations.
-* ``clahe_lab``: CLAHE on the L channel of Lab, both images (Nishidate et al. 2023).
+* ``clahe_lab``: CLAHE on the L channel of Lab, both images, after the alignment. PN does not use it: its CLAHE
+  comes BEFORE the alignment (``lab_l_clahe``).
 """
 from __future__ import annotations
 
 import cv2
 import numpy as np
+
+LAB_CLAHE_CLIP, LAB_CLAHE_GRID = 2.0, 8
+
+
+def lab_l_clahe(img: np.ndarray) -> np.ndarray:
+    """PN, step 1: L channel of Lab (8 bit) after CLAHE over the whole frame."""
+    clahe = cv2.createCLAHE(clipLimit=LAB_CLAHE_CLIP, tileGridSize=(LAB_CLAHE_GRID, LAB_CLAHE_GRID))
+    return clahe.apply(cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[..., 0])
 
 
 def fit_gain_offset(cur: np.ndarray, ref: np.ndarray, mask: np.ndarray | None, *, trim: float = 0.10,

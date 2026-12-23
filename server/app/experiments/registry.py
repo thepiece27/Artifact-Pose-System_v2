@@ -80,5 +80,5 @@ register("P1", "inspection", _PIPE, "P1", "P0 + painting ROI mask (+ fixed crop 
 register("P2", "inspection", _PIPE, "P2", "P1 + ROI homography + ECC + photometric + standard SSIM + fixed threshold")
 register("P3", "inspection", _PIPE, "P3", "P2 + two-phase YOLO on AIInputPackage (proposed)")
 register("P4", "inspection", _PIPE, "P4", "YOLO only on the current image, no reference")
-register("PN", "inspection", _PIPE, "PN", "Nishidate et al. 2023, our reimplementation: Lab+CLAHE, ECC from identity, |dL| threshold")
+register("PN", "inspection", _PIPE, "PN", "Nishidate et al. 2024, our reimplementation: Lab+CLAHE, ECC from identity, |dL| threshold")
 register("PN+", "inspection", _PIPE, "PN+", "Ablation: PN with ECC started from SIFT-RANSAC (our extension)")

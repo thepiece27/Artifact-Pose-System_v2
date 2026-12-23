@@ -44,9 +44,11 @@ def morphology(mask: np.ndarray) -> np.ndarray:
 
 
 def threshold_map(d: np.ndarray, diff_uint8: np.ndarray, mode: str, tau: float | None = None,
-                  close: bool = True) -> tuple[np.ndarray, dict]:
-    """``close=False`` (PN): opening only after the fixed threshold (no closing)."""
-    blurred = cv2.GaussianBlur(diff_uint8, (5, 5), 0)
+                  close: bool = True, blur: bool = True) -> tuple[np.ndarray, dict]:
+    """``close=False`` (PN): opening only after the fixed threshold (no closing). ``blur=False`` (PN): the images were
+    blurred before the subtraction, the map is thresholded as it is."""
+    smooth = (lambda a: cv2.GaussianBlur(a, (5, 5), 0)) if blur else (lambda a: a)
+    blurred = smooth(diff_uint8)
     if mode == "otsu_legacy":
         otsu, mask = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
         info = {"mode": mode, "otsu": float(otsu)}
@@ -57,7 +59,7 @@ def threshold_map(d: np.ndarray, diff_uint8: np.ndarray, mode: str, tau: float |
     if mode == "fixed":
         if tau is None:
             raise ValueError("fixed threshold requires tau")
-        db = cv2.GaussianBlur(d.astype(np.float32), (5, 5), 0)
+        db = smooth(d.astype(np.float32))
         mask = np.where(db > tau, 255, 0).astype(np.uint8)
         if not close:
             kernel_s = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
@@ -93,8 +95,10 @@ def extract_regions(mask: np.ndarray, d: np.ndarray, *, min_area: float, px_per_
     return regions
 
 
-def image_score(d: np.ndarray, valid_mask: np.ndarray | None, q: float = 99.9) -> float:
-    """Threshold-free image-level change score (ROC): high quantile of the blurred map."""
-    db = cv2.GaussianBlur(d.astype(np.float32), (5, 5), 0)
+def image_score(d: np.ndarray, valid_mask: np.ndarray | None, q: float = 99.9, blur: bool = True) -> float:
+    """Threshold-free image-level change score (ROC): high quantile of the blurred map (``blur=False``: PN, already blurred)."""
+    db = d.astype(np.float32)
+    if blur:
+        db = cv2.GaussianBlur(db, (5, 5), 0)
     vals = db[valid_mask > 0] if valid_mask is not None else db.ravel()
     return float(np.percentile(vals, q)) if len(vals) else 0.0

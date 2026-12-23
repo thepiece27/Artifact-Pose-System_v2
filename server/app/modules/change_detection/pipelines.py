@@ -8,15 +8,19 @@ P2  P1 + ROI homography + ECC + photometric normalisation + standard SSIM +
 P3  P2 + the existing two-phase YOLO on the AIInputPackage (proposed).
 P4  YOLO on the current image only (no reference). Its boxes are mapped to
     the reference frame with an evaluation-only ROI homography.
-PN  Nishidate et al. 2023 -- OUR REIMPLEMENTATION (external baseline, K5): CLAHE
-    on the L channel of Lab for both images, ECC MOTION_HOMOGRAPHY from the
-    identity (pyramid, ROI mask), |dL| / 255 -> Gaussian blur -> fixed threshold
-    tau_PN (validation) -> opening -> minimum area (mm^2). Status ``registration_failed``
-    when ECC does not converge (fixed-camera assumption of the method).
-    Assumptions (full text not read when written; to be checked by P): CLAHE
-    clip 2.0 / tile 8 on L only, a global fixed threshold on |dL|, opening 3x3 x2,
-    ECC failure = exception or rho < 0.5, comparison inside the painting ROI.
-PN+ PN with ECC started from SIFT-RANSAC in the ROI (our extension, ablation).
+PN  Nishidate et al. 2024 -- OUR REIMPLEMENTATION (external baseline, K5) of the steps
+    of Section 5 of "Enhanced Image Differencing for Precise Change Detection in
+    Static Environments", Information Engineering Express 10(2), 2024,
+    doi:10.52731/iee.v10.i2.829 (conference version: IIAI-AAI 2023, pp. 57-62):
+    1 L channel of Lab + CLAHE, whole frame, both images; 2 ECC homography between the
+    two L images; 3 warp of the current L image (no second CLAHE); 4 Gaussian blur of
+    EACH image; 5 |dL| / 255; 6 one fixed threshold; 7 erosion then dilation (opening).
+    Our choices, the paper gives no number: CLAHE clip 2.0 / 8 x 8 tiles, ECC settings
+    (identity start, pyramid), blur 5 x 5, ellipse 3 x 3 x 2, tau_PN from validation.
+    Our additions: painting ROI, failure rule (ECC exception, rho < 0.5, v2.3 rule on H),
+    minimum area (mm^2), image_score.
+PN+ PN with H from SIFT-RANSAC + ECC in the ROI on the original images (our extension,
+    ablation); steps 3 to 7 as PN.
 
 Unified output: ``regions`` (class-agnostic, reference frame), ``detections``
 (classes, reference frame), ``image_score`` (threshold-free), ``ssim``,
@@ -34,7 +38,7 @@ import numpy as np
 
 from . import legacy
 from .ai_input import build_package, map_box_to_ref, run_two_phase_yolo
-from .photometric import normalize
+from .photometric import LAB_CLAHE_CLIP, LAB_CLAHE_GRID, lab_l_clahe, normalize
 from .regions import extract_regions, image_score, load_thresholds, min_area_px, threshold_map
 from .registration import (REGISTRATION_VERSION, ecc_identity, legacy_whole_frame, registration_params,
                            roi_homography)
@@ -121,15 +125,15 @@ def compare(code: str, reference: np.ndarray, current: np.ndarray, cfg, roi_poly
                                  max_side_px=cfg.ecc.max_side_px)
         if reg.failure:
             return _failed_compare(reg)
-        aligned = reg.aligned if reg.aligned is not None else current
-        roi = roi_mask(reference.shape, roi_polygon, cfg.roi_erode_px)
-        valid = roi if reg.valid_mask is None else cv2.bitwise_and(reg.valid_mask, roi)
-        cur_n, ref_n, photo = normalize(aligned, reference, valid, cfg.photometric)
-        lab = lambda img: cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32)  # noqa: E731
-        diff = np.abs(lab(cur_n) - lab(ref_n))
+        valid = cv2.bitwise_and(reg.valid_mask, roi_mask(reference.shape, roi_polygon, cfg.roi_erode_px))
+        h, w = reference.shape[:2]
+        l_cur = cv2.warpPerspective(lab_l_clahe(current), reg.H_ref_from_cur, (w, h))       # CLAHE before the warp only
+        blur = lambda img: cv2.GaussianBlur(img.astype(np.float32), (5, 5), 0)  # noqa: E731
+        diff = np.abs(blur(l_cur) - blur(lab_l_clahe(reference)))
         d = np.where(valid > 0, diff / 255.0, 0.0)
-        return {"reg": reg, "aligned": aligned, "aligned_normalized": cur_n, "valid": valid, "d": d,
-                "diff_uint8": cv2.bitwise_and(np.clip(diff, 0, 255).astype(np.uint8), valid), "photometric": photo,
+        return {"reg": reg, "aligned": reg.aligned, "aligned_normalized": l_cur, "valid": valid, "d": d,
+                "diff_uint8": cv2.bitwise_and(np.clip(diff, 0, 255).astype(np.uint8), valid),
+                "photometric": {"mode": "clahe_lab", "clip_limit": LAB_CLAHE_CLIP, "tile": LAB_CLAHE_GRID},
                 "ssim": None, "ssim_roi": None, "ssim_gray": None, "ssim_color": None, "difference": "abs_L"}
     raise ValueError(f"compare() is not defined for {code}")
 
@@ -239,13 +243,13 @@ def run_pipeline(code: str, *, reference: np.ndarray, current: np.ndarray, cfg, 
         return out
     mode = "otsu_legacy" if code == "P1" else cfg.threshold.mode
     tau, tau_src = (None, None) if code == "P1" else _tau(cfg, thresholds)
-    mask, thr_info = threshold_map(d, comp["diff_uint8"], mode, tau, close=code not in PN_CODES)
+    mask, thr_info = threshold_map(d, comp["diff_uint8"], mode, tau, close=code not in PN_CODES, blur=code not in PN_CODES)
     mask = cv2.bitwise_and(mask, valid)
     min_area = min_area_px(reference.shape, min_area_mm2=None if code == "P1" else cfg.min_area_mm2, px_per_mm=ppm)
     regions = extract_regions(mask, d, min_area=min_area, px_per_mm=ppm)
     valid_area = max(int(cv2.countNonZero(valid)), 1)
     damage_pct = sum(r["area_px"] for r in regions) / valid_area * 100.0
-    out.update(regions=_strip(regions), image_score=image_score(d, valid), damage_pct=round(damage_pct, 2),
+    out.update(regions=_strip(regions), image_score=image_score(d, valid, blur=code not in PN_CODES), damage_pct=round(damage_pct, 2),
                threshold={**thr_info, "source": tau_src, "min_area_px": min_area},
                valid_mask_ratio=round(valid_area / float(valid.size), 6), aligned=comp["aligned"], d=d, valid=valid)
     if code in PN_CODES:

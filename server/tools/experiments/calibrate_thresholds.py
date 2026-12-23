@@ -108,7 +108,8 @@ def main(argv=None) -> int:
     areas = [float(v) for v in args.min_area_grid.split(",")] if args.min_area_grid else [cfg.min_area_mm2]
 
     def count_regions(m, tau, area):
-        mask, _ = threshold_map(m["d"], m["diff"], "fixed", float(tau), close=args.pipeline not in PN_CODES)
+        mask, _ = threshold_map(m["d"], m["diff"], "fixed", float(tau), close=args.pipeline not in PN_CODES,
+                                blur=args.pipeline not in PN_CODES)
         mask = cv2.bitwise_and(mask, m["valid"])
         return extract_regions(mask, m["d"], min_area=min_area_px(m["shape"], min_area_mm2=area, px_per_mm=m["ppm"]),
                                px_per_mm=m["ppm"])
