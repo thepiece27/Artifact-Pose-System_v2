@@ -15,6 +15,17 @@ Tên tag trong các mục cũ bên dưới: tra mã commit ở bảng "Xóa tag 
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## 23/12/2026 – Sửa tài liệu cho khớp quyết định đã chốt
+
+Chỉ sửa tài liệu, không đổi code, ngưỡng, mức lệch hay chỉ số. Chưa có ảnh E3 nào; không phải chạy lại gì.
+
+- **Cỡ ROI:** mọi bản dùng `--size-mm 420,297`, 4 góc ROI chấm tại mép tờ A3, không đo bằng thước (`RUNBOOK_v2.md` 4.1, 4.3, 4.5, 4.7; PLAN §18.4).
+- **Slider:** không đo bằng thước, trục hoành là mm lệnh (PLAN §17.9). Bỏ hướng dẫn `--gt-odometry` với thước kẹp ở `RUNBOOK_v2.md` 4.6; cờ và file mẫu trong code giữ nguyên.
+- **Mốc nộp:** mục tiêu 13/1, hạn 15/1/2027 (AoE) (PLAN §17.8).
+- **Mã bản in:** thêm bảng mã, tranh, vai trò vào PLAN §18.4; P105/P106 là cặp dự phòng.
+- **`README.md` ở gốc:** mục nghiên cứu đổi tên thành ICCITX.0 2027, ghi rõ rig không còn pan-tilt.
+- **Đã xóa** `docs/05`, `docs/06`, `docs/07` (bản rà soát tháng 9, đã cũ); xem lại: `git show 5f5fa88:docs/<file>`. Giữ `docs/01`–`04`; sửa chỗ nhắc trong `FRAMES_AND_UNITS.md`.
+
 ## 23/12/2026 – Xóa tag cũ ở local
 
 Mọi tag dưới đây đã xóa ở local. Mọi commit trong bảng đều nằm trong `main`, tra bằng mã.

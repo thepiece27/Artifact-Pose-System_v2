@@ -71,11 +71,11 @@
 | **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN và P0 | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 27/12, bỏ hẳn E1 |
 | **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về và kiểm hash; số cặp đã ghi CHANGELOG. Nhãn test làm sau mốc này | Dùng số cặp trọn vẹn đã có; sau mốc này không chụp thêm, không chụp lại |
 | **G2** | **tối 4/1/2027** | Đủ đường cong cho mọi bản test, có bảng P0/PN/P2 | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
-| **Nộp** | **15/1/2027** | Bài nộp ICCITX.0 | – |
+| **Nộp** | **mục tiêu 13/1/2027, hạn 15/1/2027 (AoE)** | Bài nộp ICCITX.0 | – |
 
 ### 17.9 Giới hạn phải ghi trong bài
 - Xoay quanh trục quang khoảng 0,6° trên hành trình 80 mm là có thật (E0): điều kiện là "dịch bằng thanh trượt", không phải "chỉ tịnh tiến". Homography bù được phần xoay này.
-- Trục hoành là mm lệnh, trừ khi có hệ số đo bằng thước kẹp (`configs/rig/slider_scale_caliper.yaml`). Hệ số này: **chưa đo**.
+- Trục hoành là mm lệnh; không đo slider bằng thước.
 - Một kiểu đèn, một khoảng cách, một rig, một người tạo hư hại; hư hại nhân tạo.
 - Ngưỡng của luật căn hỏng được kiểm trên ảnh P000 và P201 của E0; hai bản này cũng thuộc val, không thuộc test.
 
@@ -119,6 +119,19 @@
 
 ### 18.4 Bản in và hư hại (§4 E3)
 - **Mờ:** in giấy mờ, dán phẳng lên formex. **Bóng:** in giấy ảnh bóng hoặc cán màng bóng.
+- **Cỡ ROI: 420 × 297 mm** (`--size-mm 420,297`) cho mọi bản; 4 góc ROI chấm tại mép tờ A3.
+- **Mã bản in** (mã trước là bản mờ, mã sau là bản bóng):
+
+  | Mờ / bóng | Tranh | Dùng cho |
+  |---|---|---|
+  | P000 / P201 | Van Gogh, Wheat Field with Cypresses | val |
+  | P021 / P022 | Monet, End of Summer | val |
+  | P101 / P102 | Monet, End of Day, Autumn | test |
+  | P103 / P104 | Monet, Sunset, Snow Effect | test |
+  | P011 / P111 | Bruegel, The Harvesters | test |
+  | P013 / P113 | Hammershøi, The Music Room | test |
+  | P012 / P112 | Caillebotte, Paris Street; Rainy Day | test, rồi E2 mini |
+  | P105 / P106 | như P101 / P102 | dự phòng |
 - S0 = nguyên; S1 = 2–4 hư hại mỗi bản, ít nhất một cái < 5 mm, tạo tại chỗ, không chạm vào giá.
 - **Nhật ký hư hại**, ghi trước khi chụp S1: loại, vị trí (mm, tính từ góc tranh), kích thước (mm), ảnh cận cảnh, người tạo, giờ.
 

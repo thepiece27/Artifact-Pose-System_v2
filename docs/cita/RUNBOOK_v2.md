@@ -141,10 +141,10 @@ Trên laptop (PowerShell, trong `server/`, đã bật `.venv`; mỗi lệnh mộ
 
 ```powershell
 scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3.EXP" data/sessions/
-# ROI tranh: mở ảnh golden bằng Paint, đọc pixel 4 góc PHẦN TRANH (trên-trái; trên-phải; dưới-phải; dưới-trái); W,H = cỡ phần tranh đo bằng thước, mm
-python tools/experiments/define_roi.py --image data/sessions/E3.EXP/EXP_P201_020/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P201_exp.json
-python tools/experiments/define_roi.py --image data/sessions/E3.EXP/EXP_P022_020/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P022_exp.json
-# mở data/E3/roi/P201_exp.png và P022_exp.png: khung vàng phải trùng mép tranh
+# ROI tranh: mở ảnh golden bằng Paint, đọc pixel 4 góc tại MÉP TỜ A3 (trên-trái; trên-phải; dưới-phải; dưới-trái); 420,297 = cỡ tờ A3 (mm), không đo bằng thước
+python tools/experiments/define_roi.py --image data/sessions/E3.EXP/EXP_P201_020/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P201_exp.json
+python tools/experiments/define_roi.py --image data/sessions/E3.EXP/EXP_P022_020/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P022_exp.json
+# mở data/E3/roi/P201_exp.png và P022_exp.png: khung vàng phải trùng mép tờ A3
 python tools/experiments/check_exposure.py --sessions "data/sessions/E3.EXP/EXP_*" --roi P201=data/E3/roi/P201_exp.json P022=data/E3/roi/P022_exp.json
 ```
 
@@ -172,7 +172,7 @@ val_s1 P022
 ```powershell
 # thay P021 / matte bằng bản đang chụp: P000 matte, P201 glossy, P021 matte, P022 glossy
 scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P021_S0_*" data/sessions/E3/
-python tools/experiments/define_roi.py --image data/sessions/E3/P021_S0_X/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P021.json
+python tools/experiments/define_roi.py --image data/sessions/E3/P021_S0_X/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P021.json
 python tools/experiments/check_exposure.py --sessions "data/sessions/E3/P021_S0_*" --roi P021=data/E3/roi/P021.json
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/sessions/E3/P021_S0_Z --roi data/E3/roi/P021.json --surface matte --split val --print-id P021 --lighting L1 --out data/E3/val_P021 --g1
 ```
@@ -230,7 +230,7 @@ test_s1 $P
 ```powershell
 # laptop, kiểm S0 trước khi tạo hư hại (matte: P101 P103 P011 P013 P012; glossy: P102 P104 P111 P113 P112)
 scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P101_S0_*" data/sessions/E3/
-python tools/experiments/define_roi.py --image data/sessions/E3/P101_S0_X/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P101.json
+python tools/experiments/define_roi.py --image data/sessions/E3/P101_S0_X/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P101.json
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P101_S0_X data/sessions/E3/P101_S0_Z --roi data/E3/roi/P101.json --surface matte --split test --print-id P101 --lighting L1 --out data/E3/test_P101
 ```
 
@@ -280,7 +280,6 @@ python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e3_test_a.
 python tools/experiments/make_figures.py --e3-prints results/E3/prints.csv --out results/figures --lang vi
 ```
 
-- Chỉ khi đã đo thước kẹp: thêm `--gt-odometry configs/rig/slider_scale_caliper.yaml` vào `measure_pair_offsets.py`. Chưa đo thì bỏ; trục hoành là mm lệnh.
 - `matplotlib` không có trong `.venv`: lệnh cuối ghi CSV và `plot_figures.py`, in sẵn lệnh để vẽ bằng Python khác.
 - Cửa sổ thứ hai phải dán lại dòng `$T = ...`. Không chạy lại vào cùng `--run-id`: log ghi nối tiếp và công cụ sẽ từ chối bản ghi trùng.
 - Muốn thử chuỗi lệnh trước: chạy đúng khối này với các bộ `data/E3/val_*`, `--run-id e3_val`, `--pairing P021:P022`.
@@ -294,7 +293,7 @@ scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P012_R*
 # P112: golden = S0, ROI và nhãn của E3
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P112_S0_X --manual "data/sessions/E3/P112_R*" --roi data/E3/roi/P112.json --surface glossy --split test --print-id P112 --lighting L1 --damage data/E3/label/P112_final.csv --out data/E3/e2mini_P112
 # P012: golden MỚI, ROI mới, GT rỗng (--no-damage thay cho --damage)
-python tools/experiments/define_roi.py --image data/sessions/E3/P012_G2/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P012_G2.json
+python tools/experiments/define_roi.py --image data/sessions/E3/P012_G2/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P012_G2.json
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P012_G2 --manual "data/sessions/E3/P012_R*" --roi data/E3/roi/P012_G2.json --surface matte --split test --print-id P012 --lighting L1 --no-damage --out data/E3/e2mini_P012
 python tools/experiments/measure_pair_offsets.py --pairs data/E3/e2mini_P112 data/E3/e2mini_P012
 python tools/experiments/replay_change.py --pairs data/E3/e2mini_P112 data/E3/e2mini_P012 --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e2mini --out-dir results/E3/replay

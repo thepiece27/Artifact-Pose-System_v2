@@ -38,6 +38,7 @@ Server mặc định chạy ở `http://127.0.0.1:8000`. Ứng dụng Flutter n�
 - Cài đặt, deploy PC/WSL2, Android, Raspberry Pi và các lệnh vận hành: [DEPLOY_INSTRUCTION.md](DEPLOY_INSTRUCTION.md)
 - Kiến trúc, workflow, API, dữ liệu runtime và cách gỡ lỗi: [SYSTEM_INSTRUCTION.md](SYSTEM_INSTRUCTION.md)
 
-## Nghiên cứu CITA 2027
+## Nghiên cứu ICCITX.0 2027
 
-- Mọi tài liệu của đợt nghiên cứu (kế hoạch, cài đặt rig, checklist, lệnh chạy thí nghiệm, lịch sử thay đổi): [docs/cita/README.md](docs/cita/README.md)
+- **Rig thí nghiệm không còn pan-tilt:** camera bắt cố định trên xe trượt, chỉ còn hai slider X, Z.
+- Mọi tài liệu của đợt nghiên cứu (giao thức, sổ việc, lệnh chạy thí nghiệm, lịch sử thay đổi): [docs/cita/README.md](docs/cita/README.md)

@@ -103,7 +103,7 @@ Hai nguồn trong repo mâu thuẫn nhau:
 1. Phía server ánh xạ `delta_z` (thành phần **pháp tuyến** Diamond = chiều sâu) vào slider Z, tức là coi Z là trục **tiến–lùi**.
 2. Phía thiết bị in nhãn `"UP(+)"/"DOWN(-)"` cho slider Z (`main_app.py:755`) và `_handle_slider_z` nhận `direction ∈ {"forward","up","positive"}` (`main_app.py:666-673`), tức là coi Z là trục **lên–xuống**.
 
-Tài liệu `docs/01–07` không mô tả hướng lắp. **Nhóm cần đo trên rig** (E0.4: ra lệnh `+5 mm` trục Z, đọc ΔT từ bảng tham chiếu, xem thành phần lớn nhất của `c` là `y` hay `z`) rồi ghi kết quả vào đây. Các phần code mới không giả định điều này:
+Tài liệu `docs/01–04` không mô tả hướng lắp. **Nhóm cần đo trên rig** (E0.4: ra lệnh `+5 mm` trục Z, đọc ΔT từ bảng tham chiếu, xem thành phần lớn nhất của `c` là `y` hay `z`) rồi ghi kết quả vào đây. Các phần code mới không giả định điều này:
 * `JacobianController` tự học ánh xạ (cột J), không cần biết trục.
 * Rig ảo có tham số `z_axis: depth | vertical`.
 * `FixedMappingController` giữ nguyên giả định cũ (Z = pháp tuyến Diamond) vì đó chính là baseline C-A.
