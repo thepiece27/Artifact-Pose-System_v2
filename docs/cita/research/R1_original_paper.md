@@ -1,6 +1,6 @@
-# R1 – Phiếu đọc bài gốc (Đợt 1)
+# R1 – Phiếu đọc bài nền (Hung et al. 2025) (Đợt 1)
 
-> Ghi chú cho nhóm, dạng gạch đầu dòng. Không chép câu chữ hay hình của bài gốc vào paper.
+> Ghi chú cho nhóm, dạng gạch đầu dòng. Không chép câu chữ hay hình của bài nền vào paper.
 > Nguồn đã mở (14/12/2026):
 > - Hung 2025: https://www.mdpi.com/2079-9292/14/18/3694 (DOI 10.3390/electronics14183694 chuyển hướng tới trang này; CC BY 4.0).
 > - IDW 2023: DOI 10.36463/idw.2023.1408 → https://pub.confit.atlas.jp/en/event/idw2023/presentation/3DSAp2-16 (chỉ có tóm tắt, không có toàn văn).
@@ -83,7 +83,7 @@
 | Vòng dừng "5 lần liên tiếp" | Có thể, nhưng ngưỡng không biết | Không dùng làm đối chứng chính (D4) |
 | Tượng gỗ | Không; nhóm dùng tranh in phẳng | Ghi trong Limitations |
 
-## 3. Bảng "Bài gốc so với bài của nhóm" (ý, nhóm tự viết lại)
+## 3. Bảng "Bài nền so với bài của nhóm" (ý, nhóm tự viết lại)
 
 | Hàng | Hung et al. 2025 | Bài của nhóm (đề xuất) |
 |---|---|---|

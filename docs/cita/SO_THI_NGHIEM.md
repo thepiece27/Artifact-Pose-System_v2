@@ -43,7 +43,7 @@
 | Hiệu chuẩn camera | tiêu cự 1,5 | `server/data/camera_params/camera_params_lens_1.5.yaml` |
 | Bảng GT | ChArUco 5 × 7, ô 30 mm, marker 22 mm, `DICT_5X5_100` | `server/app/experiments/profiles.py` |
 | Căn ảnh, luật căn hỏng | SIFT 3000 điểm, RANSAC 3 px, ≥ 15 inlier, tỉ lệ diện tích 0,8–1,25, góc dời ≤ 8% bề ngang | `server/app/modules/change_detection/registration.py` |
-| Pipeline | P2, PN (cài lại Nishidate et al. 2023) | `server/configs/profiles/` |
+| Pipeline | P2, PN (cài lại Nishidate et al. 2024) | `server/configs/profiles/` |
 | Phần mềm | laptop: Python 3.11, thư viện đã ghim; Pi: code `31fc3e3` | `server/requirements-lock.txt`; `manifest.json` |
 
 ## 4. Giới hạn phải ghi trong bài

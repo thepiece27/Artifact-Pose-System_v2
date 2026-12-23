@@ -14,6 +14,6 @@
 | [FRAMES_AND_UNITS.md](FRAMES_AND_UNITS.md) | Hệ trục, đơn vị | người đọc code |
 | [SHA_MAP_20261217.tsv](SHA_MAP_20261217.tsv) | Mã commit cũ → mới | khi tra manifest cũ |
 | [reports/E0_20261218/](reports/E0_20261218/README.md) | Báo cáo E0 (chụp 18/12). Bốn ảnh minh họa chỉ có trên máy của P, không đưa lên git | P, người viết bài |
-| [research/](research/) | [R1](research/R1_original_paper.md) bài gốc; [R2](research/R2_related_work.md) nghiên cứu liên quan; [R3](research/R3_benchmarks_novelty_cita.md) benchmark và tính mới; [LOG](research/LOG.md) nhật ký tìm tài liệu; `sim/` mô hình Fisher | người viết bài |
+| [research/](research/) | [R1](research/R1_original_paper.md) bài nền (Hung et al. 2025); [R2](research/R2_related_work.md) nghiên cứu liên quan; [R3](research/R3_benchmarks_novelty_cita.md) benchmark và tính mới; [LOG](research/LOG.md) nhật ký tìm tài liệu; `sim/` mô hình Fisher | người viết bài |
 
 Nhánh làm việc: `exp/iccitx2027`. Code đã đóng băng: chỉ sửa lỗi, mỗi lần sửa một dòng trong CHANGELOG.

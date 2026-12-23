@@ -1,6 +1,6 @@
 # PLAN v2.3 – giao thức đang có hiệu lực (bài ICCITX.0)
 
-> - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Khác bản cũ: bỏ P0 (§17.1), chỗ này theo file này. Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
+> - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Khác bản cũ, theo file này: bỏ P0 và E1 (§17.1); bản sửa v2.3.1 (§17.3, §17.6, §18.1). Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
 > - Bản đầy đủ `PLAN_v2.1.md` (§0–§15), `CODE_PLAN_v1.4.md`: ở commit `0d0da56`. "PLAN §0–§15" trong code và CHANGELOG là các mục của bản đó. Chỗ nào ở đây chép lệch nghĩa thì bản đó đúng.
 > - Tag đề xuất `cita-protocol-v2.3` đặt trên commit cuối của nhánh thí nghiệm trước khi chụp test (gồm cả E2 mini); **P tự tạo**.
 > - Lúc chốt giao thức (23/12/2026) chưa có ảnh E3 val hay test nào. Số E0 dưới đây là chẩn đoán, không phải kết quả của bài.
@@ -10,9 +10,10 @@
 
 ### 17.1 Phạm vi
 - **Đích nộp: ICCITX.0, hạn 15/1/2027.** Thay hội thảo và hạn nộp của PLAN_v2.1. Cách nộp, số trang tạm tính, khai báo AI: đầu `SO_THI_NGHIEM.md`.
-- Lõi: **E3** (chịu lệch và phát hiện thay đổi). E1 nhỏ, tùy chọn, chỉ làm khi E3 xong.
+- Lõi: **E3** (chịu lệch và phát hiện thay đổi).
+- **Bài nền:** Hung et al. 2025, Electronics 14(18):3694. **Baseline để so sánh:** PN, cài lại Nishidate et al. 2024 (§18.1). Hai bài khác vai trò, không gọi chung là "bài gốc".
 - **E2 mini** (§17.10): thăm dò, chỉ mô tả, không kiểm định.
-- Bỏ: E2 đầy đủ (H4), H1b, H1c, H2a, TOST, τ*_t làm kết luận, quay bán tổng hợp. Code cũ giữ nguyên, không gọi.
+- Bỏ: **E1** (bỏ hẳn, P chốt 23/12/2026), E2 đầy đủ (H4), H1b, H1c, H2a, TOST, τ*_t làm kết luận, quay bán tổng hợp. Code cũ giữ nguyên, không gọi.
 - **Bỏ P0 khỏi mọi phép so sánh, bảng và hình** (P chốt 23/12/2026, trước mọi ảnh E3). Chỉ so P2 với PN. Code P0 giữ nguyên, không dùng cho bài.
 - Không làm: Docker/g2o, VCE mới, M4-T, cải tiến M2, học sâu, giao diện gán nhãn.
 
@@ -24,6 +25,7 @@
 
 ### 17.3 Căn ảnh và định nghĩa "căn hỏng" (P2 và PN dùng chung một luật)
 - P2: SIFT trên ảnh cắt theo ROI tranh (ảnh hiện tại: ROI nở 8% bề ngang ảnh) + mask + CLAHE. CLAHE chỉ để tìm đặc trưng; ECC và so ảnh dùng ảnh gốc.
+- **Mặt nạ ECC đặt theo hệ ảnh golden** (`templateMask` của `cv2.findTransformECCWithMask`), cho P2 và PN: camera dời thì vùng tính vẫn nằm đúng trên tranh.
 - P2 hỏng khi: < 15 cặp điểm trong ROI, RANSAC không ra H, < 15 inlier, hoặc H vô lý. ECC không hội tụ mà RANSAC đạt: **không** hỏng, dùng H của RANSAC.
 - PN hỏng khi: ECC không hội tụ, ρ < 0,5, hoặc H vô lý.
 - "H vô lý" khi có một trong các điều sau:
@@ -31,7 +33,7 @@
   - diện tích tứ giác / diện tích ROI ngoài 0,8–1,25;
   - có góc ROI dời quá 8% bề ngang ảnh.
 - Khung hỏng: không so ảnh, không vùng, `image_score` = null; đếm vào `failure_rate`; loại khỏi AUC, FAR, trung vị; hư hại trong khung đó tính là bỏ sót.
-- Mọi bản ghi log có `registration_version = "v2.3"` và tham số đã dùng.
+- Mọi bản ghi log có `registration_version = "v2.3.1"` và tham số đã dùng.
 
 ### 17.4 Bản in và lưới chụp
 - **Val:** P000, P201 (chỉ S0); P021, P022 (S0, S1). S0: X = −2, 0, 2, 5, 10, 20 (5 khung) và Z = 5, 10, 20 (3 khung). S1: như lưới test.
@@ -50,6 +52,8 @@
 
 ### 17.6 Ngưỡng
 - P2 và PN: chọn riêng, cùng quy tắc (FAR mục tiêu 5%), trên S0 của 4 bản val tại X = −2, 0, 2 mm: 4 bản × 3 vị trí × 5 khung = **60 cặp, 12 vị trí**.
+- Lưới ngưỡng: 0,001 đến 0,999, bước 0,001, chung cho P2 và PN. Lấy ngưỡng nhỏ nhất có FAR ≤ 5%.
+- Ngưỡng rơi vào **giá trị đầu lưới**: công cụ dừng, không ghi file, báo P. Không tự mở rộng lưới.
 - Các khung cùng vị trí **không độc lập**: 60 cặp không phải 60 quan sát độc lập; FAR trên val chỉ dùng để chọn ngưỡng, không báo như kết quả.
 - Loại cặp căn hỏng trước khi chọn ngưỡng; còn < 20 cặp thì cảnh báo.
 - Khóa ngưỡng trước khi chạy test.
@@ -66,7 +70,7 @@
 ### 17.8 Cổng và lịch
 | Cổng | Khi nào | Đạt | Trượt |
 |---|---|---|---|
-| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 27/12, bỏ hẳn E1 |
+| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 27/12 |
 | **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về và kiểm hash; số cặp đã ghi CHANGELOG. Nhãn test làm sau mốc này | Dùng số cặp trọn vẹn đã có; sau mốc này không chụp thêm, không chụp lại |
 | **G2** | **tối 4/1/2027** | Đủ đường cong cho mọi bản test, có bảng P2/PN | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
 | **Nộp** | **mục tiêu 13/1/2027, hạn 15/1/2027 (AoE)** | Bài nộp ICCITX.0 | – |
@@ -102,7 +106,17 @@
 
 ### 18.1 Pipeline (§4 E3)
 - **P2:** căn bằng SIFT + ECC (§17.3), so SSIM, một ngưỡng cố định chọn trên val.
-- **PN:** cài lại Nishidate et al. (Lab + CLAHE, ECC homography khởi tạo đơn vị, ngưỡng trên |ΔL|). Trong bài ghi "our reimplementation" và các giả định.
+- **PN:** cài lại 7 bước ở Mục 5 của Nishidate et al., "Enhanced Image Differencing for Precise Change Detection in Static Environments", Information Engineering Express 10(2), 2024, DOI 10.52731/iee.v10.i2.829 (bản hội nghị: IIAI-AAI 2023, tr. 57–62). Trong bài ghi "our reimplementation" và hai danh sách (a), (b).
+  1. Kênh L (Lab) + CLAHE, toàn khung, cho cả hai ảnh gốc.
+  2. ECC homography trên hai ảnh L đã CLAHE.
+  3. Đưa ảnh L đã CLAHE của ảnh hiện tại về hệ golden; không CLAHE lại.
+  4. Làm mờ Gauss từng ảnh.
+  5. d = |L hiện tại − L golden| / 255; ngoài vùng hợp lệ = 0.
+  6. Một ngưỡng cố định.
+  7. Co rồi nở.
+  - **(a) Tham số nhóm tự chọn, vì bài không cho số:** CLAHE clip 2.0, lưới 8 × 8; thiết lập ECC (khởi tạo đơn vị, 3 tầng, cạnh dài ≤ 2000 px, 100 vòng, eps 1e-6, Gauss 5); làm mờ 5 × 5; elip 3 × 3, 2 lần; ngưỡng chọn trên val (§17.6).
+  - **(b) Phần nhóm thêm:** ROI tranh (co 4 px); luật căn hỏng (§17.3); lọc vùng 4 mm²; `image_score`.
+  - Thứ tự bước chốt theo bài, không theo kết quả. CLAHE chia ô theo khung hình nên khi camera dời có thể làm PN căn lệch; đó là tính chất của phương pháp, không chỉnh.
 
 ### 18.2 Khớp vùng (§13, mục 1; một quy tắc cho mọi chỉ số)
 - Vùng ứng viên **khớp** hộp GT ⇔ IoU ≥ 0,25 **hoặc** tâm ứng viên nằm trong hộp GT. Không dùng chiều "tâm hộp GT nằm trong ứng viên".
@@ -146,5 +160,5 @@
 - Mọi bảng, hình sinh từ file kết quả, không nhập số tay. Dữ liệu và kết quả đóng băng theo `FREEZE_PROTOCOL.md`; sửa sau đóng băng phải ghi lý do trong CHANGELOG.
 - Gói `AIInputPackage` của test chỉ giao cho thành viên AI sau khi mô hình AI đã đóng băng.
 
-### 18.7 E1 (nhỏ, tùy chọn)
-- Chỉ làm khi E3 xong (§17.1). Thiết kế và lệnh: PLAN_v2.1 §4 E1, §14.3, §15.1 và RUNBOOK §3 ở commit `0d0da56`.
+### 18.7 E1 (đã bỏ hẳn, 23/12/2026)
+- Không làm trong bài này (§17.1). Thiết kế cũ, chỉ để tra: PLAN_v2.1 §4 E1, §14.3, §15.1 và RUNBOOK §3 ở commit `0d0da56`.

@@ -70,7 +70,7 @@
 
 | Công trình | Làm gì | Liên quan | Mục | KC |
 |---|---|---|---|---|
-| Nishidate Y., Kohira Y., Takahashi S., Yoshioka R. *Precise Detection of Changes in Relatively Static Environments for Single-Board Computers*. IIAI-AAI 2023, tr. 57–62. doi:10.1109/IIAI-AAI59060.2023.00022 | Thuật toán nhẹ cho máy tính đơn bo (vd. Raspberry Pi): chỉnh màu Lab + CLAHE, căn ảnh ECC mô hình homography, ngưỡng đơn giản; thử 4 tình huống tại bảo tàng tỉnh Fukushima | **Baseline ngoài PN**. Theo tóm tắt: giám sát môi trường tương đối tĩnh, không có pose/không căn vật lý. Tham số (ngưỡng, CLAHE) **chưa biết** → cài lại phải ghi giả định | 2, 5 (E3) | C (catalog thư viện có DOI, số trang, tóm tắt). **Chưa đọc toàn văn** (doi.org bị giới hạn lượt truy cập trong phiên) |
+| **Nguồn chính của PN:** Nishidate et al. *Enhanced Image Differencing for Precise Change Detection in Static Environments*. Information Engineering Express 10(2), 2024. doi:10.52731/iee.v10.i2.829 (các bước ở Mục 5; xem PLAN_v2.3 §18.1). Bản hội nghị: Nishidate Y., Kohira Y., Takahashi S., Yoshioka R. *Precise Detection of Changes in Relatively Static Environments for Single-Board Computers*. IIAI-AAI 2023, tr. 57–62. doi:10.1109/IIAI-AAI59060.2023.00022 | Thuật toán nhẹ cho máy tính đơn bo (vd. Raspberry Pi): chỉnh màu Lab + CLAHE, căn ảnh ECC mô hình homography, ngưỡng đơn giản; thử 4 tình huống tại bảo tàng tỉnh Fukushima | **Baseline ngoài PN**. Theo tóm tắt: giám sát môi trường tương đối tĩnh, không có pose/không căn vật lý. Tham số (ngưỡng, CLAHE) **chưa biết** → cài lại phải ghi giả định | 2, 5 (E3) | C (catalog thư viện có DOI, số trang, tóm tắt). **Chưa đọc toàn văn** (doi.org bị giới hạn lượt truy cập trong phiên) |
 | Stent S., Gherardi R., Stenger B., Cipolla R. *Detecting Change for Multi-View, Long-Term Surface Inspection*. BMVC 2015 | Phát hiện thay đổi bề mặt (đường hầm) từ camera di động; nêu sai số căn ảnh là thách thức chính | Cùng vấn đề "căn ảnh đủ tốt cho phát hiện thay đổi bề mặt" | 2 | D (tóm tắt BMVA) |
 
 ### Chủ đề 9 – Căn ảnh và độ giống nhau
@@ -95,7 +95,7 @@
 
 ## 2. Khoảng trống nghiên cứu (gạch đầu dòng, nhóm tự viết lại)
 - **ACR hiện có** (Feng, Tian, Li, Zhang) sửa đủ 6 bậc tự do bằng robot/nền tảng chính xác, máy ảnh chuyên dụng; coi mọi phần dư pose, kể cả quay, là có hại. Chưa thấy phân tích "bậc tự do nào thật sự cần cơ khí" cho vật thể gần phẳng.
-- **Bài gốc Hung 2025**: không có ứng dụng phía sau, hệ Pi chỉ đánh giá bằng pixel, sai số tịnh tiến theo GT robot lớn (hàng chục mm ở T7–T8) dù góc tốt → dấu hiệu nhập nhằng tịnh tiến–quay chưa được xử lý.
+- **Bài nền Hung 2025**: không có ứng dụng phía sau, hệ Pi chỉ đánh giá bằng pixel, sai số tịnh tiến theo GT robot lớn (hàng chục mm ở T7–T8) dù góc tốt → dấu hiệu nhập nhằng tịnh tiến–quay chưa được xử lý.
 - **Phát hiện thay đổi giá rẻ** (Nishidate 2023): theo tóm tắt, dành cho môi trường tĩnh, không ước lượng pose, không có cơ chế đặt lại thiết bị.
 - **Rephotography có hướng dẫn** (Bae 2010, ReCapture 2022): đánh giá bằng người dùng/ảnh, không có GT pose định lượng, không nối với chất lượng phát hiện thay đổi.
 - **Giám sát tranh bằng photogrammetry/RTI**: chính xác nhưng tốn công chụp và thiết bị chiếu sáng; không phải "chụp lại một ảnh từ cùng điểm nhìn".

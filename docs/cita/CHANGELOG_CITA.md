@@ -15,6 +15,25 @@ Tên tag trong các mục cũ bên dưới: tra mã commit ở bảng "Xóa tag 
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## 23/12/2026 – Bản sửa v2.3.1: mặt nạ ECC, thứ tự bước của PN, lưới ngưỡng
+
+Lần sửa code cuối trước khi chụp val, đúng 3 lỗi. Chưa có ảnh E3, chưa có ngưỡng nào, nên không có kết quả nào phải chạy lại. OpenCV 4.14.0 (bản khóa 4.14.0.94).
+
+| Lỗi | Commit | Lý do | Sửa |
+|---|---|---|---|
+| 1 | `05a0ab2` | ROI vẽ theo ảnh golden nhưng được truyền vào `inputMask`, vốn thuộc hệ ảnh hiện tại: camera dời bao nhiêu, vùng tính ECC lệch bấy nhiêu (P2, PN, PN+) | `registration.py`: `cv2.findTransformECCWithMask`, ROI là `templateMask`. `requirements.txt`: `opencv-contrib-python>=4.13,<5` |
+| 2 | `2c043fe` | Thứ tự bước của PN khác Mục 5 của Nishidate et al. 2024 (DOI 10.52731/iee.v10.i2.829) | CLAHE trên L của hai ảnh gốc → ECC → đưa về hệ golden → làm mờ từng ảnh → trừ; bản đồ d không bị làm mờ lần hai. PN+ giữ cách căn, các bước sau như PN |
+| 3 | `99c46cb` | Lưới cũ bắt đầu ở 0,05: ngưỡng có thể do mép lưới quyết định, không phải do FAR 5% | `calibrate_thresholds.py`: lưới 0,001 đến 0,999, bước 0,001; ngưỡng ở giá trị đầu lưới thì dừng, không ghi file |
+
+- `registration_version` = `v2.3.1`; log và file ngưỡng của bản trước không dùng lại. Trường `protocol` vẫn là `v2.3`. File profile, luật căn hỏng, lọc 4 mm² và ROI co 4 px không đổi.
+- **Test:** trước khi sửa 481 đạt, 2 bỏ qua; sau khi sửa 491 đạt, 2 bỏ qua (10 test mới).
+- **Test cũ phải sửa:**
+  - `test_registration_v23.py`, `test_eval_e3_prints.py`: chuỗi phiên bản `v2.3` → `v2.3.1`.
+  - `test_pn_baseline.py`, ca lệch lớn: hai độ lệch cũ nằm sát ranh giới hội tụ của ECC nên PN căn đúng được sau khi sửa. Đổi sang độ lệch mà PN hỏng rõ (xoay 15° → 17°; ca xoay kèm dịch → dịch 50 mm). Yêu cầu của test giữ nguyên.
+  - `test_pn_baseline.py`, ca lệch nhỏ: ngưỡng thử 0,1 → 0,06, vì thang giá trị của d đã đổi theo thứ tự bước mới.
+- **Bỏ hẳn E1** (P chốt 23/12/2026), không còn là phần tùy chọn (PLAN §17.1, §17.8, §18.7).
+- **Vai trò hai bài:** bài nền là Hung et al. 2025; baseline để so sánh là PN (Nishidate et al. 2024).
+
 ## 23/12/2026 – Bỏ P0 khỏi bài
 
 P chốt ngày 23/12/2026, trước mọi ảnh E3. Chỉ sửa tài liệu; code P0 giữ nguyên. Không có kết quả nào phải chạy lại.

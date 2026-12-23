@@ -210,6 +210,7 @@ python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_P000 data/E
 
 **Ngưỡng:**
 - Đọc dòng `registration failed: ...` và `n_unchanged_val` trong file ngưỡng: phải là 60 trừ số cặp căn hỏng. Có `WARNING` → báo P.
+- Công cụ dừng vì ngưỡng ở đầu lưới (`FIRST value of the grid`) thì báo P; không tự đổi `--tau-grid`.
 - P commit hai file ngưỡng và tạo tag ngưỡng **trước khi chạy bất kỳ lệnh nào của 4.6**.
 
 ### 4.5 (iii) Test S0 và S1: chụp đúng thứ tự, dừng sau một cặp trọn vẹn
