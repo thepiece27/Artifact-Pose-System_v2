@@ -5,7 +5,8 @@
         --target-far 0.05 --out configs/thresholds.yaml [--min-area-grid 2,4,8]
 
 tau = the smallest value whose false-alarm rate (fraction of UNCHANGED pairs
-with >= 1 detected region) is <= ``--target-far``. With ``--min-area-grid``
+with >= 1 detected region) is <= ``--target-far``. When that is the FIRST value of
+``--tau-grid`` the grid decided, not the false-alarm rate: the tool stops and writes no file. With ``--min-area-grid``
 the (tau, min_area_mm2) pair with the best region recall on CHANGED
 validation pairs is kept (ties -> larger area). Pairs whose split is not
 ``val`` are refused: test data is never used for tuning. Pairs whose registration
@@ -58,7 +59,7 @@ def main(argv=None) -> int:
     p.add_argument("--pipeline", default="P2", choices=("P2", "P3", "PN", "PN+"),
                    help="PN/PN+: write e.g. --out configs/thresholds_PN.yaml (each pipeline has its own file)")
     p.add_argument("--target-far", type=float, default=0.05)
-    p.add_argument("--tau-grid", default="0.05:0.95:0.005", help="start:stop:step")
+    p.add_argument("--tau-grid", default="0.001:0.999:0.001", help="start:stop:step, the same for every pipeline")
     p.add_argument("--min-area-grid", default=None, help="comma list of min_area_mm2 to search")
     p.add_argument("--max-offset-mm", type=float, default=None,
                    help="use only the pairs with offset_mm <= this (protocol v2.3: 2)")
@@ -131,6 +132,9 @@ def main(argv=None) -> int:
     if not candidates:
         raise SystemExit("No tau reaches the target false-alarm rate on validation")
     best = max(candidates, key=lambda c: ((c["val_region_recall"] or 0.0), c["min_area_mm2"] or 0.0, -c["tau"]))
+    if best["tau"] == float(taus[0]):
+        raise SystemExit(f"{args.pipeline}: tau = {best['tau']:g} is the FIRST value of the grid {args.tau_grid} (val FAR {best['far']:.3f} "
+                         f"<= {args.target_far}): the grid decided, not the false-alarm rate. No threshold file written, tell P")
     warning = None
     need = max(int(np.ceil(1.0 / max(args.target_far, 1e-9))), MIN_UNCHANGED)
     if len(unchanged) < need:

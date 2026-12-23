@@ -113,6 +113,16 @@ def test_pn_follows_the_order_of_the_paper(scene, monkeypatch):
     assert blurs == [False, False, True, True]
 
 
+def test_calibration_refuses_a_threshold_on_the_first_grid_value(tmp_path):
+    val, out = synth.make_change_pairs(tmp_path, seed=53, split="val", n_unchanged=2, n_changed=0), tmp_path / "thr.yaml"
+    argv = ["--pairs", str(val), "--split", "val", "--pipeline", "PN", "--out", str(out), "--log-root", str(tmp_path / "logs")]
+    with pytest.raises(SystemExit, match="FIRST value of the grid"):
+        calibrate_thresholds.main([*argv, "--tau-grid", "0.8:0.9:0.05"])
+    assert not out.exists()
+    assert calibrate_thresholds.main(argv) == 0                          # default grid: a value inside it
+    assert 0.001 < yaml.safe_load(out.read_text(encoding="utf-8"))["tau"] < 0.2
+
+
 def test_threshold_calibration_and_replay_pick_their_own_file(tmp_path, monkeypatch):
     val = synth.make_change_pairs(tmp_path, seed=52, split="val", n_unchanged=4, n_changed=2)
     files, blurs, real = {}, {"P2": set(), "PN": set()}, calibrate_thresholds.threshold_map
