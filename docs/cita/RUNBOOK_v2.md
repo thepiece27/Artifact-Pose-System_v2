@@ -292,7 +292,7 @@ Trước khi chụp: P đã tạo tag `cita-protocol-v2.3`.
 ```bash
 # Pi (đã làm 4.0); US = ĐÚNG mức của val
 US=SUA_SO_NAY
-# lặp cho từng bản, theo thứ tự: P101 P102 | P103 P104 | P011 P111 | P012 P112 | P013 P113   ( | = chỗ được dừng)
+# lặp cho từng bản, theo thứ tự: P101 P102 | P103 P104 | P011 P111 | P013 P113 | P012 P112   ( | = chỗ được dừng)
 P=P101
 $PY tools/capture_session.py --exp E3 $C jog --at-mark      # sau khi gắn bản và nhìn xe đúng vạch
 test_s0 $P
@@ -301,7 +301,7 @@ test_s1 $P
 ```
 
 ```powershell
-# laptop, kiểm S0 trước khi tạo hư hại (matte: P101 P103 P011 P012 P013; glossy: P102 P104 P111 P112 P113)
+# laptop, kiểm S0 trước khi tạo hư hại (matte: P101 P103 P011 P013 P012; glossy: P102 P104 P111 P113 P112)
 scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P101_S0_*" data/sessions/E3/
 python tools/experiments/define_roi.py --image data/sessions/E3/P101_S0_X/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P101.json
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P101_S0_X data/sessions/E3/P101_S0_Z --roi data/E3/roi/P101.json --surface matte --split test --print-id P101 --lighting L1 --out data/E3/test_P101
@@ -315,13 +315,13 @@ python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P101_S0_X data/
 
 ```powershell
 # danh sách bản đã chốt; bớt đi nếu dừng sớm
-$T = "P101","P102","P103","P104","P011","P111","P012","P112","P013","P113" | ForEach-Object { "data/E3/test_$_" }
+$T = "P101","P102","P103","P104","P011","P111","P013","P113","P012","P112" | ForEach-Object { "data/E3/test_$_" }
 python tools/experiments/measure_pair_offsets.py --pairs $T
 # replay: khoảng 20 s một cặp ảnh cho cả ba pipeline (đo trên laptop này) -> 10 bản ~ 2,5 giờ. Chạy 2 cửa sổ, mỗi cửa sổ một nửa:
 python tools/experiments/replay_change.py --pairs $T[0..4] --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_a --out-dir results/E3/replay
 python tools/experiments/replay_change.py --pairs $T[5..9] --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_b --out-dir results/E3/replay
 # xong cả hai:
-python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e3_test_a.jsonl logs/experiments/E3/e3_test_b.jsonl --pairs $T --pairing P101:P102,P103:P104,P011:P111,P012:P112,P013:P113 --out results/E3/prints
+python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e3_test_a.jsonl logs/experiments/E3/e3_test_b.jsonl --pairs $T --pairing P101:P102,P103:P104,P011:P111,P013:P113,P012:P112 --out results/E3/prints
 python tools/experiments/make_figures.py --e3-prints results/E3/prints.csv --out results/figures --lang vi
 ```
 

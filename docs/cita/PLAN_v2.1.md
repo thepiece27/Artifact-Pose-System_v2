@@ -6,7 +6,7 @@
 > - v2.1 thay thế v2.0 (lưu ở `archive/PLAN_v2.md`) và v1.0 (18/11) ở mọi điểm mâu thuẫn.
 > - **Sửa đổi 16/12 (§14):** đã tháo pan-tilt; thu gọn phạm vi. §14 thay cho mọi chỗ mâu thuẫn trong file này và trong CODE_PLAN, SETUP, checklist, RUNBOOK.
 > - **Sửa đổi 16/12 lần 2 (§15):** bỏ M3 khỏi thiết kế thí nghiệm; ghi rõ g2o → SciPy; quy tắc gá camera. §15 thay cho mọi chỗ mâu thuẫn, kể cả §14.
-> - **Sửa đổi 23/12 (§17, giao thức v2.3):** E3 là lõi; bỏ E2, H1b, H1c, H2a, TOST; luật căn hỏng; đơn vị độc lập là bản in. §17 thay cho mọi chỗ mâu thuẫn, kể cả §14, §15. §16 (ghi chú 17/12) nằm ngoài repo.
+> - **Sửa đổi 23/12 (§17, giao thức v2.3):** đích nộp ICCITX.0 (hạn 15/1/2027); E3 là lõi; bỏ E2 (H4), H1b, H1c, H2a, TOST, chỉ còn E2 mini thăm dò; luật căn hỏng; đơn vị độc lập là bản in. §17 thay cho mọi chỗ mâu thuẫn, kể cả §14, §15. §16 (ghi chú 17/12) nằm ngoài repo.
 >
 > **Nguồn:** `research/R0`–`R3`, `R5`; mô hình `research/sim/fisher_pose.py`.
 > **Tự phản biện:** `research/R4_self_review.md` (§11) và `R5` (§12).
@@ -786,12 +786,15 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
 ## 17. Giao thức v2.3 (chốt 23/12/2026, sau E0, trước mọi ảnh E3)
 
 > - §17 thay cho mọi chỗ mâu thuẫn trong §0–§15 và trong bản kế hoạch 17/12 (§16, nằm ngoài repo).
-> - PLAN_v2.1 + §17 = giao thức v2.3. Tag đề xuất `cita-protocol-v2.3` đặt trên commit chứa mục này; **P tự tạo, trước khi chụp test**. Các tag cũ giữ nguyên.
+> - PLAN_v2.1 + §17 = giao thức v2.3. Tag đề xuất `cita-protocol-v2.3` đặt trên commit cuối của nhánh trước khi chụp test (gồm cả E2 mini); **P tự tạo**. Các tag cũ giữ nguyên.
+> - Bổ sung cùng ngày 23/12: đích nộp và lịch (§17.8), thứ tự chụp test (§17.4), E2 mini (§17.10).
 > - Lúc chốt mục này chưa có ảnh E3 val hay test nào. Số E0 dưới đây là chẩn đoán, không phải kết quả của bài.
 
 ### 17.1 Phạm vi
+- **Đích nộp: ICCITX.0, hạn 15/1/2027.** Thay hội thảo và hạn nộp ghi ở §0, §8. Mẫu bài, số trang, quy định về AI của ICCITX.0: chưa kiểm.
 - Lõi: **E3** (chịu lệch và phát hiện thay đổi). E1 nhỏ, tùy chọn, chỉ làm khi E3 xong.
-- Bỏ: E2 (H4), H1b, H1c, H2a, TOST, τ*_t làm kết luận, quay bán tổng hợp. Code cũ giữ nguyên, không gọi.
+- **E2 mini** (§17.10): thăm dò, chỉ mô tả, không kiểm định.
+- Bỏ: E2 đầy đủ (H4), H1b, H1c, H2a, TOST, τ*_t làm kết luận, quay bán tổng hợp. Code cũ giữ nguyên, không gọi.
 - Không làm: Docker/g2o, VCE mới, M4-T, cải tiến M2, học sâu, giao diện gán nhãn.
 
 ### 17.2 Lý do đổi (E0 chụp 18/12, `reports/E0_20261218/`)
@@ -814,7 +817,8 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
 
 ### 17.4 Bản in và lưới chụp
 - **Val:** P000, P201 (chỉ S0); P021, P022 (S0, S1). S0: X = −2, 0, 2, 5, 10, 20 (5 khung) và Z = 5, 10, 20 (3 khung). S1: như lưới test.
-- **Test:** 5 cặp mờ:bóng, chụp đúng thứ tự: P101:P102, P103:P104, P011:P111, P012:P112, P013:P113 (P111–P113 = bản bóng in thêm). S0 và S1: X = 0, 2, 5, 10, 20 và Z = 5, 10, 20, 3 khung mỗi vị trí.
+- **Test:** 5 cặp mờ:bóng, chụp đúng thứ tự: P101:P102, P103:P104, P011:P111, P013:P113, P012:P112 (P111–P113 = bản bóng in thêm). S0 và S1: X = 0, 2, 5, 10, 20 và Z = 5, 10, 20, 3 khung mỗi vị trí.
+- P012:P112 để cuối vì E2 mini nhấc rig ngay sau S1 của hai bản này; bốn cặp trước chụp với rig không xê dịch.
 - Thiếu giờ thì dừng sau một cặp trọn vẹn. **Số cặp chốt trước khi xem bất kỳ kết quả test nào**, ghi CHANGELOG.
 - Bản in, rig, đèn không xê dịch từ S0 tới S1 của một bản. Golden = khung golden đầu của S0, dùng cho cả S1.
 - Đèn L1 cho mọi bản.
@@ -843,14 +847,32 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
   - Báo giả tính hai cách: (i) bỏ khung hỏng; (ii) khung hỏng = báo giả. Hai cách cho kết luận khác nhau thì báo cả hai.
 - **P0:** mốc tham khảo, chỉ mô tả. Chỉ đếm vùng có tâm trong ROI tranh. Không so `image_score` của P0 với P2/PN (khác định nghĩa).
 
-### 17.8 Cổng
+### 17.8 Cổng và lịch
 | Cổng | Khi nào | Đạt | Trượt |
 |---|---|---|---|
-| **G1** | tối 24/12, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN và P0 | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 25/12, bỏ hẳn E1 |
-| **G2** | tối 26/12 | Đủ đường cong cho mọi bản test, có bảng P0/PN/P2 | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
+| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN và P0 | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 27/12, bỏ hẳn E1 |
+| **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về, có nhãn; số cặp đã ghi CHANGELOG | Dùng số cặp trọn vẹn đã có; sau mốc này không chụp thêm, không chụp lại |
+| **G2** | **tối 4/1/2027** | Đủ đường cong cho mọi bản test, có bảng P0/PN/P2 | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
+| **Nộp** | **15/1/2027** | Bài nộp ICCITX.0 | – |
 
 ### 17.9 Giới hạn phải ghi trong bài
 - Xoay quanh trục quang khoảng 0,6° trên hành trình 80 mm là có thật (E0): điều kiện là "dịch bằng thanh trượt", không phải "chỉ tịnh tiến". Homography bù được phần xoay này.
 - Trục hoành là mm lệnh, trừ khi có hệ số đo bằng thước kẹp (`configs/rig/slider_scale_caliper.yaml`). Hệ số này: **chưa đo**.
 - Một kiểu đèn, một khoảng cách, một rig, một người tạo hư hại; hư hại nhân tạo.
 - Ngưỡng của luật căn hỏng được kiểm trên ảnh P000 và P201 của E0; hai bản này cũng thuộc val, không thuộc test.
+
+### 17.10 E2 mini: đặt lại rig bằng tay (thăm dò, không kiểm định)
+- **Bản in:** P012 (mờ) và P112 (bóng), ngay sau S1 của từng bản, **không tháo bản in**. Bản in đã có hư hại của S1.
+- **Thao tác:** 10 lần mỗi bản: nhấc hẳn rig ra, đặt lại bằng tay theo vạch, slider ở vạch; chụp 3 khung bằng lệnh `manual`. Tổng 2 × 10 × 3 = 60 khung.
+- Golden = khung golden đầu của S0 chính bản đó. Phơi sáng, ngưỡng, luật căn hỏng, hộp hư hại: như E3, không chọn lại.
+- Đặt theo vạch như bình thường, không nhìn ảnh để chỉnh. Giữ cả 10 lần, kể cả lần căn hỏng; chỉ loại khi hỏng kỹ thuật (camera lỗi, bản in hoặc tấm mốc bị xê dịch), ghi `excluded.json` kèm lý do.
+- **Báo cho từng bản in × pipeline (P2, PN; P0 để tham khảo):**
+  - tỉ lệ căn hỏng;
+  - báo giả = khung có ít nhất một vùng nằm ngoài mọi hộp hư hại (bỏ khung hỏng, và tính khung hỏng là báo giả);
+  - recall (khung hỏng = bỏ sót);
+  - độ lệch của từng lần đặt theo bảng GT: trung vị, nhỏ nhất, lớn nhất.
+- **Độ lệch theo bảng GT có thể sai tới khoảng 3 mm**; mọi bảng, hình có số này phải ghi kèm. Căn cứ E0 (bảng so với chuyển động toàn ảnh): lệch ≤ 2,6 mm khi |X| ≤ 20 mm; 4,0 mm ở −40 mm; 7,6 mm ở +100 mm.
+- 3 khung của một lần đặt không độc lập; 10 lần đặt của một bản dùng chung một bản in, một người đặt. Hai bản in: **chỉ mô tả**, không p-value, không so mờ với bóng như một kiểm định.
+- Không dùng pose, không dùng golden stereo, không dùng công cụ của E2 cũ.
+- E2 mini không vào H2b, H3 và không gộp với bộ cặp test của E3.
+- **Giới hạn:** P112 chụp S0 sau khi rig đã bị nhấc 10 lần ở P012, nên cặp P012:P112 có hai vị trí rig hơi khác nhau, khác với bốn cặp kia. Ghi trong bài khi báo H2b.

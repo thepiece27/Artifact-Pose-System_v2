@@ -17,15 +17,18 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 
 **Trạng thái dữ liệu:** chưa có ảnh E3 val/test, chưa có ngưỡng nào được chọn. Không có kết quả nào phải chạy lại. Báo cáo E0 (`reports/E0_20261218/`) tính bằng code trước v2.3 và giữ nguyên.
 
-**Tag đề xuất:** `cita-protocol-v2.3` trên commit "[B5]". P tự tạo trước khi chụp test. Tag cũ không đổi.
+**Tag đề xuất:** `cita-protocol-v2.3` trên commit cuối của nhánh trước khi chụp test. P tự tạo. Tag cũ không đổi.
 
 ### Quyết định của P (23/12)
-- E3 là lõi; E1 nhỏ, tùy chọn. Bỏ E2, H1b, H1c, H2a, TOST, quay bán tổng hợp. Không làm mục B6 (golden bằng mặt phẳng).
+- E3 là lõi; E1 nhỏ, tùy chọn. Bỏ E2 đầy đủ, H1b, H1c, H2a, TOST, quay bán tổng hợp. Không làm mục B6 (golden bằng mặt phẳng).
 - Căn ảnh P2: phương án (c') cắt theo ROI + mask + CLAHE. Một luật "căn hỏng" cho P2 và PN; ngưỡng 0,8–1,25 và 8% định trước khi chạy lại E0, không nới.
 - H3 chính = P2 so với PN; P0 chỉ mô tả, ngưỡng Otsu gốc, chỉ đếm vùng có tâm trong ROI, không so `image_score`.
 - H2b: 5 cặp mờ:bóng, X là trục chính, Z tách riêng; dưới 5 cặp chỉ mô tả; số cặp chốt trước khi xem kết quả test.
 - Val: P000, P201, P021, P022; ngưỡng chọn trên S0 tại X = −2, 0, 2 (60 cặp, 12 vị trí; khung cùng vị trí không độc lập). Cổng G1 dùng luôn các ảnh S0 này.
-- Phơi sáng: một mức cho mọi bản, gain 1; thay mức 20 ms đã chốt ngày 18/12. Mức cụ thể: chờ thử sáng 24/12.
+- Phơi sáng: một mức cho mọi bản, gain 1; thay mức 20 ms đã chốt ngày 18/12. Mức cụ thể: chờ thử sáng.
+- **Đích nộp: ICCITX.0, hạn 15/1/2027.** Lịch: G1 tối 26/12, khóa dữ liệu 31/12, G2 tối 4/1 (PLAN §17.8).
+- Thứ tự chụp test: P101:P102, P103:P104, P011:P111, P013:P113, P012:P112 (cặp có E2 mini để cuối).
+- Thêm **E2 mini** (PLAN §17.10): thăm dò trên P012 và P112, 10 lần nhấc rig rồi đặt lại bằng tay; chỉ mô tả, không pose, không golden stereo.
 - Hằng số căn ảnh nằm trong code (`registration.py`), không vào `P2.yaml`, để hash profile không đổi; mỗi bản ghi log mang `registration_version` và tham số.
 
 ### Thay đổi code
