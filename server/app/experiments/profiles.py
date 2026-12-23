@@ -8,8 +8,8 @@
 * ``profile_hash`` = SHA-256 of the canonical JSON (sorted keys) of the fully
   resolved configuration, defaults included.
 
-Defaults of every dataclass reproduce the behaviour of the code at tag
-``cita-baseline``; new behaviour is only switched on by profile values.
+Defaults of every dataclass reproduce the behaviour of the code at commit
+``eaed45e``; new behaviour is only switched on by profile values.
 Units: millimetres/degrees at this boundary (as written by people), converted
 to metres/radians inside the algorithms.
 """
@@ -60,7 +60,7 @@ RIG_AXES = ("x_mm", "z_mm", "yaw_deg", "pitch_deg")
 
 @dataclass(frozen=True)
 class PoseSection:
-    # legacy = run_correction_step exactly as at cita-baseline.
+    # legacy = run_correction_step exactly as at eaed45e.
     method: str = "legacy"
     diamond_sigma_px: float = 0.5
     orb_sigma_px: float = 1.5
@@ -98,7 +98,7 @@ class PoseSection:
 
 @dataclass(frozen=True)
 class GoldenSection:
-    # diamond = T_right_left estimated from the Diamond (cita-baseline);
+    # diamond = T_right_left estimated from the Diamond (eaed45e);
     # commanded = pure translation of the commanded slider baseline.
     stereo_source: str = "diamond"
     baseline_mm: float = 100.0
@@ -212,7 +212,7 @@ class Signs:
 class ControlSection:
     controller: str = "fixed_mapping"
     # None = use server Settings (MAX_ALIGNMENT_ITERATIONS / TRANS_TOLERANCE_MM /
-    # ROT_TOLERANCE_DEG / SIGN_*), i.e. exactly the cita-baseline behaviour.
+    # ROT_TOLERANCE_DEG / SIGN_*), i.e. exactly the eaed45e behaviour.
     max_iterations: Optional[int] = None
     tol_translation_mm: Optional[float] = None
     tol_rotation_deg: Optional[float] = None
@@ -360,7 +360,7 @@ class LoggingSection:
 
 @dataclass(frozen=True)
 class RigSection:
-    """The rig a profile drives (v1.4). Default = PBL rig of cita-baseline:
+    """The rig a profile drives (v1.4). Default = PBL rig of eaed45e:
     sliders X/Z + servo pan/tilt, all four axes actuated.
 
     ``gt_odometry`` (K7a, controller ``two_axis``): slider axis model
@@ -621,7 +621,7 @@ def load_profile(name_or_path: str | Path | None = None, *, profile_dir: Path = 
 
 
 def legacy_profile() -> Profile:
-    """Built-in defaults == behaviour at cita-baseline (no file needed)."""
+    """Built-in defaults == behaviour at eaed45e (no file needed)."""
     return build_profile({"name": DEFAULT_PROFILE, "description": "built-in legacy defaults"})
 
 

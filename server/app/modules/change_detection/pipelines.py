@@ -1,6 +1,6 @@
 """Inspection pipelines P0-P4 assembled from the blocks of this package.
 
-P0  cita-baseline code (``legacy.analyze_legacy``), coordinate bug kept.
+P0  eaed45e code (``legacy.analyze_legacy``), coordinate bug kept.
 P1  P0 + painting ROI on the difference map/contours; YOLO crops from
     ``ai_input`` (aligned frame, i.e. coordinate fix).
 P2  P1 + ROI homography + ECC + photometric normalisation + standard SSIM +
@@ -265,7 +265,7 @@ def run_pipeline(code: str, *, reference: np.ndarray, current: np.ndarray, cfg, 
                                                    model_name=model_name, ssim_source=comp["aligned"],
                                                    reference=reference)
         elif code == "P1":
-            # cita-baseline fallback (full-image YOLO when damage is tiny), on the ALIGNED image.
+            # eaed45e fallback (full-image YOLO when damage is tiny), on the ALIGNED image.
             dets = _full_image_yolo(model_service, model_name, comp["aligned"])
             out["detections"] = [dict(x, bbox_ref_xyxy=list(map(float, x["bbox_xyxy"]))) for x in dets]
         # R4: SSIM regions confirmed by at least one YOLO detection (scoring only;
@@ -310,7 +310,7 @@ def run_server_pipeline(profile, *, current_path: Path, reference_path: Path | N
         result.update(analysis_status="failed", analysis_error="current_image_decode_failed")
         return result
     if reference is None and code != "P4":
-        # Same contract as cita-baseline: no reference -> detector only.
+        # Same contract as eaed45e: no reference -> detector only.
         return legacy.analyze_legacy(current_path=current_path, reference_path=None, artifact_id=artifact_id,
                                      ts_ms=ts_ms, model_service=model_service, model_name=model_name,
                                      uploads_artifacts_dir=uploads_artifacts_dir)

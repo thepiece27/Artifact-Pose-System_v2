@@ -5,9 +5,9 @@
 ## 1. Khóa giao thức (hai bước)
 
 1. Giao thức (`PLAN_v2.3.md`: mức lệch, luật căn hỏng, chỉ số, thứ tự bản in) → tag **`cita-protocol-v2.3`**, trước ảnh test đầu tiên.
-2. Hai file ngưỡng `server/configs/thresholds.yaml`, `thresholds_PN.yaml` (chọn trên val) → **tag ngưỡng**, trước khi chạy bất kỳ lệnh nào của RUNBOOK 4.6. Mỗi quyết định một dòng trong `CHANGELOG_CITA.md`.
+2. Hai file ngưỡng `server/configs/thresholds.yaml`, `thresholds_PN.yaml` (chọn trên val) → tag **`cita-thresholds-v2.3`**, trước khi chạy bất kỳ lệnh nào của RUNBOOK 4.6. Mỗi quyết định một dòng trong `CHANGELOG_CITA.md`.
 
-Các tag `cita-protocol-v2.1`, `v2.2` là giao thức cũ, giữ nguyên.
+Giao thức cũ: v2.1 = commit `4367e41`, v2.2 = commit `d4f1941`.
 
 ## 2. Thu dữ liệu
 

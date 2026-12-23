@@ -47,7 +47,7 @@ def test_crop_roundtrip_within_one_pixel(tmp_path, source):
 
 
 def test_pad_box_matches_legacy_formula():
-    # cita-baseline _pad_crop on a 50x20 contour at (100, 80) in a 960x540 image.
+    # eaed45e _pad_crop on a 50x20 contour at (100, 80) in a 960x540 image.
     assert pad_box(100, 80, 50, 20, 0.30, 40, 960, 540) == (60, 25, 190, 155)
     assert pad_box(0, 0, 10, 10, 0.70, 120, 960, 540) == (0, 0, 130, 130)
 

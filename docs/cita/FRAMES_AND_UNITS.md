@@ -1,7 +1,7 @@
 # Hệ tọa độ và đơn vị (CITA 2027)
 
 > Tài liệu tham chiếu cho mọi code mới trong `server/app/experiments`, `modules/{ground_truth,change_detection,sim}`, `modules/artifact_pose/{methods,motion,covariance,markerless,control,alignment_loop}.py` và công cụ `server/tools/experiments`, `embed/tools`.
-> Đã đối chiếu với code tại tag `cita-baseline` (eaed45e). Chỗ nào chưa xác minh được thì ghi rõ **CHƯA XÁC MINH**.
+> Đã đối chiếu với code tại commit `eaed45e`. Chỗ nào chưa xác minh được thì ghi rõ **CHƯA XÁC MINH**.
 
 ## 1. Đơn vị
 

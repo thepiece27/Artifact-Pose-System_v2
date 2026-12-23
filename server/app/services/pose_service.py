@@ -31,7 +31,7 @@ class PoseService:
     def __init__(self, settings: Settings, profile: Any = None) -> None:
         self._settings = settings
         self._module_root = Path(__file__).resolve().parents[1] / "modules" / "artifact_pose"
-        # CITA experiment profile; None / pbl_legacy = behaviour of cita-baseline.
+        # CITA experiment profile; None / pbl_legacy = behaviour of eaed45e.
         self._profile = profile
 
     @property

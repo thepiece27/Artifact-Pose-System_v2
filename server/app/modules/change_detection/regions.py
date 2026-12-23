@@ -1,7 +1,7 @@
 """Difference map -> candidate regions (reference frame).
 
 Thresholds: ``otsu_legacy`` (Otsu on the blurred uint8 map, fallback 60 when
-Otsu < 30, exactly as cita-baseline) or ``fixed`` (tau on d = 1 - SSIM, chosen
+Otsu < 30, exactly as eaed45e) or ``fixed`` (tau on d = 1 - SSIM, chosen
 on VALIDATION data only by calibrate_thresholds.py). Morphology as before.
 Minimum area: legacy max(500, 1e-4 h w) px^2, or ``min_area_mm2`` converted
 with px_per_mm.

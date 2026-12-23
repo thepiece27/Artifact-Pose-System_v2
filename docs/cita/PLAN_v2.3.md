@@ -1,8 +1,8 @@
 # PLAN v2.3 – giao thức đang có hiệu lực (bài ICCITX.0)
 
 > - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
-> - Bản đầy đủ `PLAN_v2.1.md` (§0–§15), `CODE_PLAN_v1.4.md`: xem ở tag `archive/truoc-don-20261223`. "PLAN §0–§15" trong code và CHANGELOG là các mục của bản đó. Chỗ nào ở đây chép lệch nghĩa thì bản đó đúng.
-> - Tag đề xuất `cita-protocol-v2.3` đặt trên commit cuối của nhánh thí nghiệm trước khi chụp test (gồm cả E2 mini); **P tự tạo**. Các tag cũ giữ nguyên.
+> - Bản đầy đủ `PLAN_v2.1.md` (§0–§15), `CODE_PLAN_v1.4.md`: ở commit `0d0da56`. "PLAN §0–§15" trong code và CHANGELOG là các mục của bản đó. Chỗ nào ở đây chép lệch nghĩa thì bản đó đúng.
+> - Tag đề xuất `cita-protocol-v2.3` đặt trên commit cuối của nhánh thí nghiệm trước khi chụp test (gồm cả E2 mini); **P tự tạo**.
 > - Lúc chốt giao thức (23/12/2026) chưa có ảnh E3 val hay test nào. Số E0 dưới đây là chẩn đoán, không phải kết quả của bài.
 > - Lệnh: `RUNBOOK_v2.md`. Việc và đầu ra: `SO_THI_NGHIEM.md`.
 
@@ -137,4 +137,4 @@
 - Gói `AIInputPackage` của test chỉ giao cho thành viên AI sau khi mô hình AI đã đóng băng.
 
 ### 18.7 E1 (nhỏ, tùy chọn)
-- Chỉ làm khi E3 xong (§17.1). Thiết kế và lệnh: PLAN_v2.1 §4 E1, §14.3, §15.1 và RUNBOOK §3 ở tag `archive/truoc-don-20261223`.
+- Chỉ làm khi E3 xong (§17.1). Thiết kế và lệnh: PLAN_v2.1 §4 E1, §14.3, §15.1 và RUNBOOK §3 ở commit `0d0da56`.

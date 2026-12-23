@@ -1,4 +1,4 @@
-"""``pbl_legacy`` (and no profile) reproduces tag cita-baseline on the fixture.
+"""``pbl_legacy`` (and no profile) reproduces commit eaed45e on the fixture.
 
 Reference: tests/fixtures/expected_baseline/*.json, produced by
 tests/fixtures/capture_expected_baseline.py on the UNMODIFIED code.
@@ -204,7 +204,7 @@ def test_fixed_mapping_controller_equals_inline_legacy_formula():
                "within_trans_tolerance": bool(rng.integers(2)), "within_rot_tolerance": bool(rng.integers(2))}
         phase = int(rng.integers(2))
         out = ctl.legacy_step(dev, phase)
-        # cita-baseline inline formula (inspection_service.py @ eaed45e, lines 977-1060)
+        # original inline formula (inspection_service.py @ eaed45e, lines 977-1060)
         rx = dev["delta_x"] * 1000.0 * 800.0 * -1
         rz = dev["delta_z"] * 1000.0 * 800.0 * -1
         rp, rt = dev["delta_pan"] * -1, dev["delta_tilt"] * -1

@@ -1,8 +1,7 @@
 # Tài liệu thí nghiệm – bài ICCITX.0 (hạn 15/1/2027), giao thức v2.3
 
 > - **Bắt đầu từ [SO_THI_NGHIEM.md](SO_THI_NGHIEM.md)** (việc cần làm, theo thứ tự) và [RUNBOOK_v2.md](RUNBOOK_v2.md) (lệnh).
-> - **Tài liệu cũ xem ở tag `archive/truoc-don-20261223`:** PLAN_v2.1, CODE_PLAN, CODE_MAP, REPORT_AGENT, EXPERIMENT_CODE_GUIDE, `agent/`, `archive/`, `checklists/`, `setup/`, R0, R4, R5. Xem một file: `git show archive/truoc-don-20261223:docs/cita/PLAN_v2.1.md`.
-> - Chú thích trong code, CHANGELOG và báo cáo E0 ghi "PLAN §0–§15", "CODE_PLAN", "SETUP", "CL…", "RUNBOOK §2, §3, §5" là dẫn tới bản cũ ở tag đó. "PLAN §17", "PLAN §18" là [PLAN_v2.3.md](PLAN_v2.3.md).
+> - Chú thích trong code, CHANGELOG và báo cáo E0 ghi "PLAN §0–§15", "CODE_PLAN", "SETUP", "CL…", "RUNBOOK §2, §3, §5" là dẫn tới tài liệu đã xóa, đọc bằng `git show 0d0da56:docs/cita/<file>`. "PLAN §17", "PLAN §18" là [PLAN_v2.3.md](PLAN_v2.3.md).
 > - Mọi tài liệu ở đây là kế hoạch hoặc ghi chú. **Nhóm tự viết paper.**
 
 | Tài liệu | Nội dung | Ai dùng |

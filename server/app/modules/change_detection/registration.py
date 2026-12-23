@@ -1,6 +1,6 @@
 """Image registration current -> reference (I4).
 
-* ``legacy_whole_frame``: the cita-baseline SIFT + FLANN (ratio 0.65) +
+* ``legacy_whole_frame``: the eaed45e SIFT + FLANN (ratio 0.65) +
   RANSAC homography on the whole frame (same code as ``legacy.py``), here
   also returning H for coordinate mapping.
 * ``roi_homography``: matches restricted to the painting ROI (reference side,

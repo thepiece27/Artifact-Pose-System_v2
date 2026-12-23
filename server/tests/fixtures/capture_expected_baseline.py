@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Record the behaviour of the ORIGINAL code (tag ``cita-baseline``).
+"""Record the behaviour of the ORIGINAL code (commit ``eaed45e``).
 
-Run on a checkout of ``cita-baseline`` (or any later commit to compare):
+Run on a checkout of ``eaed45e`` (or any later commit to compare):
 
     python tests/fixtures/make_synthetic_fixtures.py
     python tests/fixtures/capture_expected_baseline.py [--out DIR]
@@ -12,7 +12,7 @@ It drives the public service entry points exactly as the server does:
 * ``InspectionService.handle_upload`` alignment loop (motor commands only).
 
 The JSON files in ``tests/fixtures/expected_baseline/`` were produced by this
-script at ``cita-baseline`` and are the reference of the ``pbl_legacy``
+script at ``eaed45e`` and are the reference of the ``pbl_legacy``
 regression tests.
 """
 from __future__ import annotations

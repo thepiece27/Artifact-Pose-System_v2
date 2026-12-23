@@ -1,6 +1,6 @@
 """SSIM difference maps (Wang et al. 2004).
 
-* ``legacy``: cita-baseline formula (gray 0.6 + colour 0.4 score, diff =
+* ``legacy``: eaed45e formula (gray 0.6 + colour 0.4 score, diff =
   max(1 - SSIM_gray, mean_c(1 - SSIM_c)), full resolution, win_size 7).
 * ``standard``: working resolution (long side ``work_long_side_px``),
   Gaussian window sigma 1.5, population covariance, data_range 255; the map

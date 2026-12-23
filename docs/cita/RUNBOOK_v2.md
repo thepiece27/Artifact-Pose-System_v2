@@ -2,7 +2,7 @@
 
 > - Giao thức: `PLAN_v2.3.md`. Sổ việc: `SO_THI_NGHIEM.md`. Đóng băng: `FREEZE_PROTOCOL.md`.
 > - `<repo>` = `Artifact-Pose-System_v2`. Lệnh Pi chạy trong `~/<repo>/embed`; lệnh laptop chạy trong `server/`, PowerShell, đã bật `.venv`. Chi tiết từng cờ: `python <công cụ> --help`.
-> - Số mục 4.x giữ như cũ. Mục 2 (E0), 3 (E1), 5 (E2 cũ) đã bỏ: xem ở tag `archive/truoc-don-20261223`.
+> - Số mục 4.x giữ như cũ. Mục 2 (E0), 3 (E1), 5 (E2 cũ) đã bỏ.
 > - **Thử sáng: đọc mục 0, làm 0.2, 1, 4.0, rồi 4.1.**
 
 ## 0. Luật cố định (áp dụng mọi phiên)

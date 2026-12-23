@@ -1,6 +1,8 @@
 # CHANGELOG CITA 2027
 
-Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm một mục vào đây. Mỗi mục ghi: tag, ngày, mô tả lỗi, file đã sửa, ảnh hưởng tới kết quả đã có, cần chạy lại replay nào.
+Code đã đóng băng từ 23/12/2026: chỉ sửa lỗi, mỗi lần một commit và một mục ở đây. Mỗi mục ghi: ngày, mã commit, mô tả lỗi, file đã sửa, ảnh hưởng tới kết quả đã có, cần chạy lại replay nào.
+
+Tên tag trong các mục cũ bên dưới: tra mã commit ở bảng "Xóa tag cũ".
 
 | Tag | Ngày | Nội dung |
 |---|---|---|
@@ -13,11 +15,32 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## 23/12/2026 – Xóa tag cũ ở local
+
+Mọi tag dưới đây đã xóa ở local. Mọi commit trong bảng đều nằm trong `main`, tra bằng mã.
+
+| Tag đã xóa | Commit | Ghi chú |
+|---|---|---|
+| `archive/truoc-don-20261223` | `0d0da564d63c3aa2578f4df4de810014d1d07d51` | nhãn trỏ thẳng vào commit |
+| `cita-baseline` | `eaed45e4070f3ef639699df8621accd163c30795` | nhãn trỏ thẳng vào commit |
+| `cita-exp-v1.0` | `6c5220a12333cb3727b0f53a7b9374fba13904de` | nhãn trỏ thẳng vào commit |
+| `cita-exp-v1.1` | `54d2e9ac8b38231e184df29e3397550f6c1d3ba6` | nhãn trỏ thẳng vào commit |
+| `cita-exp-v1.2` | `5751257e4ee9c82c1e76d8bf041dbbe9355acb43` | có chú thích, đặt lúc 18/11/2026 16:45:05 (UTC+7): "CITA 2027 experiment-ready v1.2 (R1-R10)" |
+| `cita-freezeA` | `d5e8ee710f167d0eda664e18b07cd81d40908841` | nhãn trỏ thẳng vào commit |
+| `cita-freezeB` | `025a1897d74e1fee6b10234e51cc49121fe18bac` | nhãn trỏ thẳng vào commit |
+| `cita-freezeC` | `917cb140446135d73bee44e0e05645988f6e8004` | nhãn trỏ thẳng vào commit |
+| `cita-protocol-v2.1` | `4367e419c02947b7a5663a1c4ed6029ab211fd85` | có chú thích, đặt lúc 16/12/2026 12:56:38 (UTC+7): "Protocol v2.1 + §13 + §14" |
+| `cita-protocol-v2.2` | `d4f194154d183927eaef0b4113da1623edb46dce` | có chú thích, đặt lúc 17/12/2026 06:53:35 (UTC+7): "PLAN_v2.1 + §15: bo M3, ho Holm 3 so sanh, g2o->SciPy, ga camera" |
+
+- `cita-params-v2.1`, `cita-capture-v1.4`, `cita-exp-v1.4` có nhắc ở các mục cũ nhưng **chưa từng được tạo**. Bản chạy trên Pi là commit `31fc3e3406c034622a81d966b70cbd93db338e23`, nằm trong `main`.
+- Chú thích trong code, test và docs đã đổi từ tên tag sang mã commit; lệnh chạy không đổi. Giữ nguyên, tra bảng trên: `embed/device_agent/adapters/motion_profile.py` (`embed/` phải giống bản trên Pi) và `tests/cita/test_c0_char_pi.py` (test C0 không được sửa).
+- Tag sẽ tạo khi thí nghiệm (P tạo): `cita-protocol-v2.3`, `cita-thresholds-v2.3`, sau đó `cita-data-v1`, `cita-results-v1`.
+
 ## 23/12/2026 – Dọn repo, đóng băng code
 
 - **Đóng băng code:** từ đây chỉ sửa lỗi, mỗi lần sửa một commit và một dòng ở file này. Việc thí nghiệm làm trên nhánh `exp/iccitx2027`.
 - **Pi giữ nguyên `31fc3e3`.** `embed/` không đổi, không cập nhật Pi.
-- **Mốc trước khi dọn:** tag `archive/truoc-don-20261223` (commit `0d0da56`). Tài liệu và code đã xóa xem ở đó.
+- **Mốc trước khi dọn:** commit `0d0da56`. Xem lại một file đã xóa: `git show 0d0da56:<đường dẫn>`.
 - **Code (`4c44929`):** xóa `server/tools/experiments/smoke_server.py`, không test nào bị xóa. Các công cụ khác của thí nghiệm đã bỏ vẫn giữ vì phần giữ lại còn dẫn tới:
   - `run_reloc_trials.py`, `eval_reloc.py`: `test_change_detection.py` import;
   - `run_replacement_trials.py`, `eval_replacement.py`, `guide_placement.py`: `make_figures.py`, `make_tables.py` và test của chúng dẫn tới;
@@ -34,7 +57,7 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 
 **Trạng thái dữ liệu:** chưa có ảnh E3 val/test, chưa có ngưỡng nào được chọn. Không có kết quả nào phải chạy lại. Báo cáo E0 (`reports/E0_20261218/`) tính bằng code trước v2.3 và giữ nguyên.
 
-**Tag đề xuất:** `cita-protocol-v2.3` trên commit cuối của nhánh trước khi chụp test. P tự tạo. Tag cũ không đổi.
+**Tag đề xuất:** `cita-protocol-v2.3` trên commit cuối của nhánh trước khi chụp test. P tự tạo.
 
 ### Quyết định của P (23/12)
 - E3 là lõi; E1 nhỏ, tùy chọn. Bỏ E2 đầy đủ, H1b, H1c, H2a, TOST, quay bán tổng hợp. Không làm mục B6 (golden bằng mặt phẳng).

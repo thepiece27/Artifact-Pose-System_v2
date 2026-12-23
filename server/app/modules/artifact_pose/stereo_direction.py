@@ -90,7 +90,7 @@ def axis_angle_deg(u, v) -> float:
 
 def diamond_stereo_transform(left_diamond: dict | None, right_image, K, D, quality: QualityConfig = DEFAULT_QUALITY,
                              native=None) -> np.ndarray | None:
-    """T_right_left from the two Diamond poses (the cita-baseline estimate), or None."""
+    """T_right_left from the two Diamond poses (the eaed45e estimate), or None."""
     from .common import detect_diamond
     if left_diamond is None:
         return None

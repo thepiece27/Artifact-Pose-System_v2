@@ -3,7 +3,7 @@
 Control variables q = [x_mm, z_mm, yaw_deg, pitch_deg]; conversion to stepper
 steps / servo degrees happens only at the boundary (``ActuatorCommand.to_move_payload``).
 
-* ``FixedMappingController`` (C-A, C-B): the cita-baseline logic of
+* ``FixedMappingController`` (C-A, C-B): the eaed45e logic of
   ``inspection_service`` verbatim: Diamond-frame translation correction x
   1000 x STEPS_PER_MM x SIGN, Euler pan/tilt x SIGN, alternating translation /
   rotation phases with smart-skip.
@@ -138,13 +138,13 @@ class ControlState:
 # ---------------------------------------------------------------------------
 
 class FixedMappingController:
-    """Verbatim extraction of inspection_service (cita-baseline, lines 971-1070)."""
+    """Verbatim extraction of inspection_service (eaed45e, lines 971-1070)."""
 
     name = "fixed_mapping"
 
     def __init__(self, *, steps_per_mm: float, sign_x: int, sign_z: int, sign_pan: int, sign_tilt: int,
                  active_axes: tuple | None = None, servo_enabled: bool = True) -> None:
-        """``active_axes`` (profile rig): None = all four axes, the cita-baseline payload.
+        """``active_axes`` (profile rig): None = all four axes, the eaed45e payload.
         ``servo_enabled=False`` (K7a): every step is a translation step."""
         self.steps_per_mm = steps_per_mm
         self.sign_x, self.sign_z, self.sign_pan, self.sign_tilt = sign_x, sign_z, sign_pan, sign_tilt

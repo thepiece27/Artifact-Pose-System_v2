@@ -1,4 +1,4 @@
-"""P0 = the inspection pipeline of tag ``cita-baseline`` (PBL).
+"""P0 = the inspection pipeline of commit ``eaed45e`` (PBL).
 
 Moved verbatim from ``InspectionService`` (``_analyze_against_reference`` and
 its static helpers); behaviour is unchanged, including the known coordinate
@@ -36,7 +36,7 @@ EARLY_EXIT_CONF  = 0.40   # skip wide crop if tight already >= this conf
 
 def analyze_legacy(*, current_path: Path, reference_path: Path | None, artifact_id: str, ts_ms: int,
                    model_service: Any, model_name: str, uploads_artifacts_dir: Path) -> dict[str, Any]:
-    """cita-baseline ``InspectionService._analyze_against_reference`` (P0), moved verbatim.
+    """eaed45e ``InspectionService._analyze_against_reference`` (P0), moved verbatim.
 
     Only instance attribute references were replaced by parameters / module
     constants. Addition (CITA): ``result['cita_regions']`` lists the contour

@@ -1,7 +1,7 @@
 """AIInputPackage (schema ``cita.ai_input.v1``, Appendix B.3) and YOLO glue.
 
 The package lists the SSIM regions (reference frame) and, for each, a tight
-and a wide crop (padding as cita-baseline: 30 % / >= 40 px and 70 % / >= 120 px)
+and a wide crop (padding as eaed45e: 30 % / >= 40 px and 70 % / >= 120 px)
 cut from:
 
 * ``aligned`` (default): the full-resolution current image warped into the
@@ -11,7 +11,7 @@ cut from:
 
 Each crop carries ``bbox_src_xyxy`` + ``src`` so YOLO boxes can be mapped
 back (``map_detections_to_ref``). ``run_two_phase_yolo`` reproduces the
-cita-baseline tight/wide phases, early exit (>= 0.40) and class-aware NMS
+eaed45e tight/wide phases, early exit (>= 0.40) and class-aware NMS
 exactly; the model call (``ModelService.detect_crops_batch``) is unchanged.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ SCHEMA = "cita.ai_input.v1"
 
 
 def pad_box(bx: int, by: int, bw: int, bh: int, pad_factor: float, min_pad: int, w: int, h: int) -> tuple:
-    """cita-baseline ``_pad_crop`` (square box around the contour)."""
+    """eaed45e ``_pad_crop`` (square box around the contour)."""
     side = max(bw, bh)
     pad = max(min_pad, int(side * pad_factor))
     half = (side // 2) + pad
@@ -118,7 +118,7 @@ def map_detections_to_ref(dets: list[dict], crop_meta: dict, H_ref_from_cur=None
 
 def run_two_phase_yolo(package: dict, arrays: dict, *, model_service, model_name: str, ssim_source: np.ndarray,
                        reference: np.ndarray) -> list[dict]:
-    """cita-baseline Phase A (tight) / Phase B (wide) / NMS on package crops."""
+    """eaed45e Phase A (tight) / Phase B (wide) / NMS on package crops."""
     H = package.get("H_ref_from_cur")
     tight_list, wide_candidates = [], []
     regions = package["regions"]
@@ -154,7 +154,7 @@ def run_two_phase_yolo(package: dict, arrays: dict, *, model_service, model_name
     wide = model_service.detect_crops_batch(model_name, wide_list, conf=legacy.YOLO_CONF,
                                             sub_batch=legacy.YOLO_SUB_BATCH) if wide_list else []
     wide_ref = map_detections_to_ref(wide, {"src": regions[0]["crops"]["wide"]["src"] if regions else "aligned"}, H)
-    # NMS in the reference frame (class-aware, IoU 0.45) as cita-baseline.
+    # NMS in the reference frame (class-aware, IoU 0.45) as eaed45e.
     combined = legacy.nms_detections([dict(d, bbox_xyxy=d["bbox_ref_xyxy"]) for d in tight_ref + wide_ref],
                                      legacy.NMS_IOU_THRESH)
     return [{"class_name": d["class_name"], "confidence": d["confidence"],

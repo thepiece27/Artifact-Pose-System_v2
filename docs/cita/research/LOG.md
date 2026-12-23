@@ -4,7 +4,7 @@
 
 ## Đợt 0 – Đọc dự án (14/12/2026)
 
-- Clone `cita/experiment-ready` tại `61b14e3` (= `cita-exp-v1.2`). Tạo nhánh làm việc cục bộ `cita/research-v2` (không push).
+- Clone `cita/experiment-ready` tại `61b14e3` (mã mới: `5751257`). Tạo nhánh làm việc cục bộ `cita/research-v2` (không push).
 - `docs/cita/plan/` không có trong repo → đọc kế hoạch v1.0, hai prompt cũ và báo cáo PBL5 từ Project claude.ai.
 - `pytest -q` trên Linux (Python 3.11.18, lock file): 170 passed, 1 skipped. `compileall` sạch. Chưa chạy Windows.
 - Không mở các file `.env*`.
@@ -61,7 +61,7 @@
 - trang CITA 2027, trang tải Raspberry Pi OS, PyPI.
 
 **Đã kiểm:**
-- Nhánh remote `feature/update_device` là nhánh cũ (09/2026), đã nằm trong `main` → không có code mới so với `cita-exp-v1.2`.
+- Nhánh remote `feature/update_device` là nhánh cũ (09/2026), đã nằm trong `main` → không có code mới so với commit `5751257`.
 - `paho-mqtt` 2.2.0 chạy được `Client(client_id=…)` theo kiểu gọi của code Pi.
 
 **Kết quả:** `research/R5_rereview_v2.1.md`.

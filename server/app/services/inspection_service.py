@@ -36,7 +36,7 @@ class InspectionService:
         profile: Any = None,
     ) -> None:
         self._settings = settings
-        # CITA profile (None / pbl_legacy = cita-baseline behaviour).
+        # CITA profile (None / pbl_legacy = eaed45e behaviour).
         self._profile = profile
         self._pose_service = pose_service
         self._model_service = model_service
@@ -313,7 +313,7 @@ class InspectionService:
     # ─────────────────────────────────────────────────────────────────────────
 
     def _analyze_against_reference(self, *, current_path: Path, reference_path: Path | None, artifact_id: str, ts_ms: int) -> dict[str, Any]:
-        """Same signature and result keys as cita-baseline.
+        """Same signature and result keys as eaed45e.
 
         P0 (default, pbl_legacy) runs the original code (moved verbatim to
         ``change_detection.legacy``); P1-P4 run the CITA pipelines selected by
@@ -423,7 +423,7 @@ class InspectionService:
 
         # CITA experiment arms (workflow.cita_arm or a non-legacy control
         # profile) use the AlignmentSession state machine; everything else
-        # follows the cita-baseline loop below unchanged.
+        # follows the eaed45e loop below unchanged.
         cita_profile = (self._cita_alignment_profile(workflow)
                         if auto_alignment_loop and device_id else None)
         if cita_profile is not None:
@@ -554,7 +554,7 @@ class InspectionService:
                 # Alternates: 0 → 1 → 0 → 1 … until both axes are within tolerance.
                 # Smart-skip: if current phase's axis is already converged, jump ahead.
                 # Fixed mapping (C-A logic) lives in control.FixedMappingController;
-                # the computation below is identical to cita-baseline.
+                # the computation below is identical to eaed45e.
                 fixed_step = self._fixed_mapping_controller().legacy_step(
                     deviation, self._alignment_phase.get(alignment_key, 0)
                 )

@@ -208,7 +208,7 @@ def test_profile_rules_registry_and_server_routing():
     from app.experiments.profiles import Profile
     from app.services.inspection_service import InspectionService
     assert InspectionService._profile_needs_cita_loop(prof)
-    plain = Profile()                                       # cita-baseline defaults: legacy path
+    plain = Profile()                                       # eaed45e defaults: legacy path
     assert not InspectionService._profile_needs_cita_loop(plain)
     servo_off = dataclasses.replace(plain, rig=dataclasses.replace(plain.rig, servo_enabled=False,
                                                                    active_axes=("x_mm", "z_mm")))

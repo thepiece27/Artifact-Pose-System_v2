@@ -1,10 +1,10 @@
-# Behaviour of the code at tag cita-baseline (eaed45e). Selecting this profile
+# Behaviour of the code at commit eaed45e. Selecting this profile
 # (or no profile at all) must not change anything the server/app/device does.
 # NOTE: the sigmas below are the values hard-coded in geometry.QualityConfig at
-# cita-baseline (0.5 / 1.5 px), NOT the PBL report weights (Omega_d = 1e4 I,
+# eaed45e (0.5 / 1.5 px), NOT the PBL report weights (Omega_d = 1e4 I,
 # Omega_o = I). Those PBL weights are branch M3 (see M3.yaml).
 name: pbl_legacy
-description: "cita-baseline behaviour (default when CITA_PROFILE is unset)"
+description: "eaed45e behaviour (default when CITA_PROFILE is unset)"
 seed: 2027
 pose:
   method: legacy            # = correction.run_correction_step as before

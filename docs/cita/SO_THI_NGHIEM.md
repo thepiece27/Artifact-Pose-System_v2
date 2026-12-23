@@ -10,7 +10,7 @@
 | [ ] | Val S0 + **cổng G1** | P000, P201, P021, P022 | ___ (G1: tối 26/12) | 4.2, 4.3 | `E3/P*_S0_*`, `data/E3/val_*` | P2 căn được ≥ 95% khung trên **từng** bản |
 | [ ] | Val S1 + nhãn val | P021, P022 | ___ | 4.2, 4.4 (a) | `data/E3/label/P02*_final.csv` | hai người gán riêng; `39 pairs S0, 24 pairs S1` mỗi bản |
 | [ ] | Chọn ngưỡng P2, PN | 4 bản val, S0, \|X\| ≤ 2 mm | ___ | 4.4 (b) | `configs/thresholds.yaml`, `thresholds_PN.yaml` | không có `WARNING` |
-| [ ] | Tag (P tạo) | – | ___ (trước ảnh test đầu tiên) | 4.4, 4.5 | `cita-protocol-v2.3`, tag ngưỡng | cây git sạch |
+| [ ] | Tag (P tạo) | – | ___ (trước ảnh test đầu tiên) | 4.4, 4.5 | `cita-protocol-v2.3`, `cita-thresholds-v2.3` | cây git sạch |
 | [ ] | **E3 test, 5 cặp** (đúng thứ tự) | [ ] P101:P102 · [ ] P103:P104 · [ ] P011:P111 · [ ] P013:P113 · [ ] P012:P112 | ___ | 4.5 | `E3/P1*`, `E3/P01*` | S0 in `24 pairs S0` trước khi tạo hư hại; S1 cặp cuối đạt trên laptop |
 | [ ] | E2 mini, golden = S0 | P112 | ___ | 4.5b | `E3/P112_R01`…`R10` | 10 lần × 3 khung |
 | [ ] | E2 mini, golden mới | P012 | ___ | 4.5b | `E3/P012_G2`, `P012_R01`…`R10` | 10 lần × 3 khung |
