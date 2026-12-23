@@ -1,0 +1,3 @@
+gain x1.0 mean gray 43 ORB kept L/R 261/169 on painting 145 matches 24 of which on painting 10
+gain x2.9 mean gray 74 ORB kept L/R 757/568 on painting 635 matches 122 of which on painting 111
+gain x5.8 mean gray 104 ORB kept L/R 839/957 on painting 718 matches 173 of which on painting 156

@@ -1,0 +1,1 @@
+GT-A: scale X 1.10369 Z 1.04035 | angle X-Z 92.799 deg | residual RMS 0.780 mm over 76 frames -> <repo>\docs\cita\reports\E0_20261218\data\gt_odometry_from_board.yaml

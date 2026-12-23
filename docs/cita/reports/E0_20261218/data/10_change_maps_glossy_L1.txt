@@ -1,0 +1,7 @@
+auto quad None
+/E0L1_P201_r2 gold1 P2 score 0.094 mean d 0.032 AFD 0.4 ecc True regions@tau [0, 0, 0, 0, 0]
+/E0L1_P201_r2 gold1 PN score 0.051 mean d 0.015 AFD None ecc True regions@tau [0, 0, 0, 0, 0]
+/E0L1_P201_r2 x+0 z+0 P2 score 0.098 mean d 0.034 AFD 0.5 ecc True regions@tau [0, 0, 0, 0, 0]
+/E0L1_P201_r2 x+0 z+0 PN score 0.053 mean d 0.015 AFD None ecc True regions@tau [2, 0, 0, 0, 0]
+/E0L1_P201_r2 x+10 z+0 P2 score 0.669 mean d 0.078 AFD 46.5 ecc True regions@tau [50, 50, 46, 26, 16]
+/E0L1_P201_r2 x+10 z+0 PN score 0.190 mean d 0.025 AFD None ecc True regions@tau [50, 50, 50, 17, 1]

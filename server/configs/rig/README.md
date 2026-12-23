@@ -6,6 +6,7 @@
 | File | Sinh bởi | Dùng bởi | Ghi chú |
 |---|---|---|---|
 | `gt_odometry.yaml` | `tools/experiments/fit_gt_odometry.py` (K13), từ phiên E0.6 | `eval_pose.py --gt odometry\|both` (GT-A); bộ điều khiển 2 trục (K7a) | Đây là đường dẫn mặc định của K13; đổi được bằng tham số dòng lệnh. File bị từ chối nếu được ước lượng từ phiên thuộc tập đánh giá. Khóa trong tag `cita-params-v2.1` |
+| `slider_scale_caliper.yaml` | người đo điền, theo mẫu `slider_scale_caliper.example.yaml` (giao thức v2.3) | `measure_pair_offsets.py --gt-odometry` | Chưa đo thì không có file này; không điền 1.0. Mẫu chỉ có `null` |
 
 - `noise_model*.yaml` (E0.2–E0.3, `e0_noise.py`) **vẫn nằm ở `server/configs/`**:
   - profile `M4`, `M4-jitter`, `proposed` trỏ tới `configs/noise_model.yaml` và `configs/noise_model_jitter.yaml`;

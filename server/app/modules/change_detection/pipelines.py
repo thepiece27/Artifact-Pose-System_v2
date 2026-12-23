@@ -11,7 +11,7 @@ P4  YOLO on the current image only (no reference). Its boxes are mapped to
 PN  Nishidate et al. 2023 -- OUR REIMPLEMENTATION (external baseline, K5): CLAHE
     on the L channel of Lab for both images, ECC MOTION_HOMOGRAPHY from the
     identity (pyramid, ROI mask), |dL| / 255 -> Gaussian blur -> fixed threshold
-    tau_PN (validation) -> opening -> minimum area (mm^2). Status ``ecc_failed``
+    tau_PN (validation) -> opening -> minimum area (mm^2). Status ``registration_failed``
     when ECC does not converge (fixed-camera assumption of the method).
     Assumptions (full text not read when written; to be checked by P): CLAHE
     clip 2.0 / tile 8 on L only, a global fixed threshold on |dL|, opening 3x3 x2,
@@ -36,7 +36,8 @@ from . import legacy
 from .ai_input import build_package, map_box_to_ref, run_two_phase_yolo
 from .photometric import normalize
 from .regions import extract_regions, image_score, load_thresholds, min_area_px, threshold_map
-from .registration import ecc_identity, legacy_whole_frame, roi_homography
+from .registration import (REGISTRATION_VERSION, ecc_identity, legacy_whole_frame, registration_params,
+                           roi_homography)
 from .roi import auto_detect_quad, load_roi, px_per_mm as roi_px_per_mm, roi_mask
 from .ssim_map import legacy_ssim, standard_ssim
 
@@ -44,13 +45,29 @@ from .ssim_map import legacy_ssim, standard_ssim
 PN_CODES = ("PN", "PN+")
 
 
+class _NoDetector:
+    """P0 without a YOLO model: the legacy code would raise after its SSIM regions are done and report ``failed``."""
+
+    def detect_image(self, *_args, **_kwargs) -> list:
+        return []
+
+    def detect_crops_batch(self, *_args, **_kwargs) -> list:
+        return []
+
+
 def _full_frame_polygon(shape) -> np.ndarray:
     h, w = shape[:2]
     return np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], float)
 
 
+def _failed_compare(reg) -> dict:
+    """A failed registration is never compared (v2.3, one rule for P2 / P3 / PN / PN+): no difference map."""
+    return {"reg": reg, "aligned": None, "valid": None, "d": None, "diff_uint8": None, "ssim": None, "ssim_roi": None,
+            "photometric": {"mode": "none"}}
+
+
 def compare(code: str, reference: np.ndarray, current: np.ndarray, cfg, roi_polygon) -> dict:
-    """Registration + photometric + SSIM difference map (no threshold)."""
+    """Registration + photometric + SSIM difference map (no threshold); ``d`` is None when the registration failed."""
     if current.shape[:2] != reference.shape[:2]:
         current = cv2.resize(current, (reference.shape[1], reference.shape[0]))
     if code == "P1":
@@ -73,6 +90,8 @@ def compare(code: str, reference: np.ndarray, current: np.ndarray, cfg, roi_poly
                                  max_side_px=cfg.ecc.max_side_px)
         else:
             reg = legacy_whole_frame(current, reference, roi_polygon)
+        if reg.failure:
+            return _failed_compare(reg)
         aligned = reg.aligned if reg.aligned is not None else current
         valid = reg.valid_mask
         if valid is None:
@@ -100,6 +119,8 @@ def compare(code: str, reference: np.ndarray, current: np.ndarray, cfg, roi_poly
             reg = roi_homography(current, reference, roi_polygon, ecc=cfg.ecc.enabled, levels=cfg.ecc.levels,
                                  max_iter=cfg.ecc.max_iter, eps=cfg.ecc.eps, erode_px=cfg.roi_erode_px,
                                  max_side_px=cfg.ecc.max_side_px)
+        if reg.failure:
+            return _failed_compare(reg)
         aligned = reg.aligned if reg.aligned is not None else current
         roi = roi_mask(reference.shape, roi_polygon, cfg.roi_erode_px)
         valid = roi if reg.valid_mask is None else cv2.bitwise_and(reg.valid_mask, roi)
@@ -171,19 +192,24 @@ def run_pipeline(code: str, *, reference: np.ndarray, current: np.ndarray, cfg, 
     roi_polygon = roi["polygon_ref_px"] if roi else _full_frame_polygon(reference.shape)
     ppm = px_per_mm if px_per_mm is not None else roi_px_per_mm(roi)
     out: dict[str, Any] = {"pipeline": code, "regions": [], "detections": [], "image_score": None, "ssim": None,
-                           "roi_afd_px": None, "ecc_ok": None, "ai_input_package_path": None, "status": "ok"}
+                           "roi_afd_px": None, "ecc_ok": None, "ai_input_package_path": None, "status": "ok",
+                           "registration_version": REGISTRATION_VERSION,
+                           "registration_params": registration_params(
+                               "legacy_whole_frame" if code in ("P0", "P1") else
+                               "roi_homography" if code == "P4" else cfg.registration, cfg)}
     if code == "P0":
         if reference_path is None or current_path is None:
             raise ValueError("P0 runs the legacy code on files: give reference_path and current_path")
         tmp = Path(out_dir) if out_dir else Path(tempfile.mkdtemp(prefix="p0_"))
         res = legacy.analyze_legacy(current_path=Path(current_path), reference_path=Path(reference_path),
-                                    artifact_id=artifact_id, ts_ms=ts_ms, model_service=model_service,
+                                    artifact_id=artifact_id, ts_ms=ts_ms, model_service=model_service or _NoDetector(),
                                     model_name=model_name, uploads_artifacts_dir=tmp)
         regions = [{"region_id": i, **r, "area_mm2": r["area_px"] / ppm ** 2 if ppm else None,
                     "score": r["area_px"]} for i, r in enumerate(res.get("cita_regions") or [])]
         out.update(regions=regions, ssim=res.get("ssim"), legacy=res,
                    image_score=None if res.get("ssim") is None else 1.0 - float(res["ssim"]),
                    detections=[dict(d, bbox_ref_xyxy=d["bbox_xyxy"]) for d in res.get("all_detections") or []],
+                   alignment_quality=res.get("alignment_quality"), sift_inliers=res.get("sift_inliers"),
                    status=res.get("analysis_status"))
         return out
     if code == "P4":
@@ -206,6 +232,11 @@ def run_pipeline(code: str, *, reference: np.ndarray, current: np.ndarray, cfg, 
                ssim_color=comp.get("ssim_color"), registration=reg.to_json(), roi_afd_px=reg.roi_afd_px,
                ecc_ok=reg.ecc_ok, photometric=comp["photometric"], alignment_quality=reg.quality,
                sift_inliers=reg.n_inliers)
+    if d is None:
+        out.update(status="registration_failed", aligned=None, d=None, valid=None)
+        if code == "P3":
+            out.update(verified_regions=[], image_score_verified=None)
+        return out
     mode = "otsu_legacy" if code == "P1" else cfg.threshold.mode
     tau, tau_src = (None, None) if code == "P1" else _tau(cfg, thresholds)
     mask, thr_info = threshold_map(d, comp["diff_uint8"], mode, tau, close=code not in PN_CODES)
@@ -219,10 +250,6 @@ def run_pipeline(code: str, *, reference: np.ndarray, current: np.ndarray, cfg, 
                valid_mask_ratio=round(valid_area / float(valid.size), 6), aligned=comp["aligned"], d=d, valid=valid)
     if code in PN_CODES:
         out["difference"] = comp["difference"]
-        if code == "PN" and not reg.ecc_ok:
-            out["status"] = "ecc_failed"
-        elif code == "PN+" and reg.H_ref_from_cur is None:
-            out["status"] = "registration_failed"
     if code in ("P1", "P3") and model_service is not None and cfg.yolo:
         pkg_dir = Path(out_dir) / "ai_input" if out_dir else None
         package, arrays = build_package(
@@ -302,6 +329,11 @@ def run_server_pipeline(profile, *, current_path: Path, reference_path: Path | N
     except Exception as exc:
         legacy.logger.error(f"[analyze:{code}] pipeline error: {exc}", exc_info=True)
         result.update(analysis_status="failed", analysis_error=f"pipeline_error:{type(exc).__name__}")
+        return result
+    if res["status"] == "registration_failed":
+        result.update(analysis_status="failed", analysis_error="registration_failed",
+                      alignment_quality=res["alignment_quality"], sift_inliers=res["sift_inliers"],
+                      auto_description="Registration failed: the images were not compared.", roi_source=roi.get("source"))
         return result
     dets = [{"class_name": d["class_name"], "confidence": d["confidence"],
              "bbox_xyxy": [int(round(v)) for v in d.get("bbox_ref_xyxy", d["bbox_xyxy"])],

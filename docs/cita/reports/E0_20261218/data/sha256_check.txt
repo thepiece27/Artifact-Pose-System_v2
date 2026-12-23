@@ -1,0 +1,2 @@
+Lệnh: cd server/data/sessions && sha256sum -c E0_1712.sha256
+Kết quả 22/12/2026: exit 0; 313 dòng, không tệp nào sai; 296 ảnh f*.png trong các phiên.

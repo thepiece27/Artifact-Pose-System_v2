@@ -1,0 +1,14 @@
+x2.9 diamond: 72 points, height med -3.3 p10..p90 -8.3..-0.1 mm | 53 points, height med -5.2 p10..p90 -10.4..-0.9 mm | 44 points, height med -3.8 p10..p90 -10.0..-0.3 mm
+    M1: ORB used 0/27; vs command med 2.43 p90 3.76 max 4.06; vs whole field med 2.71 p90 3.80 max 4.58 mm
+    M4: ORB used 26/27; vs command med 1.71 p90 3.76 max 3.99; vs whole field med 1.28 p90 3.36 max 3.59 mm
+x2.9 commanded: 18 points, height med 36.8 p10..p90 26.3..45.0 mm | 23 points, height med 39.0 p10..p90 27.6..45.6 mm | 23 points, height med 36.8 p10..p90 22.8..44.4 mm
+    M1: ORB used 0/27; vs command med 2.43 p90 3.76 max 4.06; vs whole field med 2.71 p90 3.80 max 4.58 mm
+    M4: ORB used 1/27; vs command med 2.45 p90 3.82 max 4.50; vs whole field med 2.42 p90 3.76 max 4.14 mm
+x2.9 commanded_epipolar: 23 points, height med 36.7 p10..p90 25.8..46.9 mm | 29 points, height med 38.8 p10..p90 26.4..48.7 mm | 23 points, height med 38.3 p10..p90 24.8..47.1 mm
+    e0_stereo_check inputs (limits: 2 mm, 1 deg): Diamond baseline - 100 mm = -0.58, 0.20, -0.98 mm; angle Diamond-epipolar = 2.28, 2.33, 1.97 deg
+    M1: ORB used 0/27; vs command med 2.43 p90 3.76 max 4.06; vs whole field med 2.71 p90 3.80 max 4.58 mm
+    M4: ORB used 1/27; vs command med 2.54 p90 3.82 max 4.50; vs whole field med 2.52 p90 3.76 max 4.14 mm
+x4.0 diamond: 88 points, height med -4.2 p10..p90 -10.1..0.1 mm | 62 points, height med -4.4 p10..p90 -10.5..-1.1 mm | 75 points, height med -3.9 p10..p90 -11.0..0.2 mm
+x4.0 commanded: 22 points, height med 33.6 p10..p90 19.8..42.8 mm | 24 points, height med 36.8 p10..p90 22.6..44.0 mm | 28 points, height med 35.3 p10..p90 22.7..43.5 mm
+x4.0 commanded_epipolar: 24 points, height med 51.9 p10..p90 32.2..69.6 mm | 28 points, height med 67.7 p10..p90 35.3..88.8 mm | 28 points, height med 37.1 p10..p90 22.6..44.0 mm
+    e0_stereo_check inputs (limits: 2 mm, 1 deg): Diamond baseline - 100 mm = -0.70, 0.18, -1.04 mm; angle Diamond-epipolar = 6.47, 10.81, 1.40 deg
