@@ -7,11 +7,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "server" / "tools" / "experiments"))
 
 import build_e3_pairs as B  # noqa: E402
+import calibrate_thresholds  # noqa: E402
 import eval_change  # noqa: E402
 import measure_pair_offsets  # noqa: E402
 import replay_change  # noqa: E402
@@ -84,6 +86,11 @@ def test_chain_build_measure_replay_eval(data, tmp_path):
     assert measure_pair_offsets.main(["--pairs", str(out), "--calib", cal, "--log-root", log]) == 0
     q = {p["pair_id"]: p for p in PairSet(out).pairs()}
     assert q["P021_S0_x10_z0_r0"]["offset_t_norm_mm"] == pytest.approx(10.0, abs=1.0)   # 960 px board: 0.07 deg = 0.8 mm at 65 cm
+    near = tmp_path / "near.yaml"                                     # v2.3: the threshold uses |X| <= 2 mm only
+    assert calibrate_thresholds.main(["--pairs", str(out), "--split", "val", "--max-offset-mm", "2", "--out", str(near),
+                                      "--log-root", log]) == 0
+    t = yaml.safe_load(near.read_text(encoding="utf-8"))
+    assert (t["n_unchanged_val"], t["n_changed_val"], t["max_offset_mm"]) == (1, 1, 2.0)
     thr = tmp_path / "t.yaml"
     thr.write_text("schema: cita.thresholds.v1\npipeline: P2\ntau: 0.35\n", encoding="utf-8")
     assert replay_change.main(["--pairs", str(out), "--pipelines", "P2", "--thresholds", str(thr), "--log-root", log,

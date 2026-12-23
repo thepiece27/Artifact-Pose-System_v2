@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paper figures F2, F3, F4 (PLAN_v2.1 §6.1) generated ONLY from evaluation outputs.
+"""Paper figures F2, F3, F4 (PLAN_v2.1 §6.1) and F5 (§17) generated ONLY from evaluation outputs.
 
     python tools/experiments/make_figures.py --e1 results/E1/eval.json --e3 results/E3/eval.json \
         [--e2r results/E2/eval_replacement.json] --out results/figures [--pipeline P2] [--lang en]
@@ -25,6 +25,9 @@ matplotlib is NOT a server requirement.
   steps a / b / c, from the eval's ``residuals`` list
   [{"trial", "step", "t_norm_mm", "R_norm_deg"}]; tau*_t of the glossy surface
   (from ``--e3``) as a band. CSV: ``F4_residuals.csv`` (+ ``F3_tau.csv``).
+* F5 (E3, protocol v2.3): image_score against the slider position on S0, two
+  panels (X, Z), one line per print, colour = surface, for ``--pipeline``; from
+  the CSV of ``eval_e3_prints.py`` (``--e3-prints``). CSV: ``F5_prints.csv``.
 """
 from __future__ import annotations
 
@@ -44,11 +47,11 @@ F3_KEYS = ["pipeline", "offset_type", "axis", "surface", "lighting", "unit", "le
 TAU_KEYS = ["pipeline", "surface", "lighting", "margin", "tau", "lo", "hi", "censored"]
 
 PLOT_SCRIPT = r'''#!/usr/bin/env python3
-"""Plot F2 / F3 / F4 from the CSV files written by make_figures.py (standard library + matplotlib).
+"""Plot F2 / F3 / F4 / F5 from the CSV files written by make_figures.py (standard library + matplotlib).
 
     python plot_figures.py <dir> [--pipeline P2] [--lang vi|en] [--methods M1,M2,M3,M4,M4-T]
 
-Writes <dir>/F2_e1_et.pdf|png, F3_tolerance.pdf|png, F4_replacement.pdf|png for the CSV files present.
+Writes <dir>/F2_e1_et.pdf|png, F3_tolerance.pdf|png, F4_replacement.pdf|png, F5_prints.pdf|png for the CSV files present.
 """
 import argparse
 import csv
@@ -70,12 +73,14 @@ TEXT = {
            "far_out": "FAR_out", "recall": "candidate recall", "trans": "translation (mm, measured; log(1 + d) axis)",
            "rot": "rotation (deg, synthetic; log(1 + d) axis)", "tau": "τ*_t", "tau_lines": "dotted: τ*_t (5 pp)",
            "res_t": "residual translation (mm)",
-           "res_R": "residual rotation (deg)", "step": "step"},
+           "res_R": "residual rotation (deg)", "step": "step", "slider": "slider displacement",
+           "per_print": "one line per print, undamaged stage"},
     "vi": {"et": "e_t khung đầu (mm)", "ecdf": "tỉ lệ vị trí", "floor": "sàn GT",
            "far_out": "FAR_out", "recall": "recall ứng viên", "trans": "tịnh tiến (mm, đo được; trục log(1 + d))",
            "rot": "quay (độ, bán tổng hợp; trục log(1 + d))", "tau": "τ*_t", "tau_lines": "chấm: τ*_t (biên 5 điểm %)",
            "res_t": "tịnh tiến còn lại (mm)",
-           "res_R": "quay còn lại (độ)", "step": "bước"},
+           "res_R": "quay còn lại (độ)", "step": "bước", "slider": "độ dời thanh trượt",
+           "per_print": "mỗi đường là một bản in, chưa hư hại"},
 }
 
 
@@ -225,6 +230,31 @@ def f4(d, plt, t):
     plt.close(fig)
 
 
+def f5(d, plt, t, pipeline):
+    rows = [r for r in read(d / "F5_prints.csv") if r["pipeline"] == pipeline and num(r["image_score"]) is not None]
+    if not rows:
+        return False
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2), sharey=True)
+    for ax, axis, key, other in zip(axes, "XZ", ("x_mm", "z_mm"), ("z_mm", "x_mm")):
+        for i, surf in enumerate(SURFACES[:2]):
+            for k, pid in enumerate(sorted({r["print_id"] for r in rows if r["surface"] == surf})):
+                pts = sorted((float(r[key]), float(r["image_score"])) for r in rows
+                             if r["print_id"] == pid and float(r[other]) == 0)
+                ax.plot([p[0] for p in pts], [p[1] for p in pts], linewidth=1.3, markersize=4,
+                        label=None if k else surf, **series(i))
+        ax.set_xlabel(f"{t['slider']} {axis} (mm)", color=INK)
+        ax.set_ylim(bottom=0)
+        style(ax)
+    axes[0].set_ylabel(f"{pipeline} image_score", color=INK)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.subplots_adjust(top=0.86, bottom=0.17, wspace=0.08)
+    fig.legend(handles, labels, frameon=False, fontsize=8, labelcolor=INK, loc="upper center", ncol=2,
+               title=t["per_print"], title_fontsize=8)
+    save(fig, d, "F5_prints")
+    plt.close(fig)
+    return True
+
+
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("dir")
@@ -245,6 +275,8 @@ def main(argv=None):
     if (d / "F4_residuals.csv").is_file():
         f4(d, plt, t)
         made.append("F4")
+    if (d / "F5_prints.csv").is_file() and f5(d, plt, t, args.pipeline):
+        made.append("F5")
     print("plotted: " + (", ".join(made) or "nothing"))
     return 0
 
@@ -308,6 +340,13 @@ def f4_data(eval_path: Path, out: Path) -> list[Path]:
     return [write_csv(out / "F4_residuals.csv", ["trial", "step", "t_norm_mm", "R_norm_deg"], ev["residuals"])]
 
 
+def f5_data(csv_path: Path, out: Path) -> list[Path]:
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["stage"] == "0"]
+    return [write_csv(out / "F5_prints.csv", ["print_id", "surface", "pipeline", "x_mm", "z_mm", "image_score", "n",
+                                              "n_failed"], rows)]
+
+
 def have_matplotlib() -> bool:
     return importlib.util.find_spec("matplotlib") is not None
 
@@ -317,6 +356,7 @@ def main(argv=None) -> int:
     parser.add_argument("--e1", default=None, help="eval_pose JSON (F2)")
     parser.add_argument("--e1-gt", choices=("board", "odometry"), default="board")
     parser.add_argument("--e3", default=None, help="eval_change v1.4 JSON (F3; tau*_t band of F4)")
+    parser.add_argument("--e3-prints", default=None, help="CSV of eval_e3_prints.py (F5)")
     parser.add_argument("--e2r", default=None, help="eval_replacement JSON with 'residuals' (F4, K6)")
     parser.add_argument("--out", required=True, help="output directory")
     parser.add_argument("--pipeline", default="P2", help="pipeline of F3")
@@ -324,8 +364,8 @@ def main(argv=None) -> int:
     parser.add_argument("--lang", choices=("vi", "en"), default="en")
     add_log_args(parser)
     args = parser.parse_args(argv)
-    if not (args.e1 or args.e3 or args.e2r):
-        parser.error("give at least one of --e1, --e3, --e2r")
+    if not (args.e1 or args.e3 or args.e2r or args.e3_prints):
+        parser.error("give at least one of --e1, --e3, --e3-prints, --e2r")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
@@ -335,6 +375,8 @@ def main(argv=None) -> int:
         written += f3_data(Path(args.e3), out)
     if args.e2r:
         written += f4_data(Path(args.e2r), out)
+    if args.e3_prints:
+        written += f5_data(Path(args.e3_prints), out)
     script = out / "plot_figures.py"
     script.write_text(PLOT_SCRIPT, encoding="utf-8")
     plotted = have_matplotlib()
@@ -345,8 +387,8 @@ def main(argv=None) -> int:
     else:
         print("matplotlib not found: CSV + plot script written; plot on a machine with matplotlib:\n  python "
               + " ".join(f'"{c}"' if " " in c else c for c in cmd[1:]))
-    inputs = [p for p in (args.e1, args.e3, args.e2r) if p]
-    log_tool_run("+".join(e for e, p in (("E1", args.e1), ("E3", args.e3), ("E2", args.e2r)) if p), "make_figures",
+    inputs = [p for p in (args.e1, args.e3, args.e2r, args.e3_prints) if p]
+    log_tool_run("+".join(e for e, p in (("E1", args.e1), ("E3", args.e3 or args.e3_prints), ("E2", args.e2r)) if p), "make_figures",
                  inputs=inputs, log_root=args.log_root, run_id=args.run_id,
                  outputs={"csv": [str(p) for p in written], "script": str(script), "plotted": plotted,
                           "pipeline": args.pipeline, "lang": args.lang})

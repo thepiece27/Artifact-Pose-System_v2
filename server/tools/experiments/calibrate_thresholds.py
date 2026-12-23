@@ -60,6 +60,8 @@ def main(argv=None) -> int:
     p.add_argument("--target-far", type=float, default=0.05)
     p.add_argument("--tau-grid", default="0.05:0.95:0.005", help="start:stop:step")
     p.add_argument("--min-area-grid", default=None, help="comma list of min_area_mm2 to search")
+    p.add_argument("--max-offset-mm", type=float, default=None,
+                   help="use only the pairs with offset_mm <= this (protocol v2.3: 2)")
     p.add_argument("--out", default="configs/thresholds.yaml")
     p.add_argument("--force", action="store_true")
     add_common_args(p, profile_default="P2")
@@ -83,6 +85,8 @@ def main(argv=None) -> int:
         roi = s.roi()
         ppm = s.manifest.get("px_per_mm") or roi_ppm(roi)
         for q in s.pairs():
+            if args.max_offset_mm is not None and float(q["offset_mm"]) > args.max_offset_mm:
+                continue
             cv2.setRNGSeed(seed)
             ref, cur = cv2.imread(str(q["golden_path"])), cv2.imread(str(q["current_path"]))
             comp = compare(args.pipeline, ref, cur, cfg, roi["polygon_ref_px"] if roi else
@@ -137,7 +141,7 @@ def main(argv=None) -> int:
             "min_area_mm2": best["min_area_mm2"], "target_far": args.target_far, "achieved_far_val": best["far"],
             "val_region_recall": best["val_region_recall"], "n_unchanged_val": len(unchanged),
             "n_changed_val": len(changed), "candidates": candidates, "warning": warning,
-            "registration_version": REGISTRATION_VERSION,
+            "max_offset_mm": args.max_offset_mm, "registration_version": REGISTRATION_VERSION,
             "registration_params": registration_params(cfg.registration, cfg),
             "n_registration_failed": len(dropped), "registration_failed": dropped,
             "sources": [{"pairs": s.session_id, "split": s.split} for s in sets],

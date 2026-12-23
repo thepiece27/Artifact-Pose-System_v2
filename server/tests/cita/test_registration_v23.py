@@ -139,5 +139,7 @@ def test_calibration_drops_failed_pairs_and_replay_logs_the_version(tmp_path, ca
     rows = read_jsonl(tmp_path / "logs" / "E3" / "r.jsonl")
     assert all(r["output"]["registration_version"] == "v2.3" and r["output"]["registration_params"] for r in rows)
     assert [r["status"] for r in rows if r["arm"] == "P2"] == ["ok", "registration_failed", "ok"]
-    assert all(r["output"]["alignment_quality"] for r in rows if r["arm"] == "P0")
+    p0 = [r for r in rows if r["arm"] == "P0"]                          # no YOLO model: P0 is still scored, not "failed"
+    assert [r["status"] for r in p0] == ["ok"] * 3 and p0[0]["output"]["alignment_quality"] == "sift_homography"
+    assert [eval_change.is_failed(r) for r in p0] == [False, p0[1]["output"]["alignment_quality"] == "resize_fallback", False]
     assert json.dumps(rows[-1]["output"]["registration"])

@@ -45,6 +45,16 @@ from .ssim_map import legacy_ssim, standard_ssim
 PN_CODES = ("PN", "PN+")
 
 
+class _NoDetector:
+    """P0 without a YOLO model: the legacy code would raise after its SSIM regions are done and report ``failed``."""
+
+    def detect_image(self, *_args, **_kwargs) -> list:
+        return []
+
+    def detect_crops_batch(self, *_args, **_kwargs) -> list:
+        return []
+
+
 def _full_frame_polygon(shape) -> np.ndarray:
     h, w = shape[:2]
     return np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], float)
@@ -192,7 +202,7 @@ def run_pipeline(code: str, *, reference: np.ndarray, current: np.ndarray, cfg, 
             raise ValueError("P0 runs the legacy code on files: give reference_path and current_path")
         tmp = Path(out_dir) if out_dir else Path(tempfile.mkdtemp(prefix="p0_"))
         res = legacy.analyze_legacy(current_path=Path(current_path), reference_path=Path(reference_path),
-                                    artifact_id=artifact_id, ts_ms=ts_ms, model_service=model_service,
+                                    artifact_id=artifact_id, ts_ms=ts_ms, model_service=model_service or _NoDetector(),
                                     model_name=model_name, uploads_artifacts_dir=tmp)
         regions = [{"region_id": i, **r, "area_mm2": r["area_px"] / ppm ** 2 if ppm else None,
                     "score": r["area_px"]} for i, r in enumerate(res.get("cita_regions") or [])]
