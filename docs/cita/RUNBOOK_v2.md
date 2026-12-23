@@ -224,6 +224,20 @@ grep -h '"ExposureTime"' device_agent/data/sessions/E3.EXP/*/manifest.json | sor
 
 Giá trị thực đo khác mức yêu cầu hơn 1 % → **DỪNG, báo P**.
 
+Trên laptop (PowerShell, trong `server/`, đã bật `.venv`; mỗi lệnh một dòng):
+
+```powershell
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3.EXP" data/sessions/
+# ROI tranh: mở ảnh golden bằng Paint, đọc pixel 4 góc PHẦN TRANH (trên-trái; trên-phải; dưới-phải; dưới-trái); W,H = cỡ phần tranh đo bằng thước, mm
+python tools/experiments/define_roi.py --image data/sessions/E3.EXP/EXP_P201_020/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P201_exp.json
+python tools/experiments/define_roi.py --image data/sessions/E3.EXP/EXP_P022_020/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P022_exp.json
+# mở data/E3/roi/P201_exp.png và P022_exp.png: khung vàng phải trùng mép tranh
+python tools/experiments/check_exposure.py --sessions "data/sessions/E3.EXP/EXP_*" --roi P201=data/E3/roi/P201_exp.json P022=data/E3/roi/P022_exp.json
+```
+
+- Dòng cuối in `US=...` là mức phải dùng ở 4.2 và 4.5. Báo P mức này để ghi CHANGELOG.
+- `No level qualifies`, hoặc có dòng `EXPOSURE NOT AS REQUESTED` → **DỪNG, báo P**.
+
 ### 4.2 (ii) Val và cổng G1: S0 của P000, P201, P021, P022; S1 của P021, P022
 
 ```bash
@@ -240,7 +254,83 @@ val_s1 P022
 
 **Chưa tạo hư hại trước khi S0 của bản đó đạt cổng G1:** hỏng S0 mà tranh đã có hư hại thì không chụp lại được.
 
-## 5. E2 (19/12; laptop điều phối, không server/MQTT/DB; PLAN §14.3: 2 tranh × 8 lần, a → c)
+### 4.3 Laptop: cổng G1 ngay sau S0 của từng bản val
+
+```powershell
+# thay P021 / matte bằng bản đang chụp: P000 matte, P201 glossy, P021 matte, P022 glossy
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P021_S0_*" data/sessions/E3/
+python tools/experiments/define_roi.py --image data/sessions/E3/P021_S0_X/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P021.json
+python tools/experiments/check_exposure.py --sessions "data/sessions/E3/P021_S0_*" --roi P021=data/E3/roi/P021.json
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/sessions/E3/P021_S0_Z --roi data/E3/roi/P021.json --surface matte --split val --print-id P021 --lighting L1 --out data/E3/val_P021 --g1
+```
+
+- `PASS` (P2 ≥ 95 %, tức ≥ 38/39 khung) → tạo hư hại tại chỗ, ghi nhật ký hư hại (CL5), chụp S1. P000, P201 không có S1.
+- `FAIL` → **chưa tạo hư hại, báo P** kèm bảng in ra (có cả PN và P0).
+- Mỗi lần gắn lại bản in phải làm ROI mới; không dùng lại `*_exp.json`.
+
+### 4.4 Laptop: nhãn hư hại và ngưỡng (sau khi xong val)
+
+```powershell
+# (a) nhãn, cho P021 (matte) rồi P022 (glossy)
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P021_S1_*" data/sessions/E3/
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/sessions/E3/P021_S0_Z --s1 data/sessions/E3/P021_S1_X data/sessions/E3/P021_S1_Z --roi data/E3/roi/P021.json --surface matte --export-label data/E3/label/P021.png
+# mở data/E3/label/P021.png (đã căn về golden), đọc hộp từng hư hại, ghi data/E3/label/P021.csv, dòng đầu: x1,y1,x2,y2,type,size_mm
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/sessions/E3/P021_S0_Z --s1 data/sessions/E3/P021_S1_X data/sessions/E3/P021_S1_Z --roi data/E3/roi/P021.json --surface matte --damage data/E3/label/P021.csv --out data/E3/val_P021 --force
+
+# (b) ngưỡng của P2 và PN: S0, |X| <= 2 mm, Z = 0 của 4 bản val = 60 cặp, 12 vị trí (khung cùng vị trí KHÔNG độc lập)
+python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_P000 data/E3/val_P201 data/E3/val_P021 data/E3/val_P022 --split val --pipeline P2 --max-offset-mm 2 --out configs/thresholds.yaml
+python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_P000 data/E3/val_P201 data/E3/val_P021 data/E3/val_P022 --split val --pipeline PN --max-offset-mm 2 --out configs/thresholds_PN.yaml
+```
+
+- Đọc dòng `registration failed: ...` và `n_unchanged_val` trong file ngưỡng: phải là 60 trừ số cặp căn hỏng. Có `WARNING` → báo P.
+- P commit hai file ngưỡng và tạo tag ngưỡng **trước khi chạy bất kỳ lệnh nào của 4.6**.
+
+### 4.5 (iii) Test S0 và S1: chụp đúng thứ tự, dừng sau một cặp trọn vẹn
+
+Trước khi chụp: P đã tạo tag `cita-protocol-v2.3`.
+
+```bash
+# Pi (đã làm 4.0); US = ĐÚNG mức của val
+US=SUA_SO_NAY
+# lặp cho từng bản, theo thứ tự: P101 P102 | P103 P104 | P011 P111 | P012 P112 | P013 P113   ( | = chỗ được dừng)
+P=P101
+$PY tools/capture_session.py --exp E3 $C jog --at-mark      # sau khi gắn bản và nhìn xe đúng vạch
+test_s0 $P
+# laptop kiểm S0 (dưới); đạt thì tạo hư hại TẠI CHỖ, không dời bản in, ghi nhật ký, rồi:
+test_s1 $P
+```
+
+```powershell
+# laptop, kiểm S0 trước khi tạo hư hại (matte: P101 P103 P011 P012 P013; glossy: P102 P104 P111 P112 P113)
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P101_S0_*" data/sessions/E3/
+python tools/experiments/define_roi.py --image data/sessions/E3/P101_S0_X/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm W,H --out data/E3/roi/P101.json
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P101_S0_X data/sessions/E3/P101_S0_Z --roi data/E3/roi/P101.json --surface matte --split test --print-id P101 --lighting L1 --out data/E3/test_P101
+```
+
+- Lệnh cuối phải in `24 pairs S0` (kiểm hash, phơi sáng, AWB, cỡ ảnh). **Không** chạy `--g1`, `replay_change`, `eval_*` trên bản test ở bước này: tỉ lệ căn hỏng cũng là kết quả test.
+- Chụp xong cả hai giai đoạn: làm nhãn như 4.4 (a), đổi `val_` thành `test_`. Kết quả phải là `24 pairs S0, 24 pairs S1`.
+- Thiếu giờ: dừng sau một cặp trọn vẹn (cả S0 và S1 của bản mờ và bản bóng). Ghi số cặp chốt vào CHANGELOG **trước** 4.6.
+
+### 4.6 Laptop: chạy test một lần (sau khi khóa ngưỡng và số cặp)
+
+```powershell
+# danh sách bản đã chốt; bớt đi nếu dừng sớm
+$T = "P101","P102","P103","P104","P011","P111","P012","P112","P013","P113" | ForEach-Object { "data/E3/test_$_" }
+python tools/experiments/measure_pair_offsets.py --pairs $T
+# replay: khoảng 20 s một cặp ảnh cho cả ba pipeline (đo trên laptop này) -> 10 bản ~ 2,5 giờ. Chạy 2 cửa sổ, mỗi cửa sổ một nửa:
+python tools/experiments/replay_change.py --pairs $T[0..4] --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_a --out-dir results/E3/replay
+python tools/experiments/replay_change.py --pairs $T[5..9] --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_b --out-dir results/E3/replay
+# xong cả hai:
+python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e3_test_a.jsonl logs/experiments/E3/e3_test_b.jsonl --pairs $T --pairing P101:P102,P103:P104,P011:P111,P012:P112,P013:P113 --out results/E3/prints
+python tools/experiments/make_figures.py --e3-prints results/E3/prints.csv --out results/figures --lang vi
+```
+
+- Chỉ khi đã đo thước kẹp: thêm `--gt-odometry configs/rig/slider_scale_caliper.yaml` vào `measure_pair_offsets.py`. Chưa đo thì bỏ; trục hoành là mm lệnh.
+- `matplotlib` không có trong `.venv`: lệnh cuối ghi CSV và `plot_figures.py`, in sẵn lệnh để vẽ bằng Python khác.
+- Cửa sổ thứ hai phải dán lại dòng `$T = ...`. Không chạy lại vào cùng `--run-id`: log ghi nối tiếp và công cụ sẽ từ chối bản ghi trùng.
+- Muốn thử chuỗi lệnh trước: chạy đúng khối này với các bộ `data/E3/val_*`, `--run-id e3_val`, `--pairing P021:P022`.
+
+## 5. E2 – **đã bỏ ở giao thức v2.3 (PLAN §17.1)**; giữ lệnh để tra (19/12; laptop điều phối, không server/MQTT/DB; PLAN §14.3: 2 tranh × 8 lần, a → c)
 
 - Nhánh (c) tính lệnh từ **M5** (3 khung mỗi lần chụp, mô hình nhiễu `configs/noise_model.yaml`; profile `C-2A`, trục slider từ `configs/rig/gt_odometry.yaml`). GT-B (tấm mốc) **chỉ để đo**, không đi vào lệnh. M5 có một dòng mô tả trong T2.
 - (16/12) Nhánh (b) đã cắt: chạy `--steps a,c`. `--n-trials 8` lấy đúng 8 mục đầu của danh sách 12 mục đã khóa (seed 2027; cùng danh sách cho cả hai tranh). `eval_replacement` khi không có b chỉ so a với c (McNemar, Wilcoxon).

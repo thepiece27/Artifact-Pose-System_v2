@@ -6,6 +6,7 @@
 > - v2.1 thay thế v2.0 (lưu ở `archive/PLAN_v2.md`) và v1.0 (18/11) ở mọi điểm mâu thuẫn.
 > - **Sửa đổi 16/12 (§14):** đã tháo pan-tilt; thu gọn phạm vi. §14 thay cho mọi chỗ mâu thuẫn trong file này và trong CODE_PLAN, SETUP, checklist, RUNBOOK.
 > - **Sửa đổi 16/12 lần 2 (§15):** bỏ M3 khỏi thiết kế thí nghiệm; ghi rõ g2o → SciPy; quy tắc gá camera. §15 thay cho mọi chỗ mâu thuẫn, kể cả §14.
+> - **Sửa đổi 23/12 (§17, giao thức v2.3):** E3 là lõi; bỏ E2, H1b, H1c, H2a, TOST; luật căn hỏng; đơn vị độc lập là bản in. §17 thay cho mọi chỗ mâu thuẫn, kể cả §14, §15. §16 (ghi chú 17/12) nằm ngoài repo.
 >
 > **Nguồn:** `research/R0`–`R3`, `R5`; mô hình `research/sim/fisher_pose.py`.
 > **Tự phản biện:** `research/R4_self_review.md` (§11) và `R5` (§12).
@@ -779,3 +780,77 @@ Chốt trước tag `cita-protocol-v2.1`; code tương ứng: `server/tools/expe
 - Độ cao so với mặt bàn **không** phải biến số của phân tích. Giữ giống nhau ở mọi thí nghiệm: khoảng cách camera–tranh ~65 cm (`--distance-cm 65`, LensPosition 1,5), nhìn thẳng; tranh, Diamond, bảng GT nằm trọn khung hình ở mọi vị trí lưới. Muốn đưa tranh vào giữa khung hình thì chỉnh giá tranh, không chỉnh camera.
 - Trong một phiên (golden → mọi khung; E3: S0 → S2 của một bản in): không đổi gì ngoài lệnh slider.
 - E2: nhấc và đặt lại rig trên **cùng mặt bàn**, không kê đế; mặt bàn giữ độ cao, pitch, roll (§1.4).
+
+---
+
+## 17. Giao thức v2.3 (chốt 23/12/2026, sau E0, trước mọi ảnh E3)
+
+> - §17 thay cho mọi chỗ mâu thuẫn trong §0–§15 và trong bản kế hoạch 17/12 (§16, nằm ngoài repo).
+> - PLAN_v2.1 + §17 = giao thức v2.3. Tag đề xuất `cita-protocol-v2.3` đặt trên commit chứa mục này; **P tự tạo, trước khi chụp test**. Các tag cũ giữ nguyên.
+> - Lúc chốt mục này chưa có ảnh E3 val hay test nào. Số E0 dưới đây là chẩn đoán, không phải kết quả của bài.
+
+### 17.1 Phạm vi
+- Lõi: **E3** (chịu lệch và phát hiện thay đổi). E1 nhỏ, tùy chọn, chỉ làm khi E3 xong.
+- Bỏ: E2 (H4), H1b, H1c, H2a, TOST, τ*_t làm kết luận, quay bán tổng hợp. Code cũ giữ nguyên, không gọi.
+- Không làm: Docker/g2o, VCE mới, M4-T, cải tiến M2, học sâu, giao diện gán nhãn.
+
+### 17.2 Lý do đổi (E0 chụp 18/12, `reports/E0_20261218/`)
+- P2 cũ không căn được phần lớn khung E0 (36 khung thử: 5 đạt): tranh chụp tối, tương phản thấp, điểm đặc trưng dồn vào tấm mốc.
+- PN hội tụ sai ở X = −40 mm (2 khung) mà vẫn báo thành công; khung hỏng của cả hai pipeline vẫn bị đem so ảnh.
+- Bàn trượt xoay camera quanh trục quang khoảng 0,6° khi đi −40 → +40 mm.
+- Trong ảnh thử trên bản bóng (P201, L1), điểm P2 tăng mạnh ở +10 mm. Mới có một bản, một mức dịch.
+
+### 17.3 Căn ảnh và định nghĩa "căn hỏng" (P2 và PN dùng chung một luật)
+- P2: SIFT trên ảnh cắt theo ROI tranh (ảnh hiện tại: ROI nở 8% bề ngang ảnh) + mask + CLAHE. CLAHE chỉ để tìm đặc trưng; ECC và so ảnh dùng ảnh gốc.
+- P2 hỏng khi: < 15 cặp điểm trong ROI, RANSAC không ra H, < 15 inlier, hoặc H vô lý. ECC không hội tụ mà RANSAC đạt: **không** hỏng, dùng H của RANSAC.
+- PN hỏng khi: ECC không hội tụ, ρ < 0,5, hoặc H vô lý.
+- "H vô lý" khi có một trong các điều sau:
+  - H không hữu hạn, lật hình, hoặc tứ giác ROI không lồi;
+  - diện tích tứ giác / diện tích ROI ngoài 0,8–1,25;
+  - có góc ROI dời quá 8% bề ngang ảnh.
+- P0: rơi về `resize_fallback` = căn hỏng. Code P0 không sửa.
+- Khung hỏng: không so ảnh, không vùng, `image_score` = null; đếm vào `failure_rate`; loại khỏi AUC, FAR, trung vị; hư hại trong khung đó tính là bỏ sót.
+- Mọi bản ghi log có `registration_version = "v2.3"` và tham số đã dùng.
+
+### 17.4 Bản in và lưới chụp
+- **Val:** P000, P201 (chỉ S0); P021, P022 (S0, S1). S0: X = −2, 0, 2, 5, 10, 20 (5 khung) và Z = 5, 10, 20 (3 khung). S1: như lưới test.
+- **Test:** 5 cặp mờ:bóng, chụp đúng thứ tự: P101:P102, P103:P104, P011:P111, P012:P112, P013:P113 (P111–P113 = bản bóng in thêm). S0 và S1: X = 0, 2, 5, 10, 20 và Z = 5, 10, 20, 3 khung mỗi vị trí.
+- Thiếu giờ thì dừng sau một cặp trọn vẹn. **Số cặp chốt trước khi xem bất kỳ kết quả test nào**, ghi CHANGELOG.
+- Bản in, rig, đèn không xê dịch từ S0 tới S1 của một bản. Golden = khung golden đầu của S0, dùng cho cả S1.
+- Đèn L1 cho mọi bản.
+- Không dùng bản test để chỉnh tham số.
+
+### 17.5 Phơi sáng
+- Thử 20, 40, 60, 80, 100 ms, gain 1, trên P201 và P022, tại X = 0 và 20.
+- % cháy = % điểm trong ROI có ít nhất một kênh ≥ 250.
+- Chọn mức sáng nhất mà **mọi** ảnh cháy < 0,5%; dùng **một** mức đó cho mọi bản mờ, bóng, val, test.
+- `ExposureTime` thực đo ở ảnh đầu phải khớp mức yêu cầu (sai ≤ 1%).
+
+### 17.6 Ngưỡng
+- P2 và PN: chọn riêng, cùng quy tắc (FAR mục tiêu 5%), trên S0 của 4 bản val tại X = −2, 0, 2 mm: 4 bản × 3 vị trí × 5 khung = **60 cặp, 12 vị trí**.
+- Các khung cùng vị trí **không độc lập**: 60 cặp không phải 60 quan sát độc lập; FAR trên val chỉ dùng để chọn ngưỡng, không báo như kết quả.
+- Loại cặp căn hỏng trước khi chọn ngưỡng; còn < 20 cặp thì cảnh báo.
+- P0: ngưỡng Otsu gốc.
+- Khóa ngưỡng trước khi chạy test.
+
+### 17.7 Giả thuyết và chỉ số
+- **Đơn vị độc lập = bản in** (H2b: cặp tranh). Khung cùng vị trí gộp trước (trung vị của `image_score`).
+- **H2b:** trên S0, độ dốc của `image_score` (P2) theo mm dời thanh trượt; bản bóng dốc hơn bản mờ cùng tranh.
+  - Chỉ số chính: trục **X**. Z báo riêng, phụ. PN báo phụ.
+  - Kiểm định hoán vị đổi dấu chính xác, một phía, trên các cặp tranh; in kèm p nhỏ nhất đạt được (5 cặp: 1/32; 4 cặp: 1/16; 3 cặp: 1/8).
+  - Dưới 5 cặp: chỉ mô tả.
+- **H3 (chính): P2 so với PN**, cùng cách chọn ngưỡng trên val. Mỗi bản in: tỉ lệ căn hỏng, báo giả S0, recall và F1 vùng ở S1; đếm số bản P2 tốt hơn. Không tính p.
+  - Báo giả tính hai cách: (i) bỏ khung hỏng; (ii) khung hỏng = báo giả. Hai cách cho kết luận khác nhau thì báo cả hai.
+- **P0:** mốc tham khảo, chỉ mô tả. Chỉ đếm vùng có tâm trong ROI tranh. Không so `image_score` của P0 với P2/PN (khác định nghĩa).
+
+### 17.8 Cổng
+| Cổng | Khi nào | Đạt | Trượt |
+|---|---|---|---|
+| **G1** | tối 24/12, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN và P0 | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 25/12, bỏ hẳn E1 |
+| **G2** | tối 26/12 | Đủ đường cong cho mọi bản test, có bảng P0/PN/P2 | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
+
+### 17.9 Giới hạn phải ghi trong bài
+- Xoay quanh trục quang khoảng 0,6° trên hành trình 80 mm là có thật (E0): điều kiện là "dịch bằng thanh trượt", không phải "chỉ tịnh tiến". Homography bù được phần xoay này.
+- Trục hoành là mm lệnh, trừ khi có hệ số đo bằng thước kẹp (`configs/rig/slider_scale_caliper.yaml`). Hệ số này: **chưa đo**.
+- Một kiểu đèn, một khoảng cách, một rig, một người tạo hư hại; hư hại nhân tạo.
+- Ngưỡng của luật căn hỏng được kiểm trên ảnh P000 và P201 của E0; hai bản này cũng thuộc val, không thuộc test.

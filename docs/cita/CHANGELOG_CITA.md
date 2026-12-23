@@ -13,6 +13,52 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## 23/12/2026 – Giao thức v2.3 (PLAN §17), trước mọi ảnh E3
+
+**Trạng thái dữ liệu:** chưa có ảnh E3 val/test, chưa có ngưỡng nào được chọn. Không có kết quả nào phải chạy lại. Báo cáo E0 (`reports/E0_20261218/`) tính bằng code trước v2.3 và giữ nguyên.
+
+**Tag đề xuất:** `cita-protocol-v2.3` trên commit "[B5]". P tự tạo trước khi chụp test. Tag cũ không đổi.
+
+### Quyết định của P (23/12)
+- E3 là lõi; E1 nhỏ, tùy chọn. Bỏ E2, H1b, H1c, H2a, TOST, quay bán tổng hợp. Không làm mục B6 (golden bằng mặt phẳng).
+- Căn ảnh P2: phương án (c') cắt theo ROI + mask + CLAHE. Một luật "căn hỏng" cho P2 và PN; ngưỡng 0,8–1,25 và 8% định trước khi chạy lại E0, không nới.
+- H3 chính = P2 so với PN; P0 chỉ mô tả, ngưỡng Otsu gốc, chỉ đếm vùng có tâm trong ROI, không so `image_score`.
+- H2b: 5 cặp mờ:bóng, X là trục chính, Z tách riêng; dưới 5 cặp chỉ mô tả; số cặp chốt trước khi xem kết quả test.
+- Val: P000, P201, P021, P022; ngưỡng chọn trên S0 tại X = −2, 0, 2 (60 cặp, 12 vị trí; khung cùng vị trí không độc lập). Cổng G1 dùng luôn các ảnh S0 này.
+- Phơi sáng: một mức cho mọi bản, gain 1; thay mức 20 ms đã chốt ngày 18/12. Mức cụ thể: chờ thử sáng 24/12.
+- Hằng số căn ảnh nằm trong code (`registration.py`), không vào `P2.yaml`, để hash profile không đổi; mỗi bản ghi log mang `registration_version` và tham số.
+
+### Thay đổi code
+| Mục | Commit | Nội dung |
+|---|---|---|
+| B1 | `c126fd0` | `registration.py`, `pipelines.py`, `calibrate_thresholds.py`, `eval_change.py`, `replay_change.py`: căn trong ROI, luật căn hỏng, khung hỏng không được chấm |
+| B2 | `c65483b` | `build_e3_pairs.py`: phiên chụp → bộ cặp; ảnh gán nhãn; `--g1` |
+| B3 | `adafa72` | `check_exposure.py`; mẫu `slider_scale_caliper.example.yaml` |
+| B4 | `585275a` | `eval_e3_prints.py`; hình F5 trong `make_figures.py`; `calibrate_thresholds.py --max-offset-mm` |
+
+### Hành vi đổi, không nằm sau cờ
+- P2, P3, PN+ và P4 (phần đánh giá), `eval_reloc`: điểm đặc trưng tìm trong ROI. Số tính bằng code cũ không so trực tiếp với số mới.
+- Trạng thái `ecc_failed` của PN đổi tên thành `registration_failed`; lý do nằm ở `registration.failure`.
+- Căn hỏng: trước đây vẫn so ảnh (thu phóng thô), nay không so. Server trả `analysis_status = failed`, `analysis_error = registration_failed`, không báo "không có hư hại".
+- `eval_change.py`: `image_score` null không còn thành 0; khung hỏng ra khỏi AUC, FAR, trung vị, precision; vẫn tính là bỏ sót trong recall; thêm `n_failed`, `failure_rate`.
+- `legacy.py` và nhánh P0, P1: không đổi cách tính. P0 ghi thêm `alignment_quality`.
+- P0 chạy không có model YOLO: trước đây `legacy.py` ném lỗi sau khi đã có vùng SSIM và bản ghi mang trạng thái `failed`; nay nhận bộ dò rỗng, trạng thái `ok`. Vùng và điểm SSIM không đổi.
+
+### Kiểm trên ảnh E0 (chẩn đoán, 36 khung P000 + 2 khung P201)
+| | P2 | PN |
+|---|---|---|
+| Căn được | 38/38 | 36/38 |
+| Bị loại | 0 | 2: X = −40, tỉ lệ diện tích 2,24 và 7,97; góc dời 129% và 159% bề ngang |
+| Khung đúng: tỉ lệ diện tích | 0,968–1,034 | 0,968–1,034 |
+| Khung đúng: góc dời lớn nhất | 4,95% bề ngang (X = +40) | 4,95% |
+
+- Trên 36 khung cả hai cùng căn được, góc ROI của P2 và PN lệch nhau tối đa 0,006 px.
+
+### Nợ đã biết, chưa sửa
+- `calibrate_thresholds.py` `region_hits` (chọn `min_area` khi có `--min-area-grid`) chỉ dùng luật "tâm nằm trong hộp", khác luật khớp chung IoU ≥ 0,25 hoặc tâm (PLAN §13). Giao thức v2.3 không dùng `--min-area-grid` nên không ảnh hưởng ngưỡng; `val_region_recall` trong file ngưỡng tính theo luật hẹp này, không trích dẫn.
+- `eval_change.py` gộp mức X và Z theo khoảng cách; v2.3 lấy số theo trục từ `eval_e3_prints.py`.
+- PLAN §16 (ghi chú 17/12, danh sách bản in §16.3) vẫn chỉ nằm ngoài repo.
+
 ## 17/12/2026 – Đối chiếu SHA sau khi xóa dòng `Co-Authored-By`
 
 Đã viết lại 77 commit từ `910907aa` đến `4ed0f75` để xóa các dòng `Co-Authored-By`. Có 72 commit chứa dòng này. Năm commit còn lại đổi SHA do SHA của commit cha thay đổi. **Tree hash trùng khớp 77/77 cặp**. Nội dung tệp, tác giả, người tạo commit và các mốc thời gian đều giữ nguyên. Không cần chạy lại thí nghiệm do lần viết lại này.
