@@ -15,6 +15,16 @@ Tên tag trong các mục cũ bên dưới: tra mã commit ở bảng "Xóa tag 
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## 23/12/2026 – Bỏ P0 khỏi bài
+
+P chốt ngày 23/12/2026, trước mọi ảnh E3. Chỉ sửa tài liệu; code P0 giữ nguyên. Không có kết quả nào phải chạy lại.
+
+- **Chỉ so P2 với PN.** P0 không vào phép so sánh, bảng hay hình nào (PLAN §17.1). Thay quyết định "P0 chỉ mô tả" ở mục "Giao thức v2.3" bên dưới. Ngưỡng, mức lệch, luật căn hỏng, H2b, H3: không đổi.
+- **PLAN:** bỏ các chỗ về P0 ở §17.3, 17.6, 17.7, 17.8, 17.10, 18.1; dòng đầu file ghi rõ chỗ này khác `PLAN_v2.1.md`.
+- **RUNBOOK:** 4.6, 4.7 chạy `--pipelines P2,PN`; 4.3 ghi cột P0 của bảng G1 không cần xem; 4.4 và ghi chú thời gian ở 4.6 sửa theo.
+- **SO_THI_NGHIEM:** Bảng 1 và dòng Pipeline chỉ còn P2, PN.
+- **Chạy thử trên dữ liệu giả**, log chỉ có P2, PN: `eval_e3_prints.py` chạy đạt cho cả E3 và `--e2-mini`; mọi số của P2, PN trùng với lần chạy có P0. File JSON của E3 vẫn có trường cố định `"p0": "descriptive reference only"`: bỏ qua.
+
 ## 23/12/2026 – Sửa tài liệu cho khớp quyết định đã chốt
 
 Chỉ sửa tài liệu, không đổi code, ngưỡng, mức lệch hay chỉ số. Chưa có ảnh E3 nào; không phải chạy lại gì.

@@ -1,6 +1,6 @@
 # PLAN v2.3 – giao thức đang có hiệu lực (bài ICCITX.0)
 
-> - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
+> - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Khác bản cũ: bỏ P0 (§17.1), chỗ này theo file này. Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
 > - Bản đầy đủ `PLAN_v2.1.md` (§0–§15), `CODE_PLAN_v1.4.md`: ở commit `0d0da56`. "PLAN §0–§15" trong code và CHANGELOG là các mục của bản đó. Chỗ nào ở đây chép lệch nghĩa thì bản đó đúng.
 > - Tag đề xuất `cita-protocol-v2.3` đặt trên commit cuối của nhánh thí nghiệm trước khi chụp test (gồm cả E2 mini); **P tự tạo**.
 > - Lúc chốt giao thức (23/12/2026) chưa có ảnh E3 val hay test nào. Số E0 dưới đây là chẩn đoán, không phải kết quả của bài.
@@ -13,6 +13,7 @@
 - Lõi: **E3** (chịu lệch và phát hiện thay đổi). E1 nhỏ, tùy chọn, chỉ làm khi E3 xong.
 - **E2 mini** (§17.10): thăm dò, chỉ mô tả, không kiểm định.
 - Bỏ: E2 đầy đủ (H4), H1b, H1c, H2a, TOST, τ*_t làm kết luận, quay bán tổng hợp. Code cũ giữ nguyên, không gọi.
+- **Bỏ P0 khỏi mọi phép so sánh, bảng và hình** (P chốt 23/12/2026, trước mọi ảnh E3). Chỉ so P2 với PN. Code P0 giữ nguyên, không dùng cho bài.
 - Không làm: Docker/g2o, VCE mới, M4-T, cải tiến M2, học sâu, giao diện gán nhãn.
 
 ### 17.2 Lý do đổi (E0 chụp 18/12, `reports/E0_20261218/`)
@@ -29,7 +30,6 @@
   - H không hữu hạn, lật hình, hoặc tứ giác ROI không lồi;
   - diện tích tứ giác / diện tích ROI ngoài 0,8–1,25;
   - có góc ROI dời quá 8% bề ngang ảnh.
-- P0: rơi về `resize_fallback` = căn hỏng. Code P0 không sửa.
 - Khung hỏng: không so ảnh, không vùng, `image_score` = null; đếm vào `failure_rate`; loại khỏi AUC, FAR, trung vị; hư hại trong khung đó tính là bỏ sót.
 - Mọi bản ghi log có `registration_version = "v2.3"` và tham số đã dùng.
 
@@ -52,7 +52,6 @@
 - P2 và PN: chọn riêng, cùng quy tắc (FAR mục tiêu 5%), trên S0 của 4 bản val tại X = −2, 0, 2 mm: 4 bản × 3 vị trí × 5 khung = **60 cặp, 12 vị trí**.
 - Các khung cùng vị trí **không độc lập**: 60 cặp không phải 60 quan sát độc lập; FAR trên val chỉ dùng để chọn ngưỡng, không báo như kết quả.
 - Loại cặp căn hỏng trước khi chọn ngưỡng; còn < 20 cặp thì cảnh báo.
-- P0: ngưỡng Otsu gốc.
 - Khóa ngưỡng trước khi chạy test.
 
 ### 17.7 Giả thuyết và chỉ số
@@ -63,14 +62,13 @@
   - Dưới 5 cặp: chỉ mô tả.
 - **H3 (chính): P2 so với PN**, cùng cách chọn ngưỡng trên val. Mỗi bản in: tỉ lệ căn hỏng, báo giả S0, recall và F1 vùng ở S1; đếm số bản P2 tốt hơn. Không tính p.
   - Báo giả tính hai cách: (i) bỏ khung hỏng; (ii) khung hỏng = báo giả. Hai cách cho kết luận khác nhau thì báo cả hai.
-- **P0:** mốc tham khảo, chỉ mô tả. Chỉ đếm vùng có tâm trong ROI tranh. Không so `image_score` của P0 với P2/PN (khác định nghĩa).
 
 ### 17.8 Cổng và lịch
 | Cổng | Khi nào | Đạt | Trượt |
 |---|---|---|---|
-| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN và P0 | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 27/12, bỏ hẳn E1 |
+| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 27/12, bỏ hẳn E1 |
 | **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về và kiểm hash; số cặp đã ghi CHANGELOG. Nhãn test làm sau mốc này | Dùng số cặp trọn vẹn đã có; sau mốc này không chụp thêm, không chụp lại |
-| **G2** | **tối 4/1/2027** | Đủ đường cong cho mọi bản test, có bảng P0/PN/P2 | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
+| **G2** | **tối 4/1/2027** | Đủ đường cong cho mọi bản test, có bảng P2/PN | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
 | **Nộp** | **mục tiêu 13/1/2027, hạn 15/1/2027 (AoE)** | Bài nộp ICCITX.0 | – |
 
 ### 17.9 Giới hạn phải ghi trong bài
@@ -90,7 +88,7 @@
 - **Thao tác:** 10 lần mỗi bản: nhấc hẳn rig ra, đặt lại bằng tay theo vạch, slider ở vạch; chụp 3 khung bằng lệnh `manual`. Tổng 2 × 10 × 3 = 60 khung.
 - Phơi sáng, ngưỡng, luật căn hỏng: như E3, không chọn lại. ROI của P012 vẽ lại trên golden mới.
 - Đặt theo vạch như bình thường, không nhìn ảnh để chỉnh. Giữ cả 10 lần, kể cả lần căn hỏng; chỉ loại khi hỏng kỹ thuật (camera lỗi, bản in hoặc tấm mốc bị xê dịch), ghi `excluded.json` kèm lý do.
-- **Báo cho từng bản in × pipeline (P2, PN; P0 để tham khảo):**
+- **Báo cho từng bản in × pipeline (P2, PN):**
   - tỉ lệ căn hỏng;
   - báo giả = khung có ít nhất một vùng nằm ngoài mọi hộp hư hại (bỏ khung hỏng, và tính khung hỏng là báo giả); với P012, mọi vùng đều là báo giả;
   - recall (khung hỏng = bỏ sót), chỉ P112;
@@ -103,7 +101,6 @@
 ## 18. Định nghĩa cũ còn dùng (số trong ngoặc = mục của PLAN_v2.1)
 
 ### 18.1 Pipeline (§4 E3)
-- **P0:** pipeline PBL gốc, ngưỡng Otsu gốc, cả khung hình.
 - **P2:** căn bằng SIFT + ECC (§17.3), so SSIM, một ngưỡng cố định chọn trên val.
 - **PN:** cài lại Nishidate et al. (Lab + CLAHE, ECC homography khởi tạo đơn vị, ngưỡng trên |ΔL|). Trong bài ghi "our reimplementation" và các giả định.
 

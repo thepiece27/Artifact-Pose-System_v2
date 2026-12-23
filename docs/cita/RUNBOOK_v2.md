@@ -178,7 +178,8 @@ python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/
 ```
 
 - `PASS` (P2 ≥ 95 %, tức ≥ 38/39 khung) → tạo hư hại tại chỗ, ghi nhật ký hư hại (0.2), chụp S1. P000, P201 không có S1.
-- `FAIL` → **chưa tạo hư hại, báo P** kèm bảng in ra (có cả PN và P0).
+- `FAIL` → **chưa tạo hư hại, báo P** kèm bảng in ra (có cả PN).
+- Cột P0 trong bảng G1: không cần xem (đã bỏ P0 khỏi bài, PLAN §17.1); công cụ vẫn in vì code đã đóng băng.
 - Mỗi lần gắn lại bản in phải làm ROI mới; không dùng lại `*_exp.json`.
 
 ### 4.4 Laptop: nhãn hư hại và ngưỡng (sau khi xong val)
@@ -202,7 +203,7 @@ python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_P000 data/E
 ```
 
 **Luật gán nhãn** (val và test như nhau):
-- Hai người gán độc lập: không xem file của nhau, chưa xem bất kỳ kết quả nào của P2, PN, P0.
+- Hai người gán độc lập: không xem file của nhau, chưa xem bất kỳ kết quả nào của P2, PN.
 - Bảng in ra cho mỗi bản: `mean_iou` = IoU trung bình của các hộp khớp; `unmatched` = số hộp chỉ một người vẽ, số dòng nằm ở `only_nguoi1_lines`, `only_nguoi2_lines`. Không sửa file của hai người sau khi đã so.
 - Hộp khớp: giữ hộp của người 1. Hộp lệch: đối chiếu nhật ký hư hại (0.2); có trong nhật ký thì giữ, không có thì bỏ. Hư hại có trong nhật ký mà cả hai không vẽ, hoặc nhật ký không đủ để quyết: người thứ ba quyết. Ghi lý do từng hộp vào nhật ký.
 - Chốt `<bản>_final.csv` **trước khi chạy 4.6**, sau đó không sửa. **Chỉ file `_final.csv` được đưa vào `--damage`.**
@@ -272,9 +273,9 @@ e2m P012
 # danh sách bản đã chốt; bớt đi nếu dừng sớm
 $T = "P101","P102","P103","P104","P011","P111","P013","P113","P012","P112" | ForEach-Object { "data/E3/test_$_" }
 python tools/experiments/measure_pair_offsets.py --pairs $T
-# replay: khoảng 20 s một cặp ảnh cho cả ba pipeline (đo trên laptop này) -> 10 bản ~ 2,5 giờ. Chạy 2 cửa sổ, mỗi cửa sổ một nửa:
-python tools/experiments/replay_change.py --pairs $T[0..4] --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_a --out-dir results/E3/replay
-python tools/experiments/replay_change.py --pairs $T[5..9] --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_b --out-dir results/E3/replay
+# replay: tối đa khoảng 20 s một cặp ảnh (đo trên laptop này khi còn chạy cả P0; P2, PN chưa đo riêng) -> 10 bản không quá ~ 2,5 giờ. Chạy 2 cửa sổ, mỗi cửa sổ một nửa:
+python tools/experiments/replay_change.py --pairs $T[0..4] --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_a --out-dir results/E3/replay
+python tools/experiments/replay_change.py --pairs $T[5..9] --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_b --out-dir results/E3/replay
 # xong cả hai:
 python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e3_test_a.jsonl logs/experiments/E3/e3_test_b.jsonl --pairs $T --pairing P101:P102,P103:P104,P011:P111,P013:P113,P012:P112 --out results/E3/prints
 python tools/experiments/make_figures.py --e3-prints results/E3/prints.csv --out results/figures --lang vi
@@ -296,7 +297,7 @@ python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P112_S0_X --man
 python tools/experiments/define_roi.py --image data/sessions/E3/P012_G2/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P012_G2.json
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P012_G2 --manual "data/sessions/E3/P012_R*" --roi data/E3/roi/P012_G2.json --surface matte --split test --print-id P012 --lighting L1 --no-damage --out data/E3/e2mini_P012
 python tools/experiments/measure_pair_offsets.py --pairs data/E3/e2mini_P112 data/E3/e2mini_P012
-python tools/experiments/replay_change.py --pairs data/E3/e2mini_P112 data/E3/e2mini_P012 --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e2mini --out-dir results/E3/replay
+python tools/experiments/replay_change.py --pairs data/E3/e2mini_P112 data/E3/e2mini_P012 --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e2mini --out-dir results/E3/replay
 python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e2mini.jsonl --pairs data/E3/e2mini_P112 data/E3/e2mini_P012 --e2-mini --out results/E3/e2mini
 ```
 

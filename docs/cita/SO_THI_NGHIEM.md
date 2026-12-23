@@ -28,7 +28,7 @@
 | Hình 1 | Rig và pipeline | – | vẽ tay, ảnh chụp rig |
 | Hình 2 | Đường chịu lệch, mờ và bóng (F5) | `results/figures/F5_prints.csv` + hình | `make_figures.py --e3-prints results/E3/prints.csv` (4.6) |
 | Hình 3 | Ví dụ ảnh: golden, ảnh lệch, vùng phát hiện | ảnh gốc trong `E3/`; vùng cắt ở `results/E3/replay/<run-id>/P2/<cặp>/ai_input/` | `replay_change.py` (4.6), ghép tay |
-| Bảng 1 | P2 / PN / P0: căn hỏng, báo giả, recall, F1 | `results/E3/prints.json`, `prints.csv` | `eval_e3_prints.py` (4.6) |
+| Bảng 1 | P2 / PN: căn hỏng, báo giả, recall, F1 | `results/E3/prints.json`, `prints.csv` | `eval_e3_prints.py` (4.6) |
 | Bảng 2 | E2 mini | `results/E3/e2mini.json`, `e2mini.csv` | `eval_e3_prints.py --e2-mini` (4.7) |
 
 ## 3. Thông số hệ thống
@@ -43,7 +43,7 @@
 | Hiệu chuẩn camera | tiêu cự 1,5 | `server/data/camera_params/camera_params_lens_1.5.yaml` |
 | Bảng GT | ChArUco 5 × 7, ô 30 mm, marker 22 mm, `DICT_5X5_100` | `server/app/experiments/profiles.py` |
 | Căn ảnh, luật căn hỏng | SIFT 3000 điểm, RANSAC 3 px, ≥ 15 inlier, tỉ lệ diện tích 0,8–1,25, góc dời ≤ 8% bề ngang | `server/app/modules/change_detection/registration.py` |
-| Pipeline | P2, PN (cài lại Nishidate et al. 2023), P0 | `server/configs/profiles/` |
+| Pipeline | P2, PN (cài lại Nishidate et al. 2023) | `server/configs/profiles/` |
 | Phần mềm | laptop: Python 3.11, thư viện đã ghim; Pi: code `31fc3e3` | `server/requirements-lock.txt`; `manifest.json` |
 
 ## 4. Giới hạn phải ghi trong bài
