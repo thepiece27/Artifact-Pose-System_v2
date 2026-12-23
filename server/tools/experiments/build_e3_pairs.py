@@ -10,12 +10,17 @@
     # 3) both stages with the boxes
     python tools/experiments/build_e3_pairs.py --s0 ... --s1 ... --roi ... --surface matte \
         --damage data/E3/label/P021.csv --out data/E3/val_P021 --force
+    # E2 mini (PLAN 17.10): rig lifted off and put back by hand after S1, one ``manual`` session per re-placement
+    python tools/experiments/build_e3_pairs.py --s0 ... --manual "data/sessions/E3/P012_R*" --roi ... --surface matte \
+        --damage data/E3/label/P012.csv --out data/E3/e2mini_P012
 
 Golden = first golden frame of the FIRST --s0 session, for S0 and S1. Every ``grid`` frame is one pair with
 ``command`` = {x_mm, z_mm} of its target (0, 0 -> offset_type none, else translation). The images are not copied
 or re-encoded: the pair set points to the session files. Damage CSV: header ``x1,y1,x2,y2,type,size_mm``, golden pixels.
 Refused: ROI without --size-mm; sessions with a different print, lighting, split, exposure, gain, AWB, focus or image
-size; a dry run; a changed image file (sha256); two frames with the same position and repetition.
+size; a dry run; a changed image file (sha256); two frames with the same position (or label) and repetition.
+With --manual the set holds ONLY the manual frames, damaged stage, ``offset_type`` replacement: no command, offset unknown
+until measure_pair_offsets.py reads the reference board.
 """
 from __future__ import annotations
 
@@ -32,7 +37,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _common import add_log_args, log_tool_run  # noqa: E402
+from _common import add_log_args, expand, log_tool_run  # noqa: E402
 from _pairs import PAIRS_SCHEMA_V2, PairSet  # noqa: E402
 
 from app.experiments.profiles import load_profile  # noqa: E402
@@ -52,11 +57,13 @@ def _same(a, b) -> bool:
     return bool(np.allclose(np.atleast_1d(a), np.atleast_1d(b), rtol=SAME_REL, atol=1e-9))
 
 
-def load_stage(paths: list[str]) -> list[Session]:
+def load_stage(paths: list[str], manual: bool = False) -> list[Session]:
     out = [load_session(p, verify=True) for p in paths]
     for s in out:
         if s.manifest.get("dry_run"):
             raise SystemExit(f"{s.session_id}: dry run, not a capture")
+        if manual != all(f.role == "manual" for f in s.frames):
+            raise SystemExit(f"{s.session_id}: --manual takes the sessions of the manual command, --s0 and --s1 the others")
     return out
 
 
@@ -69,9 +76,10 @@ def check_sessions(sessions: list[Session], given: dict) -> dict:
             bad.append(f"--{key.replace('_', '-')} {value}, but {sessions[0].session_id} says {meta[key]}")
     if meta["split"] not in ("val", "test"):
         bad.append(f"split {meta['split']!r}: must be val or test")
-    measured = lambda s: s.golden_frames()[0].get("camera_metadata") or {}  # noqa: E731
+    lead = lambda s: s.golden_frames() or [f for f in s.frames if f.role == "manual"]  # noqa: E731  (manual: no golden)
+    measured = lambda s: lead(s)[0].get("camera_metadata") or {}  # noqa: E731
     for s in sessions:
-        if not s.golden_frames():
+        if not lead(s):
             raise SystemExit(f"{s.session_id}: no golden frame")
         m, cam = s.manifest, s.manifest.get("camera") or {}
         for name, a, b in (("print", m.get("painting_id"), meta["print_id"]), ("lighting", m.get("lighting"), meta["lighting"]),
@@ -109,7 +117,8 @@ def load_damage(path: str, roi: dict) -> list[dict]:
     return out
 
 
-def build(stages: dict[int, list[Session]], roi: dict, meta: dict, surface: str, changes: list, out: Path) -> Path:
+def build(stages: dict[int, list[Session]], roi: dict, meta: dict, surface: str, changes: list, out: Path,
+          manual: bool = False) -> Path:
     def ref(path: Path) -> str:
         try:
             return Path(os.path.relpath(path.resolve(), out.resolve())).as_posix()
@@ -119,24 +128,32 @@ def build(stages: dict[int, list[Session]], roi: dict, meta: dict, surface: str,
     pairs, seen = [], set()
     out.mkdir(parents=True, exist_ok=True)
     for stage, sessions in stages.items():
+        if manual and stage == 0:                           # S0 only gives the golden
+            continue
         gt = f"gt_S{stage}.json"
         (out / gt).write_text(json.dumps({"schema": "cita.change_gt.v1", "print_id": meta["print_id"], "split": meta["split"],
                                           "stage": stage, "changes": changes if stage else []}, indent=2), encoding="utf-8")
         for s in sessions:
             for f in s.evaluation_frames():
-                if f.role != "grid":
+                if f.role != ("manual" if manual else "grid"):
                     continue
-                x, z = float(f.get("target")["x_mm"]), float(f.get("target")["z_mm"])
-                pid = f"{meta['print_id']}_S{stage}_x{x:g}_z{z:g}_r{f.get('rep')}"
+                if manual:
+                    pid = f"{meta['print_id']}_{f.get('label')}_r{f.get('rep')}"
+                    offset = {"offset_type": "replacement", "trial": f.get("label"), "offset_mm": None, "offset_deg": None}
+                else:
+                    x, z = float(f.get("target")["x_mm"]), float(f.get("target")["z_mm"])
+                    pid = f"{meta['print_id']}_S{stage}_x{x:g}_z{z:g}_r{f.get('rep')}"
+                    offset = {"offset_type": "none" if x == z == 0 else "translation", "command": {"x_mm": x, "z_mm": z},
+                              "offset_mm": math.hypot(x, z), "offset_deg": 0.0}
                 if pid in seen:
-                    raise SystemExit(f"{pid} twice (session {s.session_id}): give each position in one session only")
+                    raise SystemExit(f"{pid} twice (session {s.session_id}): give each position or label in one session only")
                 seen.add(pid)
                 pairs.append({"pair_id": pid, "golden_image": ref(golden.path), "current_image": ref(f.path), "gt": gt,
-                              "offset_type": "none" if x == z == 0 else "translation", "command": {"x_mm": x, "z_mm": z},
-                              "offset_mm": math.hypot(x, z), "offset_deg": 0.0, "stage": stage, "rep": f.get("rep"),
+                              **offset, "stage": stage, "rep": f.get("rep"),
                               "surface": surface, "lighting": meta["lighting"], "print_id": meta["print_id"],
                               "session": s.session_id, "frame_id": f.frame_id})
-    manifest = {"schema": PAIRS_SCHEMA_V2, "session_id": f"E3_{meta['split']}_{meta['print_id']}", "experiment": "E3",
+    manifest = {"schema": PAIRS_SCHEMA_V2, "session_id": f"{'E2mini' if manual else 'E3'}_{meta['split']}_{meta['print_id']}",
+                "experiment": "E2mini" if manual else "E3",
                 "surface": surface, **meta, "camera": stages[0][0].manifest["camera"], "px_per_mm": px_per_mm(roi),
                 "roi": {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in roi.items()},
                 "golden": {"session": stages[0][0].session_id, "frame_id": golden.frame_id, "sha256": golden.get("sha256")},
@@ -181,12 +198,13 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--s0", nargs="+", required=True, help="session folder(s) of the undamaged stage; the first gives the golden")
     p.add_argument("--s1", nargs="+", default=[], help="session folder(s) of the damaged stage")
+    p.add_argument("--manual", nargs="+", default=[], help="E2 mini: manual sessions after S1 (globs), one label per re-placement")
     p.add_argument("--roi", required=True, help="roi.json on the golden (define_roi.py ... --size-mm)")
     p.add_argument("--surface", required=True, choices=("matte", "glossy"))
     p.add_argument("--lighting", default=None, help="checked against the manifests")
     p.add_argument("--print-id", default=None, help="checked against the manifests")
     p.add_argument("--split", default=None, choices=("val", "test"), help="checked against the manifests")
-    p.add_argument("--damage", default=None, help="CSV x1,y1,x2,y2,type,size_mm in golden pixels (needed with --s1)")
+    p.add_argument("--damage", default=None, help="CSV x1,y1,x2,y2,type,size_mm in golden pixels (needed with --s1 / --manual)")
     p.add_argument("--export-label", default=None, metavar="PNG", help="write one aligned S1 image (offset 0) and stop")
     p.add_argument("--out", default=None, help="pair-set folder")
     p.add_argument("--force", action="store_true", help="replace an existing pair set")
@@ -198,7 +216,10 @@ def main(argv=None) -> int:
     roi = load_roi(args.roi)
     if not roi.get("size_mm") or not px_per_mm(roi):
         raise SystemExit(f"{args.roi}: no size in mm (define_roi.py --size-mm W,H)")
-    stages = {0: load_stage(args.s0), **({1: load_stage(args.s1)} if args.s1 else {})}
+    if args.manual and (args.s1 or args.g1 or args.export_label):
+        raise SystemExit("--manual makes a set of its own: no --s1, --g1 or --export-label")
+    s1 = expand(args.manual) or args.s1
+    stages = {0: load_stage(args.s0), **({1: load_stage(s1, bool(args.manual))} if s1 else {})}
     meta = check_sessions([s for ss in stages.values() for s in ss],
                           {"print_id": args.print_id, "lighting": args.lighting, "split": args.split})
     golden = stages[0][0].golden_frames()[0].load()
@@ -221,16 +242,18 @@ def main(argv=None) -> int:
         return 0
     if not args.out:
         raise SystemExit("give --out (or --export-label)")
-    if args.s1 and not args.damage or args.damage and not args.s1:
-        raise SystemExit("--s1 and --damage go together (boxes: use --export-label first)")
+    if bool(s1) != bool(args.damage):
+        raise SystemExit("--s1 (or --manual) and --damage go together (boxes: use --export-label first)")
     out = Path(args.out)
     if (out / "pairs.json").exists() and not args.force:
         raise SystemExit(f"{out / 'pairs.json'} exists; pass --force to replace it")
     (out / "pairs.json.bak").unlink(missing_ok=True)         # copy made by measure_pair_offsets for the old set
-    path = build(stages, roi, meta, args.surface, load_damage(args.damage, roi) if args.damage else [], out)
+    path = build(stages, roi, meta, args.surface, load_damage(args.damage, roi) if args.damage else [], out,
+                 manual=bool(args.manual))
     ps = PairSet(path)
     n = [sum(q["stage"] == k for q in ps.pairs()) for k in (0, 1)]
-    print(f"{ps.session_id}: {n[0]} pairs S0, {n[1]} pairs S1, {ps.manifest['px_per_mm']:.3f} px/mm -> {path}")
+    trials = f"{len({q['trial'] for q in ps.pairs()})} re-placements, " if args.manual else ""
+    print(f"{ps.session_id}: {trials}{n[0]} pairs S0, {n[1]} pairs S1, {ps.manifest['px_per_mm']:.3f} px/mm -> {path}")
     g1 = gate_g1(ps) if args.g1 else None
     log_tool_run("E3", "build_e3_pairs", inputs=[str(s.root / "manifest.json") for ss in stages.values() for s in ss] + [args.roi],
                  log_root=args.log_root, run_id=args.run_id, outputs={"pairs": str(path), "n_s0": n[0], "n_s1": n[1], "g1": g1})

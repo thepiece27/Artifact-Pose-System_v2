@@ -38,6 +38,7 @@ Mỗi lần sửa sau `cita-freezeC` thì tăng tag `cita-exp-v1.N` và thêm m�
 | B2 | `c65483b` | `build_e3_pairs.py`: phiên chụp → bộ cặp; ảnh gán nhãn; `--g1` |
 | B3 | `adafa72` | `check_exposure.py`; mẫu `slider_scale_caliper.example.yaml` |
 | B4 | `585275a` | `eval_e3_prints.py`; hình F5 trong `make_figures.py`; `calibrate_thresholds.py --max-offset-mm` |
+| E2 mini | commit chứa dòng này | `build_e3_pairs.py --manual` (phiên `manual` → cặp `offset_type = replacement`, bộ riêng); `eval_e3_prints.py --e2-mini` (tỉ lệ căn hỏng, báo giả ngoài hộp, recall, độ lệch theo bảng GT). Cách tính của E3 không đổi. `embed/` không đổi |
 
 ### Hành vi đổi, không nằm sau cờ
 - P2, P3, PN+ và P4 (phần đánh giá), `eval_reloc`: điểm đặc trưng tìm trong ROI. Số tính bằng code cũ không so trực tiếp với số mới.

@@ -181,7 +181,7 @@ python tools/experiments/eval_pose.py --logs "logs/experiments/E1/E1_*.jsonl" --
 
 Luật của mục này:
 - Pi giữ nguyên code `31fc3e3`: từ đó tới nay `embed/` không đổi, không cần cập nhật Pi cho E3.
-- Bật đèn L1 ít nhất 10 phút trước ảnh đầu [GĐ]; không dời đèn, rig, tấm mốc từ (i) tới hết (iii). Không dời bản in từ S0 tới S1 của nó.
+- Bật đèn L1 ít nhất 10 phút trước ảnh đầu [GĐ]; không dời đèn, rig, tấm mốc từ (i) tới hết (iii); chỉ E2 mini (4.5b) được nhấc rig, sau S1 của P012 và P112. Không dời bản in từ S0 tới S1 của nó.
 - Một mức phơi sáng cho mọi bản (mờ, bóng), val và test. Mức là bội số của 10 ms (đèn điện lưới 50 Hz).
 - Phiên lỗi: không xóa; ghi `excluded.json` rồi chụp lại với `SUF=_r2`, ví dụ `SUF=_r2 val_s0 P021`.
 
@@ -191,7 +191,7 @@ Luật của mục này:
 source ~/cita_env.sh                               # có $PY, $C (gồm --servo-disabled, giới hạn hành trình) và cd vào embed/
 AWB=data/sessions/awb_L1_1712b.json; ls -l $AWB    # KHÔNG dùng awb_L1_1712.json (màu đèn cũ, excluded)
 echo "$C"                                          # X phải chứa -2..20, Z phải chứa 0..20
-df -h .                                            # cần trống >= 10 GB [GĐ]
+df -h .                                            # cột Avail >= 12G: cả đợt 878 khung ~ 7,4-8,4 GB, thêm 20 % chụp lại và 1 GB cho phép kiểm của công cụ [GĐ]
 E3="--lighting L1 --distance-cm 65 --awb-from $AWB --gain 1 --settle-s 3.5"
 cap() {   # cap <bản> <split> <tên phiên> <grid ...>
   local P=$1 SP=$2 ID=$3; shift 3
@@ -298,6 +298,7 @@ $PY tools/capture_session.py --exp E3 $C jog --at-mark      # sau khi gắn bả
 test_s0 $P
 # laptop kiểm S0 (dưới); đạt thì tạo hư hại TẠI CHỖ, không dời bản in, ghi nhật ký, rồi:
 test_s1 $P
+# P012 và P112: xong test_s1 thì GIỮ NGUYÊN bản in, làm 4.5b rồi mới thay bản
 ```
 
 ```powershell
@@ -310,6 +311,27 @@ python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P101_S0_X data/
 - Lệnh cuối phải in `24 pairs S0` (kiểm hash, phơi sáng, AWB, cỡ ảnh). **Không** chạy `--g1`, `replay_change`, `eval_*` trên bản test ở bước này: tỉ lệ căn hỏng cũng là kết quả test.
 - Chụp xong cả hai giai đoạn: làm nhãn như 4.4 (a), đổi `val_` thành `test_`. Kết quả phải là `24 pairs S0, 24 pairs S1`.
 - Thiếu giờ: dừng sau một cặp trọn vẹn (cả S0 và S1 của bản mờ và bản bóng). Ghi số cặp chốt vào CHANGELOG **trước** 4.6.
+
+### 4.5b E2 mini (PLAN §17.10): chỉ P012 và P112, ngay sau S1, không tháo bản in
+
+Trước khi nhấc rig: chép `P012_S1_*` về laptop và chạy `--export-label` như 4.4 (a), mở ảnh xem đạt. Nhấc rig rồi thì **không chụp lại S1 được**.
+
+```bash
+# Pi, cùng cửa sổ với 4.5 (đã có US, cap)
+e2m() {   # e2m <bản> [lần bắt đầu]: 10 lần đặt lại, mỗi lần một phiên 3 khung; Ctrl+C để dừng, `e2m P012 4` để chạy tiếp từ lần 4
+  local i; for i in $(seq -f %02g ${2:-1} ${3:-10}); do
+    cap $1 test ${1}_R$i manual --label R$i --frames 3 \
+        --prompt "Lan $i/10: nhac HAN rig ra, dat lai theo vach, xe o dung vach, cho het rung" || break
+  done
+}
+e2m P012
+# xong P012: đặt rig theo vạch, thay bản P112, nhìn xe đúng vạch, `jog --at-mark`, rồi test_s0 P112 ... test_s1 P112, e2m P112
+```
+
+- Lệnh `manual` không chạy động cơ. Nhấc rig: không rút dây; phải rút thì tắt nguồn 20 V trước.
+- Xe bị đẩy khỏi vạch khi nhấc: đẩy về đúng vạch bằng tay rồi mới bấm Enter.
+- Đặt theo vạch như bình thường, **không xem ảnh để chỉnh**, không chụp lại vì thấy lệch.
+- Hỏng kỹ thuật (camera lỗi, bản in hoặc tấm mốc bị xê dịch): ghi `excluded.json`, chụp lại đúng lần đó: `SUF=_r2 e2m P012 3 3`.
 
 ### 4.6 Laptop: chạy test một lần (sau khi khóa ngưỡng và số cặp)
 
@@ -330,7 +352,24 @@ python tools/experiments/make_figures.py --e3-prints results/E3/prints.csv --out
 - Cửa sổ thứ hai phải dán lại dòng `$T = ...`. Không chạy lại vào cùng `--run-id`: log ghi nối tiếp và công cụ sẽ từ chối bản ghi trùng.
 - Muốn thử chuỗi lệnh trước: chạy đúng khối này với các bộ `data/E3/val_*`, `--run-id e3_val`, `--pairing P021:P022`.
 
-## 5. E2 – **đã bỏ ở giao thức v2.3 (PLAN §17.1)**; giữ lệnh để tra (19/12; laptop điều phối, không server/MQTT/DB; PLAN §14.3: 2 tranh × 8 lần, a → c)
+### 4.7 Laptop: E2 mini (sau 4.6; dùng lại ROI, nhãn, ngưỡng của E3)
+
+```powershell
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P012_R*" data/sessions/E3/
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P112_R*" data/sessions/E3/
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P012_S0_X --manual "data/sessions/E3/P012_R*" --roi data/E3/roi/P012.json --surface matte --split test --print-id P012 --lighting L1 --damage data/E3/label/P012.csv --out data/E3/e2mini_P012
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P112_S0_X --manual "data/sessions/E3/P112_R*" --roi data/E3/roi/P112.json --surface glossy --split test --print-id P112 --lighting L1 --damage data/E3/label/P112.csv --out data/E3/e2mini_P112
+python tools/experiments/measure_pair_offsets.py --pairs data/E3/e2mini_P012 data/E3/e2mini_P112
+python tools/experiments/replay_change.py --pairs data/E3/e2mini_P012 data/E3/e2mini_P112 --pipelines P0,P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e2mini --out-dir results/E3/replay
+python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e2mini.jsonl --pairs data/E3/e2mini_P012 data/E3/e2mini_P112 --e2-mini --out results/E3/e2mini
+```
+
+- Hai lệnh `build` phải in `10 re-placements, 0 pairs S0, 30 pairs S1`.
+- Báo `... twice`: có cả phiên hỏng lẫn phiên chụp lại của cùng một lần. Liệt kê phiên cần dùng, bỏ phiên đã ghi `excluded` (ví dụ lần 3): `$R = Get-ChildItem data/sessions/E3/P012_R* | Where-Object Name -ne "P012_R03" | ForEach-Object FullName`, rồi `--manual $R`.
+- Kết quả: `results/E3/e2mini.csv` (một dòng cho mỗi lần đặt × pipeline) và `.json` (tổng theo bản in). Độ lệch theo bảng GT **có thể sai tới khoảng 3 mm**; chỉ mô tả, không kiểm định.
+- Không dùng `run_replacement_trials.py`, `eval_replacement.py` (E2 cũ).
+
+## 5. E2 – **đã bỏ ở giao thức v2.3 (PLAN §17.1); E2 mini nằm ở §4.5b và §4.7**; giữ lệnh để tra (19/12; laptop điều phối, không server/MQTT/DB; PLAN §14.3: 2 tranh × 8 lần, a → c)
 
 - Nhánh (c) tính lệnh từ **M5** (3 khung mỗi lần chụp, mô hình nhiễu `configs/noise_model.yaml`; profile `C-2A`, trục slider từ `configs/rig/gt_odometry.yaml`). GT-B (tấm mốc) **chỉ để đo**, không đi vào lệnh. M5 có một dòng mô tả trong T2.
 - (16/12) Nhánh (b) đã cắt: chạy `--steps a,c`. `--n-trials 8` lấy đúng 8 mục đầu của danh sách 12 mục đã khóa (seed 2027; cùng danh sách cho cả hai tranh). `eval_replacement` khi không có b chỉ so a với c (McNemar, Wilcoxon).

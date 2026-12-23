@@ -112,6 +112,45 @@ def test_p0_counts_only_regions_centred_in_the_painting(tmp_path):
     assert pick(run(tmp_path, logs, dirs), "M0", "P0")["regions_per_image"] == 1
 
 
+def test_e2_mini_counts_per_re_placement(tmp_path, capsys):
+    d, rows, pairs = tmp_path / "e2mini_P012", [], []
+    d.mkdir()
+    (d / "gt_S1.json").write_text(json.dumps({"split": "test", "stage": 1, "changes": GT}))
+    for t in range(10):                                   # R09: every frame fails; R00: one frame fails; R01, R02: a false region
+        for r in range(3):
+            pid, bad = f"P012_R{t:02d}_r{r}", t == 9 or (t == 0 and r == 0)
+            pairs.append({"pair_id": pid, "golden_image": "g.png", "current_image": "c.png", "gt": "gt_S1.json", "stage": 1,
+                          "offset_type": "replacement", "trial": f"R{t:02d}", "print_id": "P012", "surface": "matte",
+                          "offset_mm": None, "offset_deg": None, "gt_source": "board" if t < 9 else "none",
+                          "offset_t_norm_mm": t + 0.1 * r if t < 9 else None, "offset_R_norm_deg": 0.5 if t < 9 else None})
+            boxes = [HIT, [42, 42, 58, 58]] + ([FALSE] if t in (1, 2) else [])          # two regions on one damage: none outside
+            rows.append({"arm": "P2", "input": {"pair_id": pid}, "status": "registration_failed" if bad else "ok",
+                         "output": {"registration_version": "v2.3", "image_score": None if bad else 0.2,
+                                    "regions": [] if bad else [{"bbox_ref_xyxy": b, "score": 1.0} for b in boxes]}})
+    (d / "pairs.json").write_text(json.dumps({
+        "schema": "cita.pairs.v2", "split": "test", "camera": {"exposure_time_us": 60000}, "pairs": pairs,
+        "roi": {"polygon_ref_px": [[0, 0], [100, 0], [100, 100], [0, 100]], "size_mm": [100, 100]}}))
+    log = tmp_path / "log.jsonl"
+    log.write_text("\n".join(json.dumps(r) for r in rows))
+    argv = ["--logs", str(log), "--pairs", str(d), "--out", str(tmp_path / "e2"), "--log-root", str(tmp_path / "logs"), "--e2-mini"]
+    assert E.main(argv) == 0
+    text, res = capsys.readouterr().out, json.loads((tmp_path / "e2.json").read_text(encoding="utf-8"))
+    m = res["prints"][0]
+    assert (m["n_trials"], m["n_frames"], m["n_failed"]) == (10, 30, 4) and m["failure_rate"] == pytest.approx(4 / 30)
+    assert m["fa_drop"] == pytest.approx(2 / 9) and m["fa_failed"] == pytest.approx((2 + 1 / 3 + 1) / 10)
+    assert m["recall"] == pytest.approx(26 / 30)
+    assert m["offset_mm"] == {"median": pytest.approx(4.1), "min": pytest.approx(0.1), "max": pytest.approx(8.1), "n": 9}
+    assert "3 mm" in text and "không kiểm định" in text and "3 mm" in res["note"] and "p_one_sided" not in json.dumps(res)
+    with open(tmp_path / "e2.csv", newline="", encoding="utf-8") as f:
+        table = list(csv.DictReader(f))
+    assert [r["trial"] for r in table] == [f"R{t:02d}" for t in range(10)] and table[9]["offset_mm"] == ""
+    with pytest.raises(SystemExit, match="no --pairing"):
+        E.main([*argv, "--pairing", "P012:P112"])
+    logs, dirs = make(tmp_path / "e3", {"M0": ("matte", 0.002, 0.001)})
+    with pytest.raises(SystemExit, match="evaluated alone"):
+        E.main(["--logs", *logs, "--pairs", *dirs, "--out", str(tmp_path / "x"), "--log-root", str(tmp_path / "logs"), "--e2-mini"])
+
+
 def test_bad_input_is_refused(tmp_path):
     p = {"M0": ("matte", 0.002, 0.001)}
     la, da = make(tmp_path / "a", p)

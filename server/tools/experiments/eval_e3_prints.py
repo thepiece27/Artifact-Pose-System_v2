@@ -14,6 +14,10 @@ Frames of one position are reduced first (median of image_score, mean of the rat
   resize fallback = failed, and its image_score (another definition) is not reported.
 Displacement = commanded mm, or the caliper-scaled value when measure_pair_offsets.py wrote it (gt_source odometry).
 Writes <out>.json and <out>.csv (one line per print x pipeline x stage x position; figure: make_figures.py --e3-prints).
+
+--e2-mini (PLAN 17.10, exploratory, no test): pair sets of ``build_e3_pairs.py --manual``, rig put back by hand. Per print and
+pipeline: failure rate, false alarms (>= 1 region outside every damage box; (i) and (ii) as above), recall, and the
+offset of the re-placements read from the reference board, which may be wrong by about 3 mm.
 """
 from __future__ import annotations
 
@@ -28,7 +32,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import add_log_args, expand, log_tool_run, output_file, write_json  # noqa: E402
 from _pairs import PairSet  # noqa: E402
-from eval_change import is_failed, match  # noqa: E402
+from eval_change import inside_gt, is_failed, match  # noqa: E402
 
 from app.experiments.trial_log import read_jsonl  # noqa: E402
 from app.modules.change_detection.registration import REGISTRATION_VERSION  # noqa: E402
@@ -37,6 +41,9 @@ from app.modules.change_detection.roi import point_in_polygon  # noqa: E402
 CODES, ALPHA = ("P2", "PN", "P0"), 0.05
 CSV_KEYS = ["print_id", "surface", "pipeline", "stage", "x_mm", "z_mm", "d_mm", "n", "n_failed", "image_score",
             "fa_drop", "fa_failed", "regions_per_image", "tp", "fp", "fn"]
+E2_KEYS = ["print_id", "surface", "pipeline", "trial", "n", "n_failed", "fa_drop", "fa_failed", "regions_per_image", "tp", "fn",
+           "offset_mm", "offset_deg"]
+E2_NOTE = "Độ lệch đo theo bảng GT, có thể sai tới khoảng 3 mm. E2 mini: thăm dò, chỉ mô tả, không kiểm định."
 METRICS = {"failure_rate": -1, "fa_drop": -1, "fa_failed": -1, "recall": 1, "f1": 1}        # sign: +1 = higher is better
 
 
@@ -45,13 +52,15 @@ def mean(values) -> float | None:
     return float(np.mean(v)) if v else None
 
 
-def load_frames(logs: list[str], pair_dirs: list[str]) -> list[dict]:
+def load_frames(logs: list[str], pair_dirs: list[str], e2: bool = False) -> list[dict]:
     sets = [PairSet(Path(p)) for p in pair_dirs]
     if len({s.split for s in sets}) > 1:
         raise SystemExit("val and test pair sets must not be mixed")
     if len({(s.manifest.get("camera") or {}).get("exposure_time_us") for s in sets}) > 1:
         raise SystemExit("the pair sets were captured with different exposures: protocol v2.3 uses ONE level")
     pairs = {q["pair_id"]: (q, s) for s in sets for q in s.pairs()}
+    if {q.get("offset_type") == "replacement" for q, _ in pairs.values()} != {e2}:
+        raise SystemExit("re-placement pair sets (E2 mini) are evaluated alone, with --e2-mini; the E3 sets without it")
     frames: dict = {}
     for r in (r for f in expand(logs) for r in read_jsonl(f)):
         code, pid, out = r.get("arm"), (r.get("input") or {}).get("pair_id"), r.get("output") or {}
@@ -68,13 +77,15 @@ def load_frames(logs: list[str], pair_dirs: list[str]) -> list[dict]:
             keep = point_in_polygon((b[:, :2] + b[:, 2:]) / 2, s.roi()["polygon_ref_px"])
             regions = [x for x, k in zip(regions, keep) if k]
         regions = [] if failed else regions
-        x, z = float(q["command"]["x_mm"]), float(q["command"]["z_mm"])
+        x, z = (None, None) if e2 else (float(q["command"]["x_mm"]), float(q["command"]["z_mm"]))
         tp = len(match(regions, gts))
+        n_out = sum(not inside_gt(b["bbox_ref_xyxy"], gts) for b in regions)
         frames[code, pid] = {
             "print_id": q["print_id"], "surface": q["surface"], "pipeline": code, "stage": q["stage"], "x_mm": x, "z_mm": z,
-            "d_mm": q["offset_t_norm_mm"] if q.get("gt_source") == "odometry" else abs(x) + abs(z) if not x * z else None,
+            "trial": q.get("trial"), "offset_mm": q.get("offset_t_norm_mm"), "offset_deg": q.get("offset_R_norm_deg"),
+            "d_mm": None if e2 else q["offset_t_norm_mm"] if q.get("gt_source") == "odometry" else abs(x) + abs(z) if not x * z else None,
             "failed": failed, "score": None if failed or code == "P0" else out.get("image_score"),
-            "n_regions": len(regions), "tp": tp, "fp": len(regions) - tp, "fn": len(gts) - tp}
+            "n_regions": n_out if e2 else len(regions), "tp": tp, "fp": len(regions) - tp, "fn": len(gts) - tp}
     missing = [(c, p) for c in sorted({c for c, _ in frames}) for p in pairs if (c, p) not in frames]
     if missing or not frames:
         raise SystemExit(f"{len(missing)} pairs have no record, for example {missing[:3]}: replay every pair set")
@@ -162,17 +173,64 @@ def h3(prints: list[dict]) -> dict:
     return out
 
 
+def e2_mini(frames: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(one row per print x pipeline x re-placement, one summary per print x pipeline). Descriptive only."""
+    groups: dict = {}
+    for f in frames:
+        groups.setdefault((CODES.index(f["pipeline"]), f["print_id"], f["trial"]), []).append(f)
+    med = lambda v: float(np.median(v)) if v else None  # noqa: E731
+    known = lambda fs, k: [f[k] for f in fs if f[k] is not None]  # noqa: E731
+    trials = [{**by_position(fs)[0], "trial": t, **{k: med(known(fs, k)) for k in ("offset_mm", "offset_deg")}}
+              for (_, _, t), fs in sorted(groups.items())]
+    out = []
+    for code, pid in dict.fromkeys((t["pipeline"], t["print_id"]) for t in trials):
+        ts = [t for t in trials if (t["pipeline"], t["print_id"]) == (code, pid)]
+        n, bad, tp, fn = (sum(t[k] for t in ts) for k in ("n", "n_failed", "tp", "fn"))
+        spread = {k: {"median": med(v), "min": min(v, default=None), "max": max(v, default=None), "n": len(v)}
+                  for k in ("offset_mm", "offset_deg") for v in [known(ts, k)]}
+        out.append({"print_id": pid, "surface": ts[0]["surface"], "pipeline": code, "n_trials": len(ts), "n_frames": n,
+                    "n_failed": bad, "failure_rate": bad / n, "recall": tp / (tp + fn) if tp + fn else None,
+                    **{k: mean(t[k] for t in ts) for k in ("fa_drop", "fa_failed", "regions_per_image")}, **spread})
+    return trials, out
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--logs", nargs="+", required=True, help="replay_change.py logs (P2, PN, P0)")
     p.add_argument("--pairs", nargs="+", required=True)
     p.add_argument("--pairing", default="", help="MATTE:GLOSSY,... prints of the same painting (H2b)")
+    p.add_argument("--e2-mini", action="store_true", help="re-placement pair sets (build_e3_pairs.py --manual)")
     p.add_argument("--out", required=True)
     add_log_args(p)
     args = p.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")            # Vietnamese text also when redirected on Windows
     dirs = expand(args.pairs)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fmt = lambda v: "-" if v is None else f"{v:.4g}"  # noqa: E731
+
+    def write(rows: list[dict], keys: list[str], res: dict) -> None:
+        with open(output_file(out, ".csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rows)
+        write_json(output_file(out, ".json"), res)
+        log_tool_run("E3", "eval_e3_prints", inputs=expand(args.logs) + [str(Path(d) / "pairs.json") for d in dirs],
+                     outputs={"result": str(output_file(out, ".json"))}, log_root=args.log_root, run_id=args.run_id)
+    if args.e2_mini:
+        if args.pairing:
+            raise SystemExit("--e2-mini is descriptive: no --pairing")
+        trials, prints = e2_mini(load_frames(args.logs, dirs, e2=True))
+        write(trials, E2_KEYS, {"experiment": "E2mini", "protocol": "v2.3", "note": E2_NOTE, "prints": prints, "trials": trials})
+        print("print  surface pipe trials failed   FA(i)  FA(ii) reg/img recall  offset mm: median [min, max]   deg")
+        for m in prints:
+            print(f"{m['print_id']:6s} {m['surface']:7s} {m['pipeline']:4s} {m['n_trials']:4d}   {m['n_failed']}/{m['n_frames']:<5d} "
+                  + " ".join(f"{fmt(m[k]):>7s}" for k in ("fa_drop", "fa_failed", "regions_per_image", "recall"))
+                  + "  " + "   ".join(f"{fmt(v['median'])} [{fmt(v['min'])}, {fmt(v['max'])}] (n={v['n']})"
+                                      for v in (m["offset_mm"], m["offset_deg"])))
+        print(E2_NOTE)
+        return 0
     rows = by_position(load_frames(args.logs, dirs))
     surface = {r["print_id"]: r["surface"] for r in rows}
     pairing = [tuple(x.strip().split(":")) for x in args.pairing.split(",") if x.strip()]
@@ -184,14 +242,7 @@ def main(argv=None) -> int:
     res = {"experiment": "E3", "protocol": "v2.3", "unit": "print", "prints": prints,
            "h2b": [h2b(rows, pairing, c, a) for c in codes if c != "P0" for a in ("X", "Z")] if pairing else [],
            "h3": h3(prints) if {"P2", "PN"} <= set(codes) else None, "p0": "descriptive reference only"}
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with open(output_file(out, ".csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=CSV_KEYS)
-        w.writeheader()
-        w.writerows(rows)
-    write_json(output_file(out, ".json"), res)
-    fmt = lambda v: "-" if v is None else f"{v:.4g}"  # noqa: E731
+    write(rows, CSV_KEYS, res)
     print("print  surface pipe failed   FA(i)  FA(ii) reg/img recall F1     slopeX    slopeZ")
     for m in prints:
         print(f"{m['print_id']:6s} {m['surface']:7s} {m['pipeline']:4s} {m['n_failed']}/{m['n_frames']:<5d} "
@@ -203,8 +254,6 @@ def main(argv=None) -> int:
     for m, v in (res["h3"] or {}).items():
         print(f"WARNING: {v}" if m == "warning" and v else "" if m == "warning" else
               f"H3 {m}: P2 better on {v['p2_better']}/{v['n_prints']} prints, PN on {v['pn_better']}")
-    log_tool_run("E3", "eval_e3_prints", inputs=expand(args.logs) + [str(Path(d) / "pairs.json") for d in dirs],
-                 outputs={"result": str(output_file(out, ".json"))}, log_root=args.log_root, run_id=args.run_id)
     return 0
 
 
