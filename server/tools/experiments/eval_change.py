@@ -87,6 +87,10 @@ H2A_MAX_DEG = 4.0
 CONFIRMATORY_SURFACES = ("matte", "glossy")   # framed: exploratory
 CURVE_UNITS = {"translation": "mm", "rotation_synth": "deg"}
 DEFINITIONS = {
+    "registration_failed": "record status not ok, or alignment_quality resize_fallback (P0, P1): the images were not "
+                           "compared. The pair is left out of AUC, every false-alarm number, precision and the "
+                           "medians, and counted in n_failed / failure_rate; its damages stay in the recall "
+                           "denominators (missed)",
     "match": "a region matches a GT box iff IoU >= 0.25 or the region centre lies inside the box (one rule)",
     "region_outside": "region matching no GT box",
     "far_out": "share of ALL pairs (changed or not) with >= 1 region outside every GT box",
@@ -165,6 +169,12 @@ def macro_f1(y_true: list[str], y_pred: list[str]) -> float | None:
 
 
 YOLO_PIPELINES = {"P0", "P1", "P3", "P3v", "P4"}
+
+
+def is_failed(r: dict) -> bool:
+    """The pair was not compared (see DEFINITIONS['registration_failed'])."""
+    o = r.get("output") or {}
+    return r.get("status") not in (None, "ok") or o.get("alignment_quality") == "resize_fallback"
 
 
 def with_verified_rows(rows: list[dict]) -> list[dict]:
@@ -255,12 +265,14 @@ def evaluate(rows: list[dict], gts: dict, *, meta: dict | None = None, seed: int
         for r in recs:
             gt = gts[r["input"]["pair_id"]]
             out = r.get("output") or {}
-            regions = out.get("regions") or []
+            failed = is_failed(r)
+            regions = [] if failed else out.get("regions") or []
             dets = out.get("detections") or []
             changed = bool(gt["changes"])
-            score = out.get("image_score")
-            (pos if changed else neg).append(score if score is not None else 0.0)
-            if not changed:
+            score = None if failed else out.get("image_score")
+            if score is not None:
+                (pos if changed else neg).append(score)
+            if not changed and not failed:
                 unchanged_alarm.append(len(regions) > 0)
             m = match(regions, gt["changes"])
             ptp = len(m)
@@ -278,6 +290,7 @@ def evaluate(rows: list[dict], gts: dict, *, meta: dict | None = None, seed: int
                     cls_true.append(g.get("class", "unknown"))
                     cls_pred.append(max(cand, key=lambda d: d["confidence"])["class_name"] if cand else "none")
             rec = {"pipeline": code, "pair_id": r["input"]["pair_id"], "changed": changed, "image_score": score,
+                   "failed": failed,
                    "n_regions": len(regions), "n_gt": len(gt["changes"]), "tp": ptp,
                    "offset_mm": r["input"].get("offset_mm"), "offset_deg": r["input"].get("offset_deg"),
                    "roi_afd_px": out.get("roi_afd_px")}
@@ -300,7 +313,7 @@ def evaluate(rows: list[dict], gts: dict, *, meta: dict | None = None, seed: int
             for lo, hi in bins:
                 sel = [o for o in offsets if o.get(key) is not None and lo <= o[key] < hi]
                 if sel:
-                    un = [o for o in sel if not o["changed"]]
+                    un = [o for o in sel if not o["changed"] and not o["failed"]]
                     ch = [o for o in sel if o["changed"]]
                     out.append({f"{key}_bin": [lo, hi], "n": len(sel),
                                 "false_alarm_rate": float(np.mean([o["n_regions"] > 0 for o in un])) if un else None,
@@ -309,7 +322,8 @@ def evaluate(rows: list[dict], gts: dict, *, meta: dict | None = None, seed: int
         curve = sensitivity("offset_mm", ((0, 1), (1, 2), (2, 4), (4, 8), (8, float("inf"))))
         curve_deg = sensitivity("offset_deg", ((0, 0.25), (0.25, 0.5), (0.5, 1), (1, 2), (2, float("inf"))))
         summary[code] = {
-            "n_pairs": len(recs), "n_changed": len(pos), "n_unchanged": len(neg),
+            "n_pairs": len(recs), "n_changed": sum(bool(gts[r["input"]["pair_id"]]["changes"]) for r in recs),
+            "n_unchanged": sum(not gts[r["input"]["pair_id"]]["changes"] for r in recs),
             "has_classes": code in YOLO_PIPELINES,
             "definition": ("SSIM regions confirmed by YOLO" if code == "P3v" else
                            "SSIM regions" if code in ("P1", "P2", "P3") else
@@ -340,27 +354,33 @@ def evaluate(rows: list[dict], gts: dict, *, meta: dict | None = None, seed: int
 
 
 # ---------------------------------------------------------------- v1.4 (K4)
-def _score(p: dict) -> float:
-    return 0.0 if p["image_score"] is None else float(p["image_score"])
+def _compared(us: list[dict]) -> list[dict]:
+    """The pairs whose registration did not fail."""
+    return [u for u in us if not u.get("failed")]
 
 
 def pair_metrics(us: list[dict], *, seed: int, n_boot: int) -> dict:
     """FAR (Wilson), FAR_out (Wilson), false-positive regions / image, image_score median + print CI,
-    region recall over the pairs ``us``."""
+    region recall over the pairs ``us``. Failed pairs only enter failure_rate and the recall denominator."""
+    n_all, n_gt, n_prints = len(us), sum(u["n_gt"] for u in us), len({u["_cluster"] for u in us})
+    recall = sum(u["tp"] for u in us) / n_gt if n_gt else None
+    us = _compared(us)
+    n_failed = n_all - len(us)
     un = [u for u in us if not u["changed"]]
     k_far = sum(u["n_regions"] > 0 for u in un)
     k_out = sum(u["n_out"] > 0 for u in us)
-    n_gt = sum(u["n_gt"] for u in us)
+    scores = [float(u["image_score"]) for u in us if u["image_score"] is not None]
     clusters: dict = {}
     for u in us:
-        clusters.setdefault(u["_cluster"], []).append(_score(u))
-    return {"n_prints": len(clusters),
+        if u["image_score"] is not None:
+            clusters.setdefault(u["_cluster"], []).append(float(u["image_score"]))
+    return {"n_prints": n_prints, "n_failed": n_failed, "failure_rate": n_failed / n_all if n_all else None,
             "far": k_far / len(un) if un else None, "far_wilson_ci95": wilson_ci(k_far, len(un)),
             "far_out": k_out / len(us) if us else None, "far_out_wilson_ci95": wilson_ci(k_out, len(us)),
             "fp_regions_per_image": float(np.mean([u["n_out"] for u in us])) if us else None,
-            "image_score_median": float(np.median([_score(u) for u in us])) if us else None,
+            "image_score_median": float(np.median(scores)) if scores else None,
             "image_score_ci95_print": cluster_bootstrap_ci(clusters, np.median, seed=seed, n_boot=n_boot),
-            "region_recall": sum(u["tp"] for u in us) / n_gt if n_gt else None}
+            "region_recall": recall}
 
 
 def ai_input_quality(us: list[dict], *, seed: int, n_boot: int) -> dict:
@@ -368,8 +388,10 @@ def ai_input_quality(us: list[dict], *, seed: int, n_boot: int) -> dict:
     by_size = {name: [0, 0] for name, _, _ in SIZE_BINS}
     covered: dict = {}
     cand: dict = {}
+    ok = [u["n_regions"] for u in _compared(us)]
     for u in us:
-        cand.setdefault(u["_cluster"], []).append(float(u["n_regions"]))
+        if not u.get("failed"):
+            cand.setdefault(u["_cluster"], []).append(float(u["n_regions"]))
         for b, c in u["_covered_by_size"]:
             covered.setdefault(u["_cluster"], []).append(float(c))
             if b:
@@ -379,15 +401,16 @@ def ai_input_quality(us: list[dict], *, seed: int, n_boot: int) -> dict:
             "candidate_recall": sum(u["n_covered"] for u in us) / n_gt if n_gt else None,
             "candidate_recall_ci95_print": cluster_bootstrap_ci(covered, np.mean, seed=seed, n_boot=n_boot),
             "candidate_recall_by_size": {k: (v[0] / v[1] if v[1] else None) for k, v in by_size.items()},
-            "candidates_per_image": float(np.mean([u["n_regions"] for u in us])) if us else None,
-            "candidates_per_image_median": float(np.median([u["n_regions"] for u in us])) if us else None,
+            "candidates_per_image": float(np.mean(ok)) if ok else None,
+            "candidates_per_image_median": float(np.median(ok)) if ok else None,
             "candidates_per_image_ci95_print": cluster_bootstrap_ci(cand, np.mean, seed=seed, n_boot=n_boot)}
 
 
 def level_ai(us: list[dict]) -> dict:
     n_gt = sum(u["n_gt"] for u in us)
+    ok = [u["n_regions"] for u in _compared(us)]
     return {"candidate_recall": sum(u["n_covered"] for u in us) / n_gt if n_gt else None,
-            "candidates_per_image": float(np.mean([u["n_regions"] for u in us])) if us else None}
+            "candidates_per_image": float(np.mean(ok)) if ok else None}
 
 
 def _strata(clusters: list, levels) -> list[list[np.ndarray]]:
@@ -434,12 +457,13 @@ def tau_star(xs, far_out, recall, margin: float) -> dict:
 
 
 def _level_sums(units: list[dict], lv: np.ndarray, idx: np.ndarray, n_lv: int):
-    out = np.array([u["n_out"] > 0 for u in units], float)
+    out = np.array([u["n_out"] > 0 for u in units], float)            # failed pairs have no region: 0
+    ok = np.array([not u.get("failed") for u in units], float)
     cov = np.array([u["n_covered"] for u in units], float)
     gt = np.array([u["n_gt"] for u in units], float)
     n = np.bincount(lv[idx], minlength=n_lv).astype(float)
     with np.errstate(invalid="ignore", divide="ignore"):
-        far = np.bincount(lv[idx], out[idx], n_lv) / n
+        far = np.bincount(lv[idx], out[idx], n_lv) / np.bincount(lv[idx], ok[idx], n_lv)
         rec = np.bincount(lv[idx], cov[idx], n_lv) / np.bincount(lv[idx], gt[idx], n_lv)
     return n, far, rec
 
@@ -478,7 +502,7 @@ def tost(base: list[dict], level: list[dict], metric: str, *, margin: float, see
     """Difference level - 0 of FAR_out or candidate recall; units are source images (pairs
     of the level are paired with their zero-offset source when ``_key`` matches)."""
     def num_den(u):
-        return (float(u["n_out"] > 0), 1.0) if metric == "far_out" else (float(u["n_covered"]), float(u["n_gt"]))
+        return (float(u["n_out"] > 0), float(not u.get("failed"))) if metric == "far_out" else (float(u["n_covered"]), float(u["n_gt"]))
     units: dict = {}
     for side, us in ((0, base), (1, level)):
         for u in us:
@@ -515,11 +539,14 @@ def _slope(x: np.ndarray, y: np.ndarray) -> float | None:
     return float(np.sum(dx * (y - y.mean())) / sxx) if sxx > 0 else None
 
 
-SLOPE_METRICS = {"fp_regions_per_image": lambda u: float(u["n_out"]), "image_score": _score,
+SLOPE_METRICS = {"fp_regions_per_image": lambda u: float(u["n_out"]), "image_score": lambda u: float(u["image_score"]),
                  "far_out": lambda u: float(u["n_out"] > 0)}
 
 
 def slope_boot(units: list[dict], metric: str, *, seed: int, n_boot: int) -> tuple[float | None, np.ndarray]:
+    units = [u for u in _compared(units) if metric != "image_score" or u["image_score"] is not None]
+    if len(units) < 2:
+        return None, np.full(n_boot, np.nan)
     x = np.log1p(np.asarray([u["level_measured"] for u in units], float))
     y = np.asarray([SLOPE_METRICS[metric](u) for u in units], float)
     levels = sorted({u["level_nominal"] for u in units})
@@ -661,9 +688,11 @@ def h2a_verdict(code: str, surf: str, light: str, tests: list[dict]) -> dict:
 def replacement_check(code: str, surf: str, light: str, rep: list[dict], curves: dict) -> dict:
     res = {"pipeline": code, "surface": surf, "lighting": light, "n_pairs": len(rep), "exploratory": True,
            "curves_from": {"surface": surf, "rotation": "rotation_synth pooled (yaw + pitch)"}}
+    rep = _compared(rep)
     k = sum(p["n_out"] > 0 for p in rep)
-    res.update(far_out=k / len(rep), far_out_wilson_ci95=wilson_ci(k, len(rep)))
-    if ("translation", None) not in curves or ("rotation_synth", "all") not in curves:
+    res.update(far_out=k / len(rep) if rep else None, far_out_wilson_ci95=wilson_ci(k, len(rep)))
+    if (not rep or ("translation", None) not in curves or ("rotation_synth", "all") not in curves
+            or curves[("translation", None)][0][0]["far_out"] is None):
         return {**res, "band": None, "consistent": None,
                 "note": "needs both the translation and the rotation_synth curve of this surface / lighting"}
     t_curve, r_curve = curves[("translation", None)][0], curves[("rotation_synth", "all")][0]
@@ -710,7 +739,8 @@ def main(argv=None) -> int:
                 "offset_deg", "roi_afd_px",
                 # v1.4 (K4), appended
                 "n_out", "n_covered", "time_ms", "schema", "offset_type", "surface", "lighting", "print_id",
-                "stage", "offset_t_norm_mm", "offset_R_norm_deg", "level_nominal", "level_measured", "rotation_axis"]
+                "stage", "offset_t_norm_mm", "offset_R_norm_deg", "level_nominal", "level_measured", "rotation_axis",
+                "failed"]
         w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")
         w.writeheader()
         w.writerows(res["per_pair"])
@@ -724,7 +754,7 @@ def main(argv=None) -> int:
                                                          for c in res["pipelines"]}})
     for code in res["pipelines"]:
         s = res["summary"][code]
-        print(f"{code}: AUC={s['roc_auc']} FA={s['false_alarm_rate_unchanged']} P={s['precision']} "
+        print(f"{code}: failed={s['n_failed']}/{s['n_pairs']} AUC={s['roc_auc']} FA={s['false_alarm_rate_unchanged']} P={s['precision']} "
               f"R={s['recall']} F1={s['f1']}")
     tol = res["tolerance"]
     for t in tol["tau_t"]:

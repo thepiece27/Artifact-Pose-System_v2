@@ -8,7 +8,9 @@ tau = the smallest value whose false-alarm rate (fraction of UNCHANGED pairs
 with >= 1 detected region) is <= ``--target-far``. With ``--min-area-grid``
 the (tau, min_area_mm2) pair with the best region recall on CHANGED
 validation pairs is kept (ties -> larger area). Pairs whose split is not
-``val`` are refused: test data is never used for tuning.
+``val`` are refused: test data is never used for tuning. Pairs whose registration
+failed (v2.3 rule) are dropped and counted: they are not compared, so they cannot
+stand for "no alarm".
 """
 from __future__ import annotations
 
@@ -28,8 +30,12 @@ from _pairs import PairSet  # noqa: E402
 from app.experiments.profiles import load_profile  # noqa: E402
 from app.experiments.trial_log import git_info, json_safe, sha256_file  # noqa: E402
 from app.modules.change_detection.pipelines import PN_CODES, compare  # noqa: E402
+from app.modules.change_detection.registration import REGISTRATION_VERSION, registration_params  # noqa: E402
 from app.modules.change_detection.regions import extract_regions, min_area_px, threshold_map  # noqa: E402
 from app.modules.change_detection.roi import px_per_mm as roi_ppm  # noqa: E402
+
+
+MIN_UNCHANGED = 20      # fewer usable unchanged pairs -> warning
 
 
 def region_hits(regions, gt_changes) -> int:
@@ -72,7 +78,7 @@ def main(argv=None) -> int:
     if out.exists() and not args.force:
         raise SystemExit(f"{out} exists; pass --force to replace it")
     log = make_logger("E3", args, base)
-    maps = []
+    maps, dropped = [], []
     for s in sets:
         roi = s.roi()
         ppm = s.manifest.get("px_per_mm") or roi_ppm(roi)
@@ -81,13 +87,18 @@ def main(argv=None) -> int:
             ref, cur = cv2.imread(str(q["golden_path"])), cv2.imread(str(q["current_path"]))
             comp = compare(args.pipeline, ref, cur, cfg, roi["polygon_ref_px"] if roi else
                            np.array([[0, 0], [ref.shape[1] - 1, 0], [ref.shape[1] - 1, ref.shape[0] - 1], [0, ref.shape[0] - 1]], float))
+            if comp["d"] is None:
+                dropped.append({"pair_id": q["pair_id"], "failure": comp["reg"].failure})
+                continue
             maps.append({"pair_id": q["pair_id"], "changes": (q["gt_data"] or {}).get("changes", []), "d": comp["d"],
                          "diff": comp["diff_uint8"], "valid": comp["valid"], "ppm": ppm, "shape": ref.shape,
                          "sha256": [sha256_file(q["golden_path"]), sha256_file(q["current_path"])]})
+    print(f"registration failed: {len(dropped)} of {len(maps) + len(dropped)} pairs dropped"
+          + "".join(f"\n  {x['pair_id']}: {x['failure']}" for x in dropped))
     unchanged = [m for m in maps if not m["changes"]]
     changed = [m for m in maps if m["changes"]]
     if not unchanged:
-        raise SystemExit("Need unchanged validation pairs to measure false alarms")
+        raise SystemExit("Need unchanged validation pairs (with a usable registration) to measure false alarms")
     start, stop, step = (float(v) for v in args.tau_grid.split(":"))
     taus = np.arange(start, stop + 1e-12, step)
     areas = [float(v) for v in args.min_area_grid.split(",")] if args.min_area_grid else [cfg.min_area_mm2]
@@ -116,15 +127,19 @@ def main(argv=None) -> int:
         raise SystemExit("No tau reaches the target false-alarm rate on validation")
     best = max(candidates, key=lambda c: ((c["val_region_recall"] or 0.0), c["min_area_mm2"] or 0.0, -c["tau"]))
     warning = None
-    if len(unchanged) < int(np.ceil(1.0 / max(args.target_far, 1e-9))):
-        warning = (f"only {len(unchanged)} unchanged validation pairs: a false-alarm target of "
-                   f"{args.target_far:.0%} cannot be resolved (needs >= {int(np.ceil(1 / args.target_far))}); "
+    need = max(int(np.ceil(1.0 / max(args.target_far, 1e-9))), MIN_UNCHANGED)
+    if len(unchanged) < need:
+        warning = (f"only {len(unchanged)} unchanged validation pairs left after {len(dropped)} registration "
+                   f"failures: a false-alarm target of {args.target_far:.0%} cannot be resolved (needs >= {need}); "
                    "tau is optimistic, collect more unchanged validation pairs")
         print(f"WARNING: {warning}", file=sys.stderr)
     data = {"schema": "cita.thresholds.v1", "pipeline": args.pipeline, "tau": best["tau"],
             "min_area_mm2": best["min_area_mm2"], "target_far": args.target_far, "achieved_far_val": best["far"],
             "val_region_recall": best["val_region_recall"], "n_unchanged_val": len(unchanged),
             "n_changed_val": len(changed), "candidates": candidates, "warning": warning,
+            "registration_version": REGISTRATION_VERSION,
+            "registration_params": registration_params(cfg.registration, cfg),
+            "n_registration_failed": len(dropped), "registration_failed": dropped,
             "sources": [{"pairs": s.session_id, "split": s.split} for s in sets],
             "data_sha256": hashlib.sha256("".join(sorted(h for m in maps for h in m["sha256"])).encode()).hexdigest(),
             "profile_hash": prof.profile_hash, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),

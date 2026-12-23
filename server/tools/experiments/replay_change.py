@@ -112,7 +112,8 @@ def main(argv=None) -> int:
                     for key in ("pipeline", "regions", "detections", "image_score", "verified_regions",
                                 "image_score_verified", "ssim", "roi_afd_px", "ecc_ok",
                                 "ai_input_package_path", "damage_pct", "threshold", "alignment_quality",
-                                "sift_inliers", "registration", "photometric", "registration_eval_only"):
+                                "sift_inliers", "registration", "photometric", "registration_eval_only",
+                                "registration_version", "registration_params"):
                         if key in res:
                             out[key] = res[key]
                     out["_status"] = "ok" if res.get("status") in (None, "ok") else res["status"]

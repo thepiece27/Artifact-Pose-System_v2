@@ -78,7 +78,8 @@ def test_large_offset_pn_reports_ecc_failure_pn_plus_aligns(scene, c, rot):
     sc, ref, roi, gt, view = scene
     cur = view(c, rot, False)
     pn, pnp = run("PN", ref, cur, roi, sc), run("PN+", ref, cur, roi, sc)
-    assert pn["status"] == "ecc_failed" and pn["ecc_ok"] is False
+    assert pn["status"] == "registration_failed" and pn["regions"] == [] and pn["image_score"] is None
+    assert pn["ecc_ok"] is False
     assert pn["registration"]["quality"] == "ecc_failed" and pn["registration"]["ecc_failure"]
     assert pnp["status"] == "ok" and pnp["registration"]["quality"].startswith("roi_homography")
     assert pnp["regions"] == []                                        # unchanged pair, aligned
