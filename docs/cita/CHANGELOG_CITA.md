@@ -28,6 +28,18 @@ P chốt ngày 24/12/2026, trước mọi ảnh E3. **Lý do: không in thêm** 
 - **Giới hạn phải ghi trong bài:** chỉ 2 cặp mờ:bóng ở test, cùng loạt tranh Monet, không suy rộng (PLAN §17.9).
 - **Chạy thử trên dữ liệu giả:** khối 4.6 (`$T` và `$V`) và 4.7 lấy nguyên từ RUNBOOK (bỏ dòng `scp`, điền góc ROI), chạy hết, không lỗi. `eval_e3_prints.py` vẫn in p vì code đã đóng băng: không dùng.
 
+## 24/12/2026 – Quy tắc mới khi G1 trượt do P2
+
+P chốt ngày 24/12/2026, trước mọi ảnh E3. Chỉ sửa tài liệu (PLAN §17.8, RUNBOOK 4.3), không đổi code. Không có kết quả nào phải chạy lại.
+
+- **Bỏ quy tắc cũ:** "G1 trượt do P2 thì dùng PN làm chính, chỉ giữ H2b".
+- **Quy tắc mới:**
+  1. Dừng, chưa tạo hư hại trên bản đó.
+  2. Được sửa P2 một lần, chỉ dựa trên ảnh val, xong trước trưa 27/12; tăng `registration_version`, ghi CHANGELOG, chạy lại G1 trên mọi bản val đã chụp. PN không sửa kèm; bài phải khai báo lần sửa này.
+  3. Đạt hay không đạt sau lần sửa đó, vẫn chụp test. H3 (P2 so với PN) vẫn là so sánh chính; tỉ lệ căn hỏng của P2 là kết quả, báo thẳng.
+  4. H2b vẫn lấy đường của P2; vị trí nào P2 hỏng hết khung thì ghi là thiếu và báo kèm đường của PN.
+- Quy tắc khi G1 trượt do ảnh giữ nguyên: chỉnh sáng, chụp lại sáng 27/12.
+
 ## 23/12/2026 – Bản sửa v2.3.1: mặt nạ ECC, thứ tự bước của PN, lưới ngưỡng
 
 Lần sửa code cuối trước khi chụp val, đúng 3 lỗi. Chưa có ảnh E3, chưa có ngưỡng nào, nên không có kết quả nào phải chạy lại. OpenCV 4.14.0 (bản khóa 4.14.0.94).

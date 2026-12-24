@@ -178,7 +178,7 @@ python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P021_S0_X data/
 ```
 
 - `PASS` (P2 ≥ 95 %, tức ≥ 38/39 khung) → tạo hư hại tại chỗ, ghi nhật ký hư hại (0.2), chụp S1. P000, P201 không có S1.
-- `FAIL` → **chưa tạo hư hại, báo P** kèm bảng in ra (có cả PN).
+- `FAIL` → **DỪNG, chưa tạo hư hại, báo P** kèm bảng in ra (có cả PN); làm tiếp theo PLAN §17.8.
 - Cột P0 trong bảng G1: không cần xem (đã bỏ P0 khỏi bài, PLAN §17.1); công cụ vẫn in vì code đã đóng băng.
 - Mỗi lần gắn lại bản in phải làm ROI mới; không dùng lại `*_exp.json`.
 

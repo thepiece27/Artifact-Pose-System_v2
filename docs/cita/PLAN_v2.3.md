@@ -1,6 +1,6 @@
 # PLAN v2.3 – giao thức đang có hiệu lực (bài ICCITX.0)
 
-> - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Khác bản cũ, theo file này: bỏ P0 và E1 (§17.1); bản sửa v2.3.1 (§17.3, §17.6, §18.1); test còn 7 bản, H2b chỉ mô tả, E2 mini trên P104 và P103 (P chốt 24/12/2026, trước mọi ảnh E3: §17.4, §17.7, §17.9, §17.10, §18.4). Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
+> - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Khác bản cũ, theo file này: bỏ P0 và E1 (§17.1); bản sửa v2.3.1 (§17.3, §17.6, §18.1); test còn 7 bản, H2b chỉ mô tả, E2 mini trên P104 và P103 và quy tắc khi G1 trượt do P2 (P chốt 24/12/2026, trước mọi ảnh E3: §17.4, §17.7, §17.8, §17.9, §17.10, §18.4). Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
 > - Bản đầy đủ `PLAN_v2.1.md` (§0–§15), `CODE_PLAN_v1.4.md`: ở commit `0d0da56`. "PLAN §0–§15" trong code và CHANGELOG là các mục của bản đó. Chỗ nào ở đây chép lệch nghĩa thì bản đó đúng.
 > - Tag đề xuất `cita-protocol-v2.3` đặt trên commit cuối của nhánh thí nghiệm trước khi chụp test (gồm cả E2 mini); **P tự tạo**.
 > - Lúc chốt giao thức (23/12/2026) chưa có ảnh E3 val hay test nào. Số E0 dưới đây là chẩn đoán, không phải kết quả của bài.
@@ -72,10 +72,16 @@
 ### 17.8 Cổng và lịch
 | Cổng | Khi nào | Đạt | Trượt |
 |---|---|---|---|
-| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN | Do P2: dùng PN làm chính, chỉ giữ H2b (mô tả). Do ảnh: chỉnh sáng, chụp lại sáng 27/12 |
+| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN | Do P2: theo quy tắc ngay dưới bảng. Do ảnh: chỉnh sáng, chụp lại sáng 27/12 |
 | **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về và kiểm hash; số bản test đã ghi CHANGELOG. Nhãn test làm sau mốc này | Dùng các bản đã đủ S0 và S1 (hai cặp bắt buộc đủ); sau mốc này không chụp thêm, không chụp lại |
 | **G2** | **tối 4/1/2027** | Đủ đường cong cho mọi bản test, có bảng P2/PN | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
 | **Nộp** | **mục tiêu 13/1/2027, hạn 15/1/2027 (AoE)** | Bài nộp ICCITX.0 | – |
+
+**G1 trượt do P2** (P chốt 24/12/2026, trước mọi ảnh E3):
+1. Dừng, chưa tạo hư hại trên bản đó.
+2. Được sửa P2 **một lần**, chỉ dựa trên ảnh val, xong trước trưa 27/12. Tăng `registration_version`, ghi CHANGELOG, chạy lại G1 trên mọi bản val đã chụp. PN không sửa kèm. Bài phải khai báo lần sửa này.
+3. Đạt hay không đạt sau lần sửa đó, vẫn chụp test. H3 (P2 so với PN) vẫn là so sánh chính; tỉ lệ căn hỏng của P2 là kết quả, báo thẳng.
+4. H2b vẫn lấy đường của P2. Vị trí nào P2 hỏng hết khung thì ghi là thiếu và báo kèm đường của PN.
 
 ### 17.9 Giới hạn phải ghi trong bài
 - Xoay quanh trục quang khoảng 0,6° trên hành trình 80 mm là có thật (E0): điều kiện là "dịch bằng thanh trượt", không phải "chỉ tịnh tiến". Homography bù được phần xoay này.
