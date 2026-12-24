@@ -15,6 +15,19 @@ Tên tag trong các mục cũ bên dưới: tra mã commit ở bảng "Xóa tag 
 | `cita-exp-v1.2` | 18/11/2026 | Đợt sửa theo `AGENT_PROMPT_CITA2027_v1.2.md`. **Chưa có dữ liệu thật nào bị ảnh hưởng**: chưa có phiên thật nào được chụp hay chạy. Chi tiết ở mục "Đợt v1.2" bên dưới và trong REPORT_AGENT. |
 | (tài liệu, chưa tag) | 14/12/2026 | Kế hoạch v2.1 sau rà soát lần 2 (R5): `PLAN_v2.1`, `CODE_PLAN_v1.4` (giai đoạn C0–C5, cổng G0–G4), `setup/SETUP_TU_DAU`, `checklists/CL0–CL7`, `agent/PROMPT_SUA_CODE_v1.4`, `agent/HUONG_DAN_AGENT`, `README` mục lục; `PLAN_v2`, `CODE_PLAN_v1.3` chuyển vào `archive/`. **Không đổi code; không ảnh hưởng dữ liệu.** Tag dự kiến: `cita-protocol-v2.1`, `cita-params-v2.1` (P), `cita-capture-v1.4`, `cita-exp-v1.4` (sau cổng G3a, G4) |
 
+## 24/12/2026 – Không in thêm P111, P112, P113: test còn 7 bản, H2b chỉ mô tả
+
+P chốt ngày 24/12/2026, trước mọi ảnh E3. **Lý do: không in thêm** bản bóng P111, P112, P113. Chỉ sửa tài liệu, không đổi code, ngưỡng hay luật căn hỏng. Không có kết quả nào phải chạy lại. Thay các quyết định 23/12 về 5 cặp test, kiểm định H2b và bản in của E2 mini ở mục "Giao thức v2.3" bên dưới.
+
+- **Test 7 bản, đúng thứ tự:** P101, P102, P011, P012, P013, P103, P104. Có 2 cặp mờ:bóng (P101:P102, P103:P104) và 3 bản mờ lẻ. Thiếu giờ thì bỏ P013, rồi P012, rồi P011; hai cặp luôn phải đủ. Số bản chốt trước khi xem kết quả test (PLAN §17.4).
+- **H2b chỉ mô tả**, không kiểm định, không báo p (PLAN §17.7). Báo độ dốc từng cặp: 2 cặp test, và 2 cặp val (P000:P201, P021:P022) ghi rõ là val; không gộp 4 cặp. P000:P201 đã dùng ở E0 nên không tính là bằng chứng độc lập. P105, P106 không tính là cặp mới. Khai báo: mức phơi sáng chọn trên P201 và P022.
+- **H3:** P2 so với PN trên 7 bản test, 5 mờ và 2 bóng.
+- **E2 mini:** P104 thay P112 (golden S0, có hộp hư hại); P103 thay P012 (golden mới `P103_G2`, GT rỗng). Thứ tự: P103 S0, S1 → P104 S0, S1 → kiểm S1 → E2 mini P104 → gắn lại P103, golden mới → E2 mini P103 (PLAN §17.10; RUNBOOK 4.5, 4.5b, 4.7).
+- **RUNBOOK 4.6:** `$T` còn 7 bản, `--pairing P101:P102,P103:P104`; thêm khối `$V` (4 bộ val, `--run-id e3_val`, kết quả ở `results/E3/prints_val.*`, `results/figures/val`). Từ val chỉ lấy độ dốc, không báo báo giả, recall, F1. RUNBOOK 4.0: cả đợt còn 714 khung.
+- **PLAN §18.4:** P011, P012, P013 không có bản bóng; thêm bảng tên file in → mã.
+- **Giới hạn phải ghi trong bài:** chỉ 2 cặp mờ:bóng ở test, cùng loạt tranh Monet, không suy rộng (PLAN §17.9).
+- **Chạy thử trên dữ liệu giả:** khối 4.6 (`$T` và `$V`) và 4.7 lấy nguyên từ RUNBOOK (bỏ dòng `scp`, điền góc ROI), chạy hết, không lỗi. `eval_e3_prints.py` vẫn in p vì code đã đóng băng: không dùng.
+
 ## 23/12/2026 – Bản sửa v2.3.1: mặt nạ ECC, thứ tự bước của PN, lưới ngưỡng
 
 Lần sửa code cuối trước khi chụp val, đúng 3 lỗi. Chưa có ảnh E3, chưa có ngưỡng nào, nên không có kết quả nào phải chạy lại. OpenCV 4.14.0 (bản khóa 4.14.0.94).

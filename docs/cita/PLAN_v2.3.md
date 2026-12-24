@@ -1,6 +1,6 @@
 # PLAN v2.3 – giao thức đang có hiệu lực (bài ICCITX.0)
 
-> - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Khác bản cũ, theo file này: bỏ P0 và E1 (§17.1); bản sửa v2.3.1 (§17.3, §17.6, §18.1). Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
+> - Chép từ `PLAN_v2.1.md`: §17 (nguyên văn) và các định nghĩa cũ còn dùng (§18). **Không đổi ngưỡng, mức lệch hay chỉ số.** Khác bản cũ, theo file này: bỏ P0 và E1 (§17.1); bản sửa v2.3.1 (§17.3, §17.6, §18.1); test còn 7 bản, H2b chỉ mô tả, E2 mini trên P104 và P103 (P chốt 24/12/2026, trước mọi ảnh E3: §17.4, §17.7, §17.9, §17.10, §18.4). Giữ số mục §17.x vì RUNBOOK, CHANGELOG và code đang dẫn theo số này.
 > - Bản đầy đủ `PLAN_v2.1.md` (§0–§15), `CODE_PLAN_v1.4.md`: ở commit `0d0da56`. "PLAN §0–§15" trong code và CHANGELOG là các mục của bản đó. Chỗ nào ở đây chép lệch nghĩa thì bản đó đúng.
 > - Tag đề xuất `cita-protocol-v2.3` đặt trên commit cuối của nhánh thí nghiệm trước khi chụp test (gồm cả E2 mini); **P tự tạo**.
 > - Lúc chốt giao thức (23/12/2026) chưa có ảnh E3 val hay test nào. Số E0 dưới đây là chẩn đoán, không phải kết quả của bài.
@@ -37,9 +37,9 @@
 
 ### 17.4 Bản in và lưới chụp
 - **Val:** P000, P201 (chỉ S0); P021, P022 (S0, S1). S0: X = −2, 0, 2, 5, 10, 20 (5 khung) và Z = 5, 10, 20 (3 khung). S1: như lưới test.
-- **Test:** 5 cặp mờ:bóng, chụp đúng thứ tự: P101:P102, P103:P104, P011:P111, P013:P113, P012:P112 (P111–P113 = bản bóng in thêm). S0 và S1: X = 0, 2, 5, 10, 20 và Z = 5, 10, 20, 3 khung mỗi vị trí.
-- P012:P112 để cuối vì E2 mini (§17.10) dùng hai bản này. E2 mini chỉ bắt đầu khi cả 5 cặp đã xong S0 và S1, nên mọi cặp chụp với rig không xê dịch.
-- Thiếu giờ thì dừng sau một cặp trọn vẹn. **Số cặp chốt trước khi xem bất kỳ kết quả test nào**, ghi CHANGELOG.
+- **Test:** 7 bản, chụp đúng thứ tự: P101, P102, P011, P012, P013, P103, P104. Gồm 2 cặp mờ:bóng (P101:P102, P103:P104) và 3 bản mờ lẻ (P011, P012, P013). S0 và S1: X = 0, 2, 5, 10, 20 và Z = 5, 10, 20, 3 khung mỗi vị trí.
+- P103, P104 để cuối vì E2 mini (§17.10) dùng hai bản này. E2 mini chỉ bắt đầu khi mọi bản test đã xong S0 và S1, nên mọi bản chụp với rig không xê dịch.
+- Thiếu giờ thì bỏ P013, rồi P012, rồi P011; hai cặp luôn phải đủ cả S0 và S1. **Số bản chốt trước khi xem bất kỳ kết quả test nào**, ghi CHANGELOG.
 - Bản in, rig, đèn không xê dịch từ S0 tới S1 của một bản. Golden = khung golden đầu của S0, dùng cho cả S1.
 - Đèn L1 cho mọi bản.
 - Không dùng bản test để chỉnh tham số.
@@ -59,48 +59,51 @@
 - Khóa ngưỡng trước khi chạy test.
 
 ### 17.7 Giả thuyết và chỉ số
-- **Đơn vị độc lập = bản in** (H2b: cặp tranh). Khung cùng vị trí gộp trước (trung vị của `image_score`).
-- **H2b:** trên S0, độ dốc của `image_score` (P2) theo mm dời thanh trượt; bản bóng dốc hơn bản mờ cùng tranh.
+- **Đơn vị độc lập = bản in** (H2b: cặp tranh, báo riêng từng cặp). Khung cùng vị trí gộp trước (trung vị của `image_score`).
+- **H2b (chỉ mô tả, không kiểm định, không báo p):** trên S0, độ dốc của `image_score` (P2) theo mm dời thanh trượt; so bản bóng với bản mờ cùng tranh.
   - Chỉ số chính: trục **X**. Z báo riêng, phụ. PN báo phụ.
-  - Kiểm định hoán vị đổi dấu chính xác, một phía, trên các cặp tranh; in kèm p nhỏ nhất đạt được (5 cặp: 1/32; 4 cặp: 1/16; 3 cặp: 1/8).
-  - Dưới 5 cặp: chỉ mô tả.
-- **H3 (chính): P2 so với PN**, cùng cách chọn ngưỡng trên val. Mỗi bản in: tỉ lệ căn hỏng, báo giả S0, recall và F1 vùng ở S1; đếm số bản P2 tốt hơn. Không tính p.
+  - Báo độ dốc của **từng cặp**: 2 cặp test (P101:P102, P103:P104) và 2 cặp val (P000:P201, P021:P022), ghi rõ cặp nào là val. **Không gộp 4 cặp.**
+  - P000:P201 đã dùng ở E0 nên không tính là bằng chứng độc lập.
+  - P105, P106 cùng tranh với P101, P102: không tính là cặp mới.
+  - Khai báo trong bài: mức phơi sáng được chọn trên P201 và P022 (§17.5), là hai bản bóng của 2 cặp val.
+- **H3 (chính): P2 so với PN** trên 7 bản test (5 mờ, 2 bóng), cùng cách chọn ngưỡng trên val. Mỗi bản in: tỉ lệ căn hỏng, báo giả S0, recall và F1 vùng ở S1; đếm số bản P2 tốt hơn. Không tính p.
   - Báo giả tính hai cách: (i) bỏ khung hỏng; (ii) khung hỏng = báo giả. Hai cách cho kết luận khác nhau thì báo cả hai.
 
 ### 17.8 Cổng và lịch
 | Cổng | Khi nào | Đạt | Trượt |
 |---|---|---|---|
-| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN | Do P2: dùng PN làm chính, chỉ giữ H2b. Do ảnh: chỉnh sáng, chụp lại sáng 27/12 |
-| **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về và kiểm hash; số cặp đã ghi CHANGELOG. Nhãn test làm sau mốc này | Dùng số cặp trọn vẹn đã có; sau mốc này không chụp thêm, không chụp lại |
+| **G1** | **tối 26/12**, trên S0 của 4 bản val, L1 | P2 căn được ≥ 95% khung trên **từng** bản; báo kèm PN | Do P2: dùng PN làm chính, chỉ giữ H2b (mô tả). Do ảnh: chỉnh sáng, chụp lại sáng 27/12 |
+| **Khóa dữ liệu** | **31/12** | Ảnh val, test và E2 mini (nếu làm) đã chép về và kiểm hash; số bản test đã ghi CHANGELOG. Nhãn test làm sau mốc này | Dùng các bản đã đủ S0 và S1 (hai cặp bắt buộc đủ); sau mốc này không chụp thêm, không chụp lại |
 | **G2** | **tối 4/1/2027** | Đủ đường cong cho mọi bản test, có bảng P2/PN | Không nộp bài thiếu dữ liệu; P chọn hội thảo khác |
 | **Nộp** | **mục tiêu 13/1/2027, hạn 15/1/2027 (AoE)** | Bài nộp ICCITX.0 | – |
 
 ### 17.9 Giới hạn phải ghi trong bài
 - Xoay quanh trục quang khoảng 0,6° trên hành trình 80 mm là có thật (E0): điều kiện là "dịch bằng thanh trượt", không phải "chỉ tịnh tiến". Homography bù được phần xoay này.
 - Trục hoành là mm lệnh; không đo slider bằng thước.
+- Chỉ 2 cặp mờ:bóng ở test, cùng loạt tranh Monet: kết quả về mờ và bóng không suy rộng ra tranh khác.
 - Một kiểu đèn, một khoảng cách, một rig, một người tạo hư hại; hư hại nhân tạo.
 - Ngưỡng của luật căn hỏng được kiểm trên ảnh P000 và P201 của E0; hai bản này cũng thuộc val, không thuộc test.
 
 ### 17.10 E2 mini: đặt lại rig bằng tay (thăm dò, không kiểm định)
-- **Thứ tự:** P012 (S0, S1) → P112 (S0, S1) → kiểm S1 của cả hai trên laptop → E2 mini trên P112 (chưa tháo từ S1) → gắn lại P012, chụp **golden mới** tại vạch → E2 mini trên P012.
+- **Thứ tự:** P103 (S0, S1) → P104 (S0, S1) → kiểm S1 của cả hai trên laptop → E2 mini trên P104 (chưa tháo từ S1) → gắn lại P103, chụp **golden mới** (`P103_G2`) tại vạch → E2 mini trên P103.
 - **Hai bản đo hai thứ khác nhau** (cả hai bản in đều đã có hư hại của S1):
 
   | Bản | Golden | GT | Báo |
   |---|---|---|---|
-  | P112 (bóng) | khung golden đầu của S0 | hộp hư hại của S1 | căn hỏng, báo giả, recall |
-  | P012 (mờ) | golden mới, chụp trên bản đã hư hại, trước lần nhấc rig đầu tiên | rỗng (không có gì thay đổi) | căn hỏng, báo giả |
+  | P104 (bóng) | khung golden đầu của S0 | hộp hư hại của S1 | căn hỏng, báo giả, recall |
+  | P103 (mờ) | golden mới, chụp trên bản đã hư hại, trước lần nhấc rig đầu tiên | rỗng (không có gì thay đổi) | căn hỏng, báo giả |
 - **Thao tác:** 10 lần mỗi bản: nhấc hẳn rig ra, đặt lại bằng tay theo vạch, slider ở vạch; chụp 3 khung bằng lệnh `manual`. Tổng 2 × 10 × 3 = 60 khung.
-- Phơi sáng, ngưỡng, luật căn hỏng: như E3, không chọn lại. ROI của P012 vẽ lại trên golden mới.
+- Phơi sáng, ngưỡng, luật căn hỏng: như E3, không chọn lại. ROI của P103 vẽ lại trên golden mới.
 - Đặt theo vạch như bình thường, không nhìn ảnh để chỉnh. Giữ cả 10 lần, kể cả lần căn hỏng; chỉ loại khi hỏng kỹ thuật (camera lỗi, bản in hoặc tấm mốc bị xê dịch), ghi `excluded.json` kèm lý do.
 - **Báo cho từng bản in × pipeline (P2, PN):**
   - tỉ lệ căn hỏng;
-  - báo giả = khung có ít nhất một vùng nằm ngoài mọi hộp hư hại (bỏ khung hỏng, và tính khung hỏng là báo giả); với P012, mọi vùng đều là báo giả;
-  - recall (khung hỏng = bỏ sót), chỉ P112;
+  - báo giả = khung có ít nhất một vùng nằm ngoài mọi hộp hư hại (bỏ khung hỏng, và tính khung hỏng là báo giả); với P103, mọi vùng đều là báo giả;
+  - recall (khung hỏng = bỏ sót), chỉ P104;
   - độ lệch của từng lần đặt theo bảng GT: trung vị, nhỏ nhất, lớn nhất.
 - **Độ lệch theo bảng GT có thể sai tới khoảng 3 mm**; mọi bảng, hình có số này phải ghi kèm. Căn cứ E0 (bảng so với chuyển động toàn ảnh): lệch ≤ 2,6 mm khi |X| ≤ 20 mm; 4,0 mm ở −40 mm; 7,6 mm ở +100 mm.
 - 3 khung của một lần đặt không độc lập; 10 lần đặt của một bản dùng chung một bản in, một người đặt. Hai bản in: **chỉ mô tả**, không p-value, không so mờ với bóng như một kiểm định.
 - Không dùng pose, không dùng golden stereo, không dùng công cụ của E2 cũ.
-- E2 mini không vào H2b, H3 và không gộp với bộ cặp test của E3.
+- E2 mini không vào H2b, H3 và không gộp với bộ ảnh test của E3.
 
 ## 18. Định nghĩa cũ còn dùng (số trong ngoặc = mục của PLAN_v2.1)
 
@@ -138,11 +141,28 @@
   | P000 / P201 | Van Gogh, Wheat Field with Cypresses | val |
   | P021 / P022 | Monet, End of Summer | val |
   | P101 / P102 | Monet, End of Day, Autumn | test |
-  | P103 / P104 | Monet, Sunset, Snow Effect | test |
-  | P011 / P111 | Bruegel, The Harvesters | test |
-  | P013 / P113 | Hammershøi, The Music Room | test |
-  | P012 / P112 | Caillebotte, Paris Street; Rainy Day | test, rồi E2 mini |
-  | P105 / P106 | như P101 / P102 | dự phòng |
+  | P103 / P104 | Monet, Sunset, Snow Effect | test, rồi E2 mini |
+  | P011 / – | Bruegel, The Harvesters | test |
+  | P012 / – | Caillebotte, Paris Street; Rainy Day | test |
+  | P013 / – | Hammershøi, The Music Room | test |
+  | P105 / P106 | như P101 / P102 | dự phòng, không tính là cặp mới |
+
+  P011, P012, P013 chỉ có bản mờ, không có bản bóng.
+- **Tên file in → mã:**
+
+  | File in | Mã |
+  |---|---|
+  | `P000_mo` | P000 |
+  | `E2-U_bong` | P201 |
+  | `E3-V_mo` / `E3-V_bong` | P021 / P022 |
+  | `E3-TA_mo` / `E3-TA_bong` | P101 / P102 |
+  | `E3-TA_mo_duphong` / `E3-TA_bong_duphong` | P105 / P106 |
+  | `E3-TB_mo` / `E3-TB_bong` | P103 / P104 |
+  | `E1-H_mo` | P011 |
+  | `E1-M_mo` | P012 |
+  | `E1-L_mo` | P013 |
+
+  "E1", "E2" trong tên file không phải tên thí nghiệm của bài này.
 - S0 = nguyên; S1 = 2–4 hư hại mỗi bản, ít nhất một cái < 5 mm, tạo tại chỗ, không chạm vào giá.
 - **Nhật ký hư hại**, ghi trước khi chụp S1: loại, vị trí (mm, tính từ góc tranh), kích thước (mm), ảnh cận cảnh, người tạo, giờ.
 

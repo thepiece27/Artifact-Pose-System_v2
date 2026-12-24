@@ -104,7 +104,7 @@ Luật của mục này:
 source ~/cita_env.sh                               # có $PY, $C (gồm --servo-disabled, giới hạn hành trình) và cd vào embed/
 AWB=data/sessions/awb_L1_1712b.json; ls -l $AWB    # KHÔNG dùng awb_L1_1712.json (màu đèn cũ, excluded)
 echo "$C"                                          # X phải chứa -2..20, Z phải chứa 0..20
-df -h .                                            # cột Avail >= 12G: cả đợt 882 khung ~ 7,4-8,5 GB, thêm 20 % chụp lại và 1 GB cho phép kiểm của công cụ [GĐ]
+df -h .                                            # cột Avail >= 10G: cả đợt 714 khung ~ 6,0-6,9 GB, thêm 20 % chụp lại và 1 GB cho phép kiểm của công cụ [GĐ]
 E3="--lighting L1 --distance-cm 65 --awb-from $AWB --gain 1 --settle-s 3.5"
 cap() {   # cap <bản> <split> <tên phiên> <grid ...>
   local P=$1 SP=$2 ID=$3; shift 3
@@ -213,24 +213,25 @@ python tools/experiments/calibrate_thresholds.py --pairs data/E3/val_P000 data/E
 - Công cụ dừng vì ngưỡng ở đầu lưới (`FIRST value of the grid`) thì báo P; không tự đổi `--tau-grid`.
 - P commit hai file ngưỡng và tạo tag ngưỡng **trước khi chạy bất kỳ lệnh nào của 4.6**.
 
-### 4.5 (iii) Test S0 và S1: chụp đúng thứ tự, dừng sau một cặp trọn vẹn
+### 4.5 (iii) Test S0 và S1: 7 bản, chụp đúng thứ tự
 
 Trước khi chụp: P đã tạo tag `cita-protocol-v2.3`.
 
 ```bash
 # Pi (đã làm 4.0); US = ĐÚNG mức của val
 US=SUA_SO_NAY
-# lặp cho từng bản, theo thứ tự: P101 P102 | P103 P104 | P011 P111 | P013 P113 | P012 P112   ( | = chỗ được dừng)
+# lặp cho từng bản, theo thứ tự: P101 P102 P011 P012 P013 P103 P104
+# thiếu giờ: bỏ P013, rồi P012, rồi P011; hai cặp P101:P102 và P103:P104 luôn phải đủ S0 và S1
 P=P101
 $PY tools/capture_session.py --exp E3 $C jog --at-mark      # sau khi gắn bản và nhìn xe đúng vạch
 test_s0 $P
 # laptop kiểm S0 (dưới); đạt thì tạo hư hại TẠI CHỖ, không dời bản in, ghi nhật ký, rồi:
 test_s1 $P
-# P112 là bản cuối: xong test_s1 thì GIỮ NGUYÊN bản in trên giá, sang 4.5b
+# P104 là bản cuối: xong test_s1 thì GIỮ NGUYÊN bản in trên giá, sang 4.5b
 ```
 
 ```powershell
-# laptop, kiểm S0 trước khi tạo hư hại (matte: P101 P103 P011 P013 P012; glossy: P102 P104 P111 P113 P112)
+# laptop, kiểm S0 trước khi tạo hư hại (matte: P101 P011 P012 P013 P103; glossy: P102 P104)
 scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P101_S0_*" data/sessions/E3/
 python tools/experiments/define_roi.py --image data/sessions/E3/P101_S0_X/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P101.json
 python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P101_S0_X data/sessions/E3/P101_S0_Z --roi data/E3/roi/P101.json --surface matte --split test --print-id P101 --lighting L1 --out data/E3/test_P101
@@ -238,73 +239,87 @@ python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P101_S0_X data/
 
 - Lệnh cuối phải in `24 pairs S0` (kiểm hash, phơi sáng, AWB, cỡ ảnh). **Không** chạy `--g1`, `replay_change`, `eval_*` trên bản test ở bước này: tỉ lệ căn hỏng cũng là kết quả test.
 - Chụp xong cả hai giai đoạn: làm nhãn như 4.4 (a) (hai người, rồi `<bản>_final.csv`), đổi `val_` thành `test_`. Kết quả phải là `24 pairs S0, 24 pairs S1`.
-- Thiếu giờ: dừng sau một cặp trọn vẹn (cả S0 và S1 của bản mờ và bản bóng). Ghi số cặp chốt vào CHANGELOG **trước** 4.6.
+- Thiếu giờ: bỏ P013, rồi P012, rồi P011; quyết định trước khi gắn bản đó, để còn đủ giờ cho P103, P104 (S0, S1) và E2 mini. Ghi số bản chốt vào CHANGELOG **trước** 4.6.
 
-### 4.5b E2 mini (PLAN §17.10): P112 trước, P012 sau
+### 4.5b E2 mini (PLAN §17.10): P104 trước, P103 sau
 
-Thứ tự: P012 (S0, S1) → P112 (S0, S1) → kiểm S1 cả hai trên laptop → E2 mini trên P112 → gắn lại P012, chụp golden mới → E2 mini trên P012.
+Thứ tự: P103 (S0, S1) → P104 (S0, S1) → kiểm S1 cả hai trên laptop → E2 mini trên P104 → gắn lại P103, chụp golden mới → E2 mini trên P103.
 
-**Trước khi nhấc rig:** chép `P012_S1_*`, `P112_S1_*` về laptop, chạy `--export-label` như 4.4 (a) cho cả hai, mở ảnh xem đạt. Nhấc rig rồi thì **không chụp lại S1 được** (S1 của P012 đã không chụp lại được từ lúc tháo bản).
+**Trước khi nhấc rig:** chép `P103_S1_*`, `P104_S1_*` về laptop, chạy `--export-label` như 4.4 (a) cho cả hai, mở ảnh xem đạt. Nhấc rig rồi thì **không chụp lại S1 được** (S1 của P103 đã không chụp lại được từ lúc tháo bản).
 
 ```bash
 # Pi, cùng cửa sổ với 4.5 (đã có US, cap)
-e2m() {   # e2m <bản> [từ lần] [tới lần]: 10 lần đặt lại, mỗi lần một phiên 3 khung; Ctrl+C để dừng, `e2m P112 4` để chạy tiếp từ lần 4
+e2m() {   # e2m <bản> [từ lần] [tới lần]: 10 lần đặt lại, mỗi lần một phiên 3 khung; Ctrl+C để dừng, `e2m P104 4` để chạy tiếp từ lần 4
   local i; for i in $(seq -f %02g ${2:-1} ${3:-10}); do
     cap $1 test ${1}_R$i manual --label R$i --frames 3 \
         --prompt "Lan $i/10: nhac HAN rig ra, dat lai theo vach, xe o dung vach, cho het rung" || break
   done
 }
-e2m P112                                                    # bản P112 còn nguyên trên giá từ S1
-# xong P112: đặt rig theo vạch, tháo P112, gắn lại P012, nhìn xe đúng vạch, rồi:
+e2m P104                                                    # bản P104 còn nguyên trên giá từ S1
+# xong P104: đặt rig theo vạch, tháo P104, gắn lại P103, nhìn xe đúng vạch, rồi:
 $PY tools/capture_session.py --exp E3 $C jog --at-mark
-cap P012 test P012_G2 grid --x 0 --z 0 --frames 1           # golden MỚI tại vạch (3 golden + 1 khung), trước lần nhấc rig đầu tiên
-e2m P012
+cap P103 test P103_G2 grid --x 0 --z 0 --frames 1           # golden MỚI tại vạch (3 golden + 1 khung), trước lần nhấc rig đầu tiên
+e2m P103
 ```
 
 - Lệnh `manual` không chạy động cơ và **không tự chờ hết rung** (`--settle-s` không có tác dụng ở đây): buông tay, đợi ít nhất 5 giây [GĐ] rồi mới bấm Enter.
 - Nhấc rig: không rút dây; phải rút thì tắt nguồn 20 V trước.
 - Xe bị đẩy khỏi vạch khi nhấc: đẩy về đúng vạch bằng tay rồi mới bấm Enter.
 - Đặt theo vạch như bình thường, **không xem ảnh để chỉnh**, không chụp lại vì thấy lệch.
-- Từ lúc chụp `P012_G2` tới hết 10 lần của P012: không chạm vào bản in và tấm mốc.
-- Hỏng kỹ thuật (camera lỗi, bản in hoặc tấm mốc bị xê dịch): ghi `excluded.json`, chụp lại đúng lần đó: `SUF=_r2 e2m P112 3 3`.
+- Từ lúc chụp `P103_G2` tới hết 10 lần của P103: không chạm vào bản in và tấm mốc.
+- Hỏng kỹ thuật (camera lỗi, bản in hoặc tấm mốc bị xê dịch): ghi `excluded.json`, chụp lại đúng lần đó: `SUF=_r2 e2m P104 3 3`.
 
-### 4.6 Laptop: chạy test một lần (sau khi khóa ngưỡng và số cặp)
+### 4.6 Laptop: chạy test một lần (sau khi khóa ngưỡng và số bản)
 
 ```powershell
-# danh sách bản đã chốt; bớt đi nếu dừng sớm
-$T = "P101","P102","P103","P104","P011","P111","P013","P113","P012","P112" | ForEach-Object { "data/E3/test_$_" }
+# danh sách bản đã chốt; bỏ bản nào thì bớt ở đây và sửa hai khoảng $T[...] bên dưới
+$T = "P101","P102","P011","P012","P013","P103","P104" | ForEach-Object { "data/E3/test_$_" }
 python tools/experiments/measure_pair_offsets.py --pairs $T
-# replay: tối đa khoảng 20 s một cặp ảnh (đo trên laptop này khi còn chạy cả P0; P2, PN chưa đo riêng) -> 10 bản không quá ~ 2,5 giờ. Chạy 2 cửa sổ, mỗi cửa sổ một nửa:
-python tools/experiments/replay_change.py --pairs $T[0..4] --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_a --out-dir results/E3/replay
-python tools/experiments/replay_change.py --pairs $T[5..9] --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_b --out-dir results/E3/replay
+# replay: tối đa khoảng 20 s một cặp ảnh (đo trên laptop này khi còn chạy cả P0; P2, PN chưa đo riêng) -> 7 bản (336 cặp ảnh) không quá ~ 2 giờ. Chạy 2 cửa sổ:
+python tools/experiments/replay_change.py --pairs $T[0..3] --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_a --out-dir results/E3/replay
+python tools/experiments/replay_change.py --pairs $T[4..6] --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_test_b --out-dir results/E3/replay
 # xong cả hai:
-python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e3_test_a.jsonl logs/experiments/E3/e3_test_b.jsonl --pairs $T --pairing P101:P102,P103:P104,P011:P111,P013:P113,P012:P112 --out results/E3/prints
+python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e3_test_a.jsonl logs/experiments/E3/e3_test_b.jsonl --pairs $T --pairing P101:P102,P103:P104 --out results/E3/prints
 python tools/experiments/make_figures.py --e3-prints results/E3/prints.csv --out results/figures --lang vi
 ```
 
+Val, **chỉ để lấy độ dốc H2b** của 2 cặp val (4 bản, 204 cặp ảnh, không quá ~ 1,2 giờ):
+
+```powershell
+$V = "P000","P201","P021","P022" | ForEach-Object { "data/E3/val_$_" }
+python tools/experiments/replay_change.py --pairs $V --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e3_val --out-dir results/E3/replay
+python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e3_val.jsonl --pairs $V --pairing P000:P201,P021:P022 --out results/E3/prints_val
+python tools/experiments/make_figures.py --e3-prints results/E3/prints_val.csv --out results/figures/val --lang vi
+```
+
+- **Từ val chỉ lấy độ dốc**, không báo báo giả, recall, F1: ngưỡng được chọn trên chính các bản này.
+- Độ dốc từng cặp: `slope_matte`, `slope_glossy` trong khối `h2b` của `prints.json` (test) và `prints_val.json` (val, ghi rõ là val). Không gộp 4 cặp (PLAN §17.7).
+- Công cụ vẫn in `one-sided p` và `smallest attainable` vì code đã đóng băng: **không đưa vào bài**, H2b chỉ mô tả.
+- Lưới X của val có thêm X = −2, tính là 2 mm.
+
 - `matplotlib` không có trong `.venv`: lệnh cuối ghi CSV và `plot_figures.py`, in sẵn lệnh để vẽ bằng Python khác.
 - Cửa sổ thứ hai phải dán lại dòng `$T = ...`. Không chạy lại vào cùng `--run-id`: log ghi nối tiếp và công cụ sẽ từ chối bản ghi trùng.
-- Muốn thử chuỗi lệnh trước: chạy đúng khối này với các bộ `data/E3/val_*`, `--run-id e3_val`, `--pairing P021:P022`.
+- Muốn thử chuỗi lệnh trước: chạy khối val trước khối test (sau khi đã khóa ngưỡng).
 
 ### 4.7 Laptop: E2 mini (sau 4.6; dùng lại ngưỡng của E3)
 
 ```powershell
-scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P112_R*" data/sessions/E3/
-scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P012_G2" data/sessions/E3/
-scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P012_R*" data/sessions/E3/
-# P112: golden = S0, ROI và nhãn của E3
-python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P112_S0_X --manual "data/sessions/E3/P112_R*" --roi data/E3/roi/P112.json --surface glossy --split test --print-id P112 --lighting L1 --damage data/E3/label/P112_final.csv --out data/E3/e2mini_P112
-# P012: golden MỚI, ROI mới, GT rỗng (--no-damage thay cho --damage)
-python tools/experiments/define_roi.py --image data/sessions/E3/P012_G2/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P012_G2.json
-python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P012_G2 --manual "data/sessions/E3/P012_R*" --roi data/E3/roi/P012_G2.json --surface matte --split test --print-id P012 --lighting L1 --no-damage --out data/E3/e2mini_P012
-python tools/experiments/measure_pair_offsets.py --pairs data/E3/e2mini_P112 data/E3/e2mini_P012
-python tools/experiments/replay_change.py --pairs data/E3/e2mini_P112 data/E3/e2mini_P012 --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e2mini --out-dir results/E3/replay
-python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e2mini.jsonl --pairs data/E3/e2mini_P112 data/E3/e2mini_P012 --e2-mini --out results/E3/e2mini
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P104_R*" data/sessions/E3/
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P103_G2" data/sessions/E3/
+scp -r "cita@cita-rig.local:~/<repo>/embed/device_agent/data/sessions/E3/P103_R*" data/sessions/E3/
+# P104: golden = S0, ROI và nhãn của E3
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P104_S0_X --manual "data/sessions/E3/P104_R*" --roi data/E3/roi/P104.json --surface glossy --split test --print-id P104 --lighting L1 --damage data/E3/label/P104_final.csv --out data/E3/e2mini_P104
+# P103: golden MỚI, ROI mới, GT rỗng (--no-damage thay cho --damage)
+python tools/experiments/define_roi.py --image data/sessions/E3/P103_G2/f00000_g_0.png --polygon "x1,y1;x2,y2;x3,y3;x4,y4" --size-mm 420,297 --out data/E3/roi/P103_G2.json
+python tools/experiments/build_e3_pairs.py --s0 data/sessions/E3/P103_G2 --manual "data/sessions/E3/P103_R*" --roi data/E3/roi/P103_G2.json --surface matte --split test --print-id P103 --lighting L1 --no-damage --out data/E3/e2mini_P103
+python tools/experiments/measure_pair_offsets.py --pairs data/E3/e2mini_P104 data/E3/e2mini_P103
+python tools/experiments/replay_change.py --pairs data/E3/e2mini_P104 data/E3/e2mini_P103 --pipelines P2,PN --thresholds configs/thresholds.yaml configs/thresholds_PN.yaml --run-id e2mini --out-dir results/E3/replay
+python tools/experiments/eval_e3_prints.py --logs logs/experiments/E3/e2mini.jsonl --pairs data/E3/e2mini_P104 data/E3/e2mini_P103 --e2-mini --out results/E3/e2mini
 ```
 
 - Hai lệnh `build` phải in `10 re-placements, 0 pairs S0, 30 pairs S1`.
-- Báo `... twice`: có cả phiên hỏng lẫn phiên chụp lại của cùng một lần. Liệt kê phiên cần dùng, bỏ phiên đã ghi `excluded` (ví dụ lần 3): `$R = Get-ChildItem data/sessions/E3/P112_R* | Where-Object Name -ne "P112_R03" | ForEach-Object FullName`, rồi `--manual $R`.
-- Kết quả: `results/E3/e2mini.csv` (một dòng cho mỗi lần đặt × pipeline) và `.json` (tổng theo bản in). Cột recall của P012 là `-`: không có hư hại mới để tìm. Độ lệch theo bảng GT **có thể sai tới khoảng 3 mm**; chỉ mô tả, không kiểm định.
+- Báo `... twice`: có cả phiên hỏng lẫn phiên chụp lại của cùng một lần. Liệt kê phiên cần dùng, bỏ phiên đã ghi `excluded` (ví dụ lần 3): `$R = Get-ChildItem data/sessions/E3/P104_R* | Where-Object Name -ne "P104_R03" | ForEach-Object FullName`, rồi `--manual $R`.
+- Kết quả: `results/E3/e2mini.csv` (một dòng cho mỗi lần đặt × pipeline) và `.json` (tổng theo bản in). Cột recall của P103 là `-`: không có hư hại mới để tìm. Độ lệch theo bảng GT **có thể sai tới khoảng 3 mm**; chỉ mô tả, không kiểm định.
 - Không dùng công cụ của E2 cũ (`run_replacement_trials`, `eval_replacement`).
 
 ## 6. Khóa dữ liệu và đóng băng
