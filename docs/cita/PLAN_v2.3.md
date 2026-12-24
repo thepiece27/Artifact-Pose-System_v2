@@ -80,7 +80,8 @@
 **G1 trượt do P2** (P chốt 24/12/2026, trước mọi ảnh E3):
 1. Dừng, chưa tạo hư hại trên bản đó.
 2. Được sửa P2 **một lần**, chỉ dựa trên ảnh val, xong trước trưa 27/12. Tăng `registration_version`, ghi CHANGELOG, chạy lại G1 trên mọi bản val đã chụp. PN không sửa kèm. Bài phải khai báo lần sửa này.
-3. Đạt hay không đạt sau lần sửa đó, vẫn chụp test. H3 (P2 so với PN) vẫn là so sánh chính; tỉ lệ căn hỏng của P2 là kết quả, báo thẳng.
+   - Lần sửa chỉ đụng cách P2 căn ảnh, không đụng luật căn hỏng ở §17.3: diện tích 0,8–1,25; góc dời 8%; và cả mức ≥ 15 cặp điểm, ≥ 15 inlier của P2.
+3. Đạt hay không đạt sau lần sửa đó, vẫn tạo hư hại và chụp S1 của P021, P022 như bình thường, rồi chụp test. Bản val đã bị tháo khỏi giá trong lúc chờ sửa thì chụp lại S0 trước khi tạo hư hại. H3 (P2 so với PN) vẫn là so sánh chính; tỉ lệ căn hỏng của P2 là kết quả, báo thẳng.
 4. H2b vẫn lấy đường của P2. Vị trí nào P2 hỏng hết khung thì ghi là thiếu và báo kèm đường của PN.
 
 ### 17.9 Giới hạn phải ghi trong bài

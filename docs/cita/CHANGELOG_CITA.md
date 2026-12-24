@@ -30,13 +30,14 @@ P chốt ngày 24/12/2026, trước mọi ảnh E3. **Lý do: không in thêm** 
 
 ## 24/12/2026 – Quy tắc mới khi G1 trượt do P2
 
-P chốt ngày 24/12/2026, trước mọi ảnh E3. Chỉ sửa tài liệu (PLAN §17.8, RUNBOOK 4.3), không đổi code. Không có kết quả nào phải chạy lại.
+P chốt ngày 24/12/2026, trước mọi ảnh E3. Chỉ sửa tài liệu (PLAN §17.8, RUNBOOK 4.2, 4.3), không đổi code. Không có kết quả nào phải chạy lại.
 
 - **Bỏ quy tắc cũ:** "G1 trượt do P2 thì dùng PN làm chính, chỉ giữ H2b".
 - **Quy tắc mới:**
   1. Dừng, chưa tạo hư hại trên bản đó.
   2. Được sửa P2 một lần, chỉ dựa trên ảnh val, xong trước trưa 27/12; tăng `registration_version`, ghi CHANGELOG, chạy lại G1 trên mọi bản val đã chụp. PN không sửa kèm; bài phải khai báo lần sửa này.
-  3. Đạt hay không đạt sau lần sửa đó, vẫn chụp test. H3 (P2 so với PN) vẫn là so sánh chính; tỉ lệ căn hỏng của P2 là kết quả, báo thẳng.
+     - Lần sửa chỉ đụng cách P2 căn ảnh, không đụng luật căn hỏng ở PLAN §17.3: diện tích 0,8–1,25; góc dời 8%; và cả mức ≥ 15 cặp điểm, ≥ 15 inlier của P2.
+  3. Đạt hay không đạt sau lần sửa đó, vẫn tạo hư hại và chụp S1 của P021, P022 như bình thường, rồi chụp test; đây là ngoại lệ duy nhất của câu "chưa tạo hư hại trước khi đạt G1" ở RUNBOOK 4.2. Bản val đã bị tháo khỏi giá trong lúc chờ sửa thì chụp lại S0 trước khi tạo hư hại. H3 (P2 so với PN) vẫn là so sánh chính; tỉ lệ căn hỏng của P2 là kết quả, báo thẳng.
   4. H2b vẫn lấy đường của P2; vị trí nào P2 hỏng hết khung thì ghi là thiếu và báo kèm đường của PN.
 - Quy tắc khi G1 trượt do ảnh giữ nguyên: chỉnh sáng, chụp lại sáng 27/12.
 

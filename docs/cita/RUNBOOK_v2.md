@@ -167,6 +167,8 @@ val_s1 P022
 
 **Chưa tạo hư hại trước khi S0 của bản đó đạt cổng G1:** hỏng S0 mà tranh đã có hư hại thì không chụp lại được.
 
+**Ngoại lệ duy nhất** (PLAN §17.8): sau lần sửa P2 duy nhất, đạt hay không đạt G1 vẫn tạo hư hại và chụp S1 của P021, P022 như bình thường. Bản đã bị tháo khỏi giá trong lúc chờ sửa thì chụp lại S0 trước khi tạo hư hại.
+
 ### 4.3 Laptop: cổng G1 ngay sau S0 của từng bản val
 
 ```powershell
